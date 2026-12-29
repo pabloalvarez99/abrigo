@@ -48,7 +48,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   // Nothing about fire comes answered, and a calm note says what to read meanwhile, on paper too.
   const note = `(()=>{const e=document.querySelector('#unasked');const shown=(s)=>[...e.querySelectorAll(s)].some((x)=>x.checkVisibility());
     return {text:e.textContent,height:e.getBoundingClientRect().height,paper:shown('.onpaper a[href*=senapred]'),
-    chosen:['brazier','otherStove','gasCooker','waterHeater','heater'].map((n)=>document.querySelector('select[name='+n+']').value).join('')}})()`;
+    chosen:['brazier','otherStove','gasCooker','waterHeater','heater','rest'].map((n)=>document.querySelector('select[name='+n+']').value).join('')}})()`;
   for (const words of [/Aún no nos dices[\s\S]*brasero|You have not told us[\s\S]*brazier/, null]) {
     const at = await run(note);
     if (at.chosen !== "") failures.push(`engine ${engine}: a fire question came answered (${at.chosen})`);
@@ -74,15 +74,19 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   for (const name of ["brazier", "otherStove", "gasCooker", "waterHeater"]) await run(set(name, "no"));
   if (!(await run(note)).height) failures.push(`engine ${engine}: the note left with the heater unanswered`);
   await run(set("heater", "no"));
+  if (!(await run(note)).height) failures.push(`engine ${engine}: «none of those» was taken as knowing what heats`);
+  await run(set("rest", "electric"));
   if ((await run(note)).text !== "") failures.push(`engine ${engine}: the note stayed with everything answered`);
-  for (const [name, value, words] of cases) {
+  // With no engine, the stove is named on the same screen: an open one warns there too.
+  for (const [name, value, words] of blocked ? [...cases, ["woodStove", "salamander", /salamandra|salamander|bota los gases|vents its gases/i]] : cases) {
     // Answered from where the question is, which may be far below the warning.
     const seen = await run(`(()=>{document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
       return [...document.querySelectorAll('#life p')].map((p)=>{const r=p.getBoundingClientRect();return {text:p.textContent,shown:r.height>0&&r.bottom>0&&r.top<innerHeight}})})()`);
     const all = seen.map((p) => p.text).join(" ");
     if (!words.test(all)) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
     else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
-    if (name !== "heater") await run(set(name, "no"));
+    if (name === "woodStove") await run(set(name, ""));
+    else if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
   }
   if (!blocked) {

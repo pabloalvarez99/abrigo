@@ -139,3 +139,4 @@ a { color: inherit; }
 #stove p, #flue p { font-size: .9em; }
 #stove[hidden], #flue[hidden] { display: none; }
 .ill { flex-basis: 100%; margin: .4rem 0 0; }
+#rest-ask[hidden], #stove-early[hidden], #flue[hidden], #gas[hidden] { display: none; }

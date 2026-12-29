@@ -13,6 +13,8 @@ export const scenes = {
   asArrived: {},
   // Nothing answered and the works ticked anyway: none of them may be advised.
   unanswered: { tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
+  // Santiago, «none of those» and not yet «then what?»: nothing says the home has no flue.
+  unnamed: { city: "santiago", heater: "no", rest: "", flames: { ...no, gasCooker: "no" }, tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
+import { STRINGS } from "../src/i18n";
 import { forEngine, LIFE, lifeCodes, OPEN, unanswered, UNKNOWN, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
@@ -23,7 +24,7 @@ describe("warnings shown without the engine", () => {
   it("count an unknown heater as fire, and seal nothing around it", () => {
     const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
     expect(lifeCodes(none, UNKNOWN)).toEqual(["co-indoors"]);
-    const told = forEngine({ heater: UNKNOWN, flames: none, measures: [] }, "electric").heater;
+    const told = forEngine({ heater: UNKNOWN, rest: "", flames: none, measures: [] }, "electric").heater;
     expect(UNVENTED).toContain(told);
     const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
     expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
@@ -36,7 +37,7 @@ describe("warnings shown without the engine", () => {
   it("seal nothing while a fire question is unanswered", () => {
     const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "yes", coAlarm: "yes", flueChecked: "yes" } as const;
     const refused = (heater: string, flames: Record<string, string>, usual: string) => {
-      const told = forEngine({ heater, woodStove: "double", flames: flames as typeof all, measures: ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm", "ceiling-insulation", "draughtproofing"] }, usual);
+      const told = forEngine({ heater, rest: "", woodStove: "double", flames: flames as typeof all, measures: ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm", "ceiling-insulation", "draughtproofing"] }, usual);
       const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told.heater, heats: "part", flames: told.flames, bills: [], measures: told.measures, woodStove: told.woodStove });
       return blocked.map((b) => b.measure).sort();
     };
@@ -49,8 +50,8 @@ describe("warnings shown without the engine", () => {
     expect(refused("", { ...no, otherStove: "yes" }, "wood")).toEqual(both);
     // And once everything is answered and nothing burns, both are on offer again.
     expect(refused("electric", no, "electric")).toEqual([]);
-    expect(unanswered(no, "")).toBe(true);
-    expect(unanswered(no, "electric")).toBe(false);
+    expect(unanswered(no, "", "")).toBe(true);
+    expect(unanswered(no, "electric", "")).toBe(false);
   });
 
   it("name stoves the engine knows, and warn at once for the open ones", () => {
@@ -62,6 +63,11 @@ describe("warnings shown without the engine", () => {
       expect(lifeCodes(none, "wood", stove).includes("co-indoors"), stove).toBe(OPEN.includes(stove));
     }
     expect(lifeCodes(none, "electric", "fireplace")).toEqual([]);
+  });
+
+  it("have, without the engine, the catalog's heaters under its own names", () => {
+    const { heaters } = ask<{ heaters: { id: string; name: { es: string; en: string } }[] }>({ v: 1, op: "catalog" });
+    for (const lang of ["es", "en"] as const) for (const h of heaters) expect(STRINGS[lang][`heater-${h.id}` as keyof (typeof STRINGS)["es"]], h.id).toBe(h.name[lang]);
   });
 
   it("know every heater that vents indoors", () => {

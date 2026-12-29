@@ -30,6 +30,8 @@ export async function arrive({ send, run }, url, lang, scene) {
     if (scene.city) set("select[name=city]", scene.city);
     // A scene that answers the fire questions answers this one too; "no" keeps the city's usual heater.
     if (scene.heater || scene.flames) set("select[name=heater]", scene.heater ?? "no");
+    // «None of those» names no heater: the scene says what does.
+    if ((scene.flames && !scene.heater) || scene.heater === "no") set("select[name=rest]", scene.rest ?? (scene.city === "santiago" ? "electric" : "wood"));
     // And that the stove is a closed one an installer has checked.
     if (scene.flames) {
       document.querySelector("input[name=woodStove][value=" + (scene.woodStove ?? "double") + "]").click();

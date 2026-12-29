@@ -25,7 +25,9 @@ export const ANSWERS = ["", "unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
 /** The wood stoves of crates/catalog, in the order they are drawn. */
 export const STOVES = ["certified", "double", "single", "cooker", "salamander", "fireplace"] as const;
-export interface Scenario { city: string; house: string; heater: string; woodStove: string; flames: Record<Flame | Present | "flueChecked", FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
+/** Asked of whoever heats with none of paraffin, unflued gas or a brazier. */
+export const RESTS = ["wood", "pellet", "lpg-flued", "electric", "unknown"] as const;
+export interface Scenario { city: string; house: string; heater: string; rest: string; woodStove: string; flames: Record<Flame | Present | "flueChecked", FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
 export const HEATS = ["part", "all"] as const;
 export type Heats = (typeof HEATS)[number];
 export interface Bill { month: number; clp: number }

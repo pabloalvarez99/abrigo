@@ -4,12 +4,15 @@
  * The words are the engine's (crates/thermal/src/safety.rs); test/life.test.ts
  * fails when the two differ.
  */
-import { type FlameAnswer, STOVES, type Text } from "./contract";
+import { type FlameAnswer, RESTS, STOVES, type Text } from "./contract";
 
 /** Heaters that let their gases out inside the room. */
 export const UNVENTED = ["kerosene", "lpg", "brazier"];
 
 const AIR = "https://energia.gob.cl/node/22743";
+
+/** Warnings whose advice about sleeping is ours: the linked page does not say it. */
+export const OWN_SLEEP = ["co-indoors", "co-second-stove"];
 
 export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
@@ -45,47 +48,67 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
 /** «I do not know which heater I have»: it counts as fire that stays in the room. */
 export const UNKNOWN = "unknown";
 
-/** «None of those»: not paraffin, unflued gas or a brazier. */
+/** «None of those»: not paraffin, unflued gas or a brazier. It does not say what does heat the home. */
 export const NONE = "no";
+
+/** The answers to «then what?» that name a heater. «Electricity or nothing» is chosen, never deduced. */
+const NAMED = RESTS.filter((r) => r !== UNKNOWN) as string[];
+
+/** What may be heating the home: "" is unanswered. */
+const heating = (heater: string, rest: string): string => (heater === NONE ? rest : heater);
 
 /** Ticked boxes that would make the engine take a fire as solved. */
 const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"];
 
 /**
- * What the engine is told. While a question about fire is unanswered, nothing gets sealed or
- * insulated: no vent or alarm is taken as confirmed, and no ticked box solves anything. `usual`
- * is the city's most common heater, which the figures assume while the person has not named one.
+ * What the engine is told. No guess may leave anyone less protected than «I do not know»: while a
+ * question about fire is unanswered nothing gets sealed or insulated (no vent or alarm is taken as
+ * confirmed, no ticked box solves anything), and a heater nobody has named is a flued one nobody
+ * has checked. `usual` is the city's most common heater, which the figures assume meanwhile.
  */
-export function forEngine<T extends { heater: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
-  const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater);
+export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
+  const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
   if (missing) flames["vents"] = flames["coAlarm"] = "unknown";
+  // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
+  let woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
   let heater = scenario.heater || usual;
   if (heater === UNKNOWN) heater = "kerosene";
-  else if (heater === NONE) heater = UNVENTED.includes(usual) ? "electric" : usual;
+  else if (heater === NONE) {
+    if (NAMED.includes(scenario.rest)) heater = scenario.rest;
+    else {
+      heater = "wood";
+      woodStove = null;
+      flames["flueChecked"] = "unknown";
+    }
+  }
   const measures = missing ? scenario.measures.filter((m) => !SOLVES.includes(m)) : scenario.measures;
-  // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
-  const woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
-  // Someone who names an electric heater is not asked about stoves or flues: what was answered
-  // for another heater is not sent. Electric deduced from «none of those» keeps both, and the
-  // engine then closes nothing.
+  // With the heating unanswered, nothing said about a stove or a flue speaks for the home.
+  if (!scenario.heater) {
+    flames["flueChecked"] = "unknown";
+    woodStove = null;
+  }
+  // Someone who names an electric heater is not asked about stoves or flues: what was answered for
+  // another heater is not sent. «None of those» then «electricity or nothing» keeps a stove already
+  // drawn and a flue already answered, and the engine then closes nothing.
   if (scenario.heater === "electric") {
     delete flames["flueChecked"];
-    return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove: null };
-  }
+    woodStove = null;
+  } else if (scenario.heater === NONE && scenario.rest === "electric" && !scenario.flames["flueChecked"]) delete flames["flueChecked"];
   return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove };
 }
 
 /** Whether some question about fire indoors still has no answer. */
-export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker" | "waterHeater", FlameAnswer>, heater: string): boolean =>
-  !heater || [flames.brazier, flames.otherStove, flames.gasCooker, flames.waterHeater].some((a) => !a);
+export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker" | "waterHeater", FlameAnswer>, heater: string, rest: string): boolean =>
+  !heating(heater, rest) || [flames.brazier, flames.otherStove, flames.gasCooker, flames.waterHeater].some((a) => !a);
 
 export const OPEN = ["salamander", "fireplace"];
 
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
-export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = ""): string[] {
+export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = "", rest = ""): string[] {
   // An open wood stove lets its smoke into the room, if wood may be what heats it.
-  const open = OPEN.includes(stove) && ["", NONE, "wood"].includes(heater);
+  // So does one drawn before «none of those, electricity»: the two answers do not agree.
+  const open = OPEN.includes(stove) && (["", UNKNOWN, "wood"].includes(heating(heater, rest)) || (heater === NONE && rest === "electric"));
   return [
     (open || UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
     (flames.brazier === "yes" || heater === "brazier") && "co-brazier",
