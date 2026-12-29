@@ -8,7 +8,7 @@ mod strategies;
 use abrigo_bindings::handle;
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
-use strategies::config;
+use strategies::check;
 
 const KEYS: [&str; 7] = [
     "brazier",
@@ -82,10 +82,10 @@ fn junk() -> BoxedStrategy<Value> {
 /// What a household says about one fire: a clear answer, nothing, or junk.
 fn said() -> BoxedStrategy<Option<Value>> {
     prop_oneof![
-        4 => Just(Some(json!("no"))),
-        2 => Just(Some(json!("yes"))),
-        1 => Just(Some(json!("unknown"))),
-        1 => Just(None),
+        16 => Just(Some(json!("no"))),
+        8 => Just(Some(json!("yes"))),
+        3 => Just(Some(json!("unknown"))),
+        3 => Just(None),
         1 => junk().prop_map(Some),
     ]
     .boxed()
@@ -100,10 +100,40 @@ fn flames() -> BoxedStrategy<Value> {
             .collect();
         Value::Object(map)
     });
-    // Now and then everything is answered well, so the allowed side is tried.
-    let clear = json!({"brazier":"no","otherStove":"no","gasCooker":"no","waterHeater":"no",
-        "vents":"yes","coAlarm":"yes","flueChecked":"yes"});
-    prop_oneof![8 => object, 2 => Just(clear), 1 => Just(Value::Null), 1 => junk()].boxed()
+    // Often everything is answered well but for at most one thing, so that each
+    // condition of the rule decides on its own.
+    let near = (
+        proptest::sample::select(vec!["no", "yes", "unknown"]),
+        proptest::option::of((0..KEYS.len(), said())),
+    )
+        .prop_map(|(cooker, changed)| {
+            let mut all = json!({"brazier":"no","otherStove":"no","gasCooker":cooker,
+                "waterHeater":"no","vents":"yes","coAlarm":"yes","flueChecked":"yes"});
+            if let Some((which, to)) = changed {
+                match to {
+                    Some(value) => all[KEYS[which]] = value,
+                    None => {
+                        all.as_object_mut().map(|o| o.remove(KEYS[which]));
+                    }
+                }
+            }
+            all
+        });
+    prop_oneof![2 => object, 8 => near, 1 => Just(Value::Null), 1 => junk()].boxed()
+}
+
+/// Any selection of measures, or one that keeps today's heater.
+fn wanted() -> BoxedStrategy<Vec<&'static str>> {
+    let kept: Vec<&str> = MEASURES
+        .into_iter()
+        .filter(|m| !["electric-heater", "heat-pump", "flued-heater"].contains(m))
+        .collect();
+    let most = kept.len();
+    prop_oneof![
+        1 => proptest::sample::subsequence(MEASURES.to_vec(), 0..=MEASURES.len()),
+        3 => proptest::sample::subsequence(kept, 0..=most),
+    ]
+    .boxed()
 }
 
 fn bills() -> BoxedStrategy<Value> {
@@ -117,8 +147,8 @@ fn bills() -> BoxedStrategy<Value> {
     ];
     let bill = (0u64..14, clp).prop_map(|(month, clp)| json!({"month": month, "clp": clp}));
     prop_oneof![
-        6 => Just(json!([])),
-        2 => proptest::collection::vec(bill, 1..4).prop_map(Value::from),
+        14 => Just(json!([])),
+        4 => proptest::collection::vec(bill, 1..4).prop_map(Value::from),
         1 => junk(),
     ]
     .boxed()
@@ -154,6 +184,14 @@ fn sound(value: &Value) -> Result<(), String> {
         Value::Array(items) => items.iter().try_for_each(sound),
         _ => Ok(()),
     }
+}
+
+/// Whether today's flued heater is still what heats the closed-up house.
+fn flued_today(heater: &str, plan: &[&str]) -> bool {
+    matches!(heater, "wood" | "pellet" | "lpg-flued")
+        && !["electric-heater", "heat-pump", "flued-heater"]
+            .iter()
+            .any(|m| plan.contains(m))
 }
 
 /// Whether the request itself says in so many words that closing up is safe.
@@ -192,67 +230,123 @@ fn says_safe(flames: &Value, heater: &str, stove: &Value, plan: &[&str]) -> bool
     !unflued && !unchecked && fires && air
 }
 
-proptest! {
-    #![proptest_config(config(64))]
-
-    #[test]
-    fn p1_p8_silence_and_junk_are_never_no_and_every_figure_is_a_number(
-        flames in flames(),
-        heater in proptest::sample::select(HEATERS.to_vec()),
-        house in proptest::sample::select(HOUSES.to_vec()),
-        wanted in proptest::sample::subsequence(MEASURES.to_vec(), 0..=15),
-        bills in bills(),
-        stove in prop_oneof![
-            5 => proptest::sample::select(vec![
-                "certified", "double", "single", "cooker", "salamander", "fireplace",
-            ]).prop_map(Value::from),
-            2 => Just(Value::Null),
-            1 => junk(),
+#[test]
+fn p1_p8_silence_and_junk_are_never_no_and_every_figure_is_a_number() {
+    check(
+        "p1",
+        64,
+        [
+            "answered",
+            "closing",
+            "closing-checked-flue",
+            "closing-gas-cooker",
         ],
-        heats in prop_oneof![8 => Just(Value::Null), 1 => junk()],
-    ) {
-        load();
-        let mut request = json!({"v":1,"op":"simulate","city":"concepcion","house":house,
-            "heater":heater,"measures":wanted,"bills":bills,"heats":heats,"woodStove":stove});
-        if !flames.is_null() {
-            request["flames"] = flames.clone();
-        }
-        let out = ask(&request);
-        prop_assert!(out["ok"].is_boolean(), "{out}");
-        if out["ok"] == false {
-            prop_assert!(out["error"].is_string(), "{out}");
-            return Ok(());
-        }
-        sound(&out).map_err(TestCaseError::fail)?;
-        let applied: Vec<&str> = out["applied"]
-            .as_array().expect("applied").iter().filter_map(Value::as_str).collect();
-        if applied.iter().any(|m| CLOSING.contains(m)) {
-            prop_assert!(says_safe(&flames, heater, &stove, &applied), "{flames} {heater} {stove} {applied:?}");
-        }
-    }
-
-    #[test]
-    fn p8_any_request_gets_an_answer(
-        op in prop_oneof![Just("catalog"), Just("climate"), Just("appraise"), Just("order"), Just("simulate")],
-        fields in proptest::collection::vec(
-            (proptest::sample::select(vec![
-                "city", "house", "heater", "heats", "flames", "bills", "measures", "measure",
-                "lead", "items", "csv", "v", "woodStove",
-            ]), junk()),
-            0..6,
+        (
+            flames(),
+            prop_oneof![
+                3 => proptest::sample::select(vec!["wood", "pellet", "lpg-flued"]),
+                2 => proptest::sample::select(HEATERS.to_vec()),
+            ],
+            proptest::sample::select(HOUSES.to_vec()),
+            wanted(),
+            bills(),
+            prop_oneof![
+                16 => proptest::sample::select(vec!["certified", "double", "single", "cooker"])
+                    .prop_map(Value::from),
+                4 => proptest::sample::select(vec!["salamander", "fireplace"])
+                    .prop_map(Value::from),
+                2 => Just(Value::Null),
+                1 => junk(),
+            ],
+            prop_oneof![16 => Just(Value::Null), 1 => junk()],
         ),
-        bytes in proptest::collection::vec(any::<u8>(), 0..64),
-    ) {
-        load();
-        let mut request = json!({"v":1,"op":op,"city":"concepcion","house":"timber","heater":"wood",
+        |(flames, heater, house, wanted, bills, stove, heats)| {
+            load();
+            let mut request = json!({"v":1,"op":"simulate","city":"concepcion","house":house,
+            "heater":heater,"measures":wanted,"bills":bills,"heats":heats,"woodStove":stove});
+            if !flames.is_null() {
+                request["flames"] = flames.clone();
+            }
+            let out = ask(&request);
+            prop_assert!(out["ok"].is_boolean(), "{out}");
+            if out["ok"] == false {
+                prop_assert!(out["error"].is_string(), "{out}");
+                return Ok([false; 4]);
+            }
+            sound(&out).map_err(TestCaseError::fail)?;
+            let applied: Vec<&str> = out["applied"]
+                .as_array()
+                .expect("applied")
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            let closes = applied.iter().any(|m| CLOSING.contains(m));
+            if closes {
+                prop_assert!(
+                    says_safe(&flames, heater, &stove, &applied),
+                    "{flames} {heater} {stove} {applied:?}"
+                );
+            }
+            Ok([
+                true,
+                closes,
+                closes && flued_today(heater, &applied),
+                closes && flames["gasCooker"] != "no",
+            ])
+        },
+    );
+}
+
+#[test]
+fn p8_any_request_gets_an_answer() {
+    check(
+        "p8",
+        64,
+        ["answered-ok"],
+        (
+            prop_oneof![
+                Just("catalog"),
+                Just("climate"),
+                Just("appraise"),
+                Just("order"),
+                Just("simulate")
+            ],
+            proptest::collection::vec(
+                (
+                    proptest::sample::select(vec![
+                        "city",
+                        "house",
+                        "heater",
+                        "heats",
+                        "flames",
+                        "bills",
+                        "measures",
+                        "measure",
+                        "lead",
+                        "items",
+                        "csv",
+                        "v",
+                        "woodStove",
+                    ]),
+                    junk(),
+                ),
+                0..6,
+            ),
+            proptest::collection::vec(any::<u8>(), 0..64),
+        ),
+        |(op, fields, bytes)| {
+            load();
+            let mut request = json!({"v":1,"op":op,"city":"concepcion","house":"timber","heater":"wood",
             "measure":"draughtproofing","measures":[],"lead":"money","items":[]});
-        for (key, value) in fields {
-            request[key] = value;
-        }
-        let out = ask(&request);
-        prop_assert!(out["ok"].is_boolean(), "{out}");
-        sound(&out).map_err(TestCaseError::fail)?;
-        let raw: Value = serde_json::from_str(&handle(&bytes)).expect("JSON answer");
-        prop_assert_eq!(&raw["ok"], &json!(false));
-    }
+            for (key, value) in fields {
+                request[key] = value;
+            }
+            let out = ask(&request);
+            prop_assert!(out["ok"].is_boolean(), "{out}");
+            sound(&out).map_err(TestCaseError::fail)?;
+            let raw: Value = serde_json::from_str(&handle(&bytes)).expect("JSON answer");
+            prop_assert_eq!(&raw["ok"], &json!(false));
+            Ok([out["ok"] == true])
+        },
+    );
 }
