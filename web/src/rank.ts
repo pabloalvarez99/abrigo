@@ -62,3 +62,13 @@ export interface Placed {
 export function arrange(list: Ranked[], order: Placed[]): Ranked[] {
   return order.map(({ id, worth, places }) => ({ ...list.find((x) => x.id === id)!, worth, places }));
 }
+
+/** The only measures a card may call «for safety»: what takes combustion out, lets air in or raises the alarm. */
+export const SAFETY: ReadonlySet<string> = new Set(["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"]);
+
+/** What a card says when its measure does not pay off. Never dress a poor buy up as protection. */
+export function excuse(r: Ranked): "safety" | "littleForCost" | "little" | "nothing" {
+  if (SAFETY.has(r.id)) return "safety";
+  if ((r.saving?.mid ?? 0) <= 0 && r.warmer.mid <= 0) return "nothing";
+  return r.cost ? "littleForCost" : "little";
+}

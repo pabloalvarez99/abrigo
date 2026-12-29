@@ -62,6 +62,8 @@ legend { font-weight: 700; padding: 0; }
 .measure[hidden] { display: none; }
 .measure button { width: 100%; font-weight: 700; }
 .fires { margin-top: 1.2rem; }
+.fires label { display: block; margin-top: .8rem; font-weight: 700; }
+.fires select { display: block; width: 100%; margin-top: .2rem; font-size: 1rem; font-weight: 400; }
 .fires p { color: var(--soft); font-size: 1rem; margin: .5rem 0 0; }
 dl { margin: .8rem 0; }
 dt { color: var(--soft); font-size: 1rem; }
@@ -89,8 +91,9 @@ a { color: inherit; }
 /* Wide screens: questions, the house in the middle, what to try. */
 @media (min-width: 70rem) {
   main { max-width: 92rem; }
-  .stage { display: grid; grid-template-columns: 18rem minmax(0, 1fr) 16rem; grid-template-areas: "settings house actions"; gap: 1.5rem; align-items: start; }
+  .stage { display: grid; grid-template-columns: 18rem minmax(0, 1fr) 16rem; grid-template-areas: "fires house actions" "settings house actions"; grid-template-rows: auto 1fr; gap: 0 1.5rem; align-items: start; }
   .settings { grid-area: settings; }
+  .fires { grid-area: fires; margin-top: 0; }
   .center { display: block; grid-area: house; position: sticky; top: 1rem; }
   figure svg { max-height: 72vh; }
   .actions { grid-area: actions; }

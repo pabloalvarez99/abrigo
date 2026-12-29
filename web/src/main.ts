@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { arrange, evaluate, type Group, type Placed, type Ranked } from "./rank";
+import { arrange, evaluate, excuse, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
 
@@ -113,6 +113,9 @@ function start(catalog: Catalog): void {
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
 <section id="air" aria-live="assertive"></section>
 </div>
+<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
+  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+).join("")}<p>${t("mainOnly")}</p></fieldset>
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
 <p id="ranking" role="status"></p>
@@ -128,9 +131,6 @@ function start(catalog: Catalog): void {
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
 <label>${t("heater")}<select name="heater">${options(catalog.heaters, scenario.heater, (h) => h.name[lang])}</select></label>
 <label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
-<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
-  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
-).join("")}<p>${t("mainOnly")}</p></fieldset>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
         const bill = scenario.bills.find((b) => b.month === month);
@@ -279,7 +279,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
     else if (item.worth) gain.push(t("noSaving"));
     if (item.warmer.mid >= 0.2) gain[base.lead === "warmth" ? "unshift" : "push"](base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
-    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t("safety");
+    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t(excuse(item));
     const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
     card.querySelector("[data-cost]")!.textContent = [

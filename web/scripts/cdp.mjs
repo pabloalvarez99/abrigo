@@ -1,13 +1,38 @@
 // A minimal DevTools client for headless Chromium, no GPU, no dependencies.
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Serves the built page on a free random port. `stop` kills only that server. */
+export async function serve() {
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const url = `http://127.0.0.1:${port}/`;
+  const server = spawn("node_modules/.bin/vite", ["preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: fileURLToPath(new URL("..", import.meta.url)) });
+  for (let i = 0; ; i++) {
+    if (server.exitCode !== null || i > 100) throw new Error("preview server did not start");
+    if (await fetch(url).then((r) => r.ok, () => false)) break;
+    await sleep(100);
+  }
+  const stop = async () => {
+    server.kill();
+    if (server.exitCode === null) await new Promise((resolve) => server.once("exit", resolve));
+  };
+  return { url, stop };
+}
+
+function chromiumPath() {
+  const names = ["chromium", "chromium-browser", "google-chrome"];
+  const found = process.env.CHROME ?? names.flatMap((n) => process.env.PATH.split(delimiter).map((d) => join(d, n))).find(existsSync);
+  if (!found) throw new Error(`no browser: set CHROME or install one of ${names.join(", ")}`);
+  return found;
+}
+
 export async function browser() {
-  const chrome = spawn(process.env.CHROME ?? "chromium", [
+  const chrome = spawn(chromiumPath(), [
     "--headless", "--disable-gpu", "--remote-debugging-port=0", "--hide-scrollbars",
     `--user-data-dir=${mkdtempSync(join(tmpdir(), "cdp-"))}`, "about:blank",
   ]);
