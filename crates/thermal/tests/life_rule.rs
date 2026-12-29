@@ -380,6 +380,34 @@ fn first_steps_fit_the_house() {
     assert!(ids(Fuel::Lpg, true, none).contains(&"blue-flame"));
     assert!(ids(Fuel::Electricity, false, none).is_empty());
     assert!(ids(Fuel::Kerosene, false, none).is_empty());
+    // A question not answered counts as «I do not know», and that as yes.
+    let unsaid = |f: Flames| ids(Fuel::Electricity, false, f);
+    assert_eq!(
+        unsaid(Flames {
+            brazier: Answer::Unknown,
+            ..none
+        }),
+        ["room-no-brazier"]
+    );
+    assert_eq!(
+        unsaid(Flames {
+            water_heater: Answer::Unknown,
+            ..none
+        }),
+        ["water-heater-room"]
+    );
+    assert!(
+        unsaid(Flames {
+            other_stove: Answer::Unknown,
+            ..none
+        })
+        .contains(&"yearly-service")
+    );
+    let unchecked = Flames {
+        flue_checked: Answer::Unknown,
+        ..none
+    };
+    assert!(ids(Fuel::Firewood, false, unchecked).contains(&"yearly-service"));
     for step in first_steps(Fuel::Kerosene, true, Flames::default()) {
         assert!(step.source_url.starts_with("https://") && step.source_url.contains(".cl/"));
         assert!(!step.text_es.is_empty() && !step.text_en.is_empty());
