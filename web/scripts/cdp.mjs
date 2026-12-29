@@ -66,7 +66,12 @@ export async function browser() {
   const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   await send("Runtime.enable");
   // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
-  const remove = () => rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  // Chromium's helpers may still be writing: a failed cleanup is retried at exit, never a failed check.
+  const remove = () => {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {}
+  };
   process.once("exit", remove);
   const close = () => {
     ws.close();
