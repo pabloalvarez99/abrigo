@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Vendored with git subtree, and the offline tools that use it: own workspaces.
+exclude = ["crates/terreno", "tools/horizon"]
 
 [workspace.package]
 version = "0.1.0"

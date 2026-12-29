@@ -9,6 +9,8 @@ Every data file in the repository, or fetched by it. `THIRD_PARTY.md` copies the
 | `data/climate/*.csv` | Open-Meteo historical weather API (ERA5, ERA5-Land), years 2015-2024 | fetched 2026-12-28 | CC BY 4.0 | Allowed | "Weather data by Open-Meteo.com (ERA5, Copernicus), CC BY 4.0" |
 | `crates/solar/tests/pvlib_reference.csv`, `pvlib_pv.csv` | Outputs of pvlib 0.16.2 on random inputs (`scripts/solar_reference.py`, `scripts/pv_reference.py`) | 2026-12-28 | pvlib is BSD-3-Clause; no pvlib code is included | Allowed | None |
 | `docs/scale.csv` | Measured here by `scripts/scale.sh` | 2026-12-28 | MIT, as the code | Allowed | None |
+| `docs/horizon.csv` | Measured here by `tools/horizon` from Copernicus DEM GLO-30 (public S3 bucket; tiles are cached outside the repository) | 2026-12-29 | [Copernicus WorldDEM-30 licence](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | Allowed with the notices | Both notices below |
+| `crates/terreno/**/tests/data` | Test rasters of the vendored `terreno` library; see `crates/terreno/DATA.md` | 2026-12-28 | As listed there | As listed there | As listed there |
 | `.cache/DRYCOLD.mos` (not committed) | BESTEST weather year as converted by the [Modelica Buildings Library](https://github.com/lbl-srg/modelica-buildings), fetched by `scripts/fetch-bestest.sh` | pinned by SHA-256 | [Modified BSD](https://github.com/lbl-srg/modelica-buildings/blob/master/Buildings/legal.html) | Allowed with the notice; we only download it | Library copyright notice, if redistributed |
 | Figures typed into `crates/catalog/src` and tests | Official surveys, tariffs, price lists and reports, listed below | read 2026-12-28 | The publishers state no open licence | Only individual figures, cited; no file or page is copied | Name the source next to the figure |
 | BESTEST acceptance ranges in `crates/thermal/tests/bestest.rs` | NREL/TP-472-6231 (1995) | 1995 | U.S. Department of Energy report | Figures, cited | Name the report |
@@ -81,3 +83,15 @@ CDT/In-Data 2019, table 75, counts energy per appliance type, main or secondary,
 | Coyhaique (ZT7) | 0.98 | 0.68 |
 
 Reproduce with `cargo test -p abrigo-thermal --release --test real_data -- --nocapture`. Limits: the survey does not publish homes that use a single appliance; its homes include flats and all sizes, the model is one detached house; the ZT7 mean is dominated by gas-network homes in Magallanes, which Coyhaique does not have. Puerto Montt stays unexplained (stoves burning all day is our guess).
+
+## Terrain skyline (`docs/horizon.csv`)
+
+Notices required by article 6 of the Copernicus DEM licence:
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30
+
+The table gives, for nine points within 7 km of each city centre, the skyline towards NE, N and NW and the share of June-August beam radiation the terrain takes from a north wall and a flat roof. Regenerate with `cargo run --release --manifest-path tools/horizon/Cargo.toml -- DEM_CACHE_DIR > docs/horizon.csv` (about 140 MB of downloads).
+
+What it says: at most city points the terrain takes under 5 % of a north wall's winter beam, but in the foothills it can take much more (40 % at one point in Coyhaique, against 1 % at its centre). The skyline changes within a few kilometres, so one value per city would be wrong, and the page applies none. Neighbouring buildings and trees are not measured; GLO-30 is a surface model, so roofs and canopy around a point can raise its skyline.

@@ -9,6 +9,8 @@ cargo test --locked --workspace
 cargo build --locked --workspace --lib --target wasm32-unknown-unknown
 ./scripts/determinism.sh
 ./scripts/third_party.py --check
+cargo fmt --manifest-path tools/horizon/Cargo.toml --check
+cargo clippy --locked --manifest-path tools/horizon/Cargo.toml --all-targets -- -D warnings
 if [ -f web/package.json ]; then
   cd web
   npm ci --no-audit --no-fund
