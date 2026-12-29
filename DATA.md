@@ -85,12 +85,12 @@ CDT/In-Data 2019, table 75, counts energy per appliance type, main or secondary,
 | City (zone) | Model / that heater | Model / whole home |
 |---|---|---|
 | Santiago (ZT3) | 1.52 | 0.87 |
-| Concepción (ZT4) | 0.91 | 1.29 |
-| Temuco (ZT5) | 0.83 | 0.90 |
-| Puerto Montt (ZT6) | 0.59 | 0.64 |
-| Coyhaique (ZT7) | 0.98 | 0.68 |
+| Concepción (ZT4) | 1.35 | 1.91 |
+| Temuco (ZT5) | 1.06 | 1.15 |
+| Puerto Montt (ZT6) | 0.81 | 0.88 |
+| Coyhaique (ZT7) | 1.43 | 1.00 |
 
-Reproduce with `cargo test -p abrigo-thermal --release --test real_data -- --nocapture`. Limits: the survey does not publish homes that use a single appliance; its homes include flats and all sizes, the model is one detached house; the ZT7 mean is dominated by gas-network homes in Magallanes, which Coyhaique does not have. Puerto Montt stays unexplained (stoves burning all day is our guess).
+Reproduce with `cargo test -p abrigo-thermal --release --test real_data -- --nocapture`. Limits: the survey does not publish homes that use a single appliance; its homes include flats and all sizes, the model is one detached house; the ZT7 mean is dominated by gas-network homes in Magallanes, which Coyhaique does not have. Wood burns in each city's mix of stoves (`docs/STOVES.md`). Concepción is far above and unexplained.
 
 ## Terrain skyline (`docs/horizon.csv`)
 
