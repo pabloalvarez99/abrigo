@@ -18,3 +18,6 @@ abrigo-catalog = { path = "../catalog" }
 abrigo-thermal = { path = "../thermal" }
 abrigo-economics = { path = "../economics" }
 abrigo-calibration = { path = "../calibration" }
+
+[dev-dependencies]
+proptest.workspace = true
