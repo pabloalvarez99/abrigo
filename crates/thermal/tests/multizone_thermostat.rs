@@ -129,11 +129,8 @@ fn any_two_thermostats_settle_within_their_equipment() {
                 ..ZoneHour::default()
             };
         });
-        let most = |f: fn(&(Option<f64>, f64, Option<f64>, f64)) -> f64| -> f64 {
-            settings.iter().map(f).sum()
-        };
-        let heat = most(|s| if s.0.is_some() { s.1 } else { 0.0 });
-        let cool = most(|s| if s.2.is_some() { s.3 } else { 0.0 });
+        let heat: f64 = settings.iter().filter(|s| s.0.is_some()).map(|s| s.1).sum();
+        let cool: f64 = settings.iter().filter(|s| s.2.is_some()).map(|s| s.3).sum();
         assert!(
             out.heating_w >= -1e-6 && out.heating_w <= heat + 1e-6,
             "{settings:?} {outdoor}: {} W of {heat}",
