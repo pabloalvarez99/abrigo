@@ -249,7 +249,7 @@ function start(catalog: Catalog): void {
 </div>
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
-<details id="trust"><summary>${t("trust")}</summary><p>${t("checked")}</p></details>
+<details id="trust"><summary>${t("trust")}</summary><p>${t("checked")}</p><p>${t("realHomes")}</p></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
 <p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
@@ -401,6 +401,7 @@ function start(catalog: Catalog): void {
 const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
 
 const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
+const SEALS = ["ceiling-insulation", "draughtproofing"];
 /** The measures that take a flame out of the house, and the question each depends on. */
 const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
 
@@ -442,9 +443,12 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
   }
   const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
-  const undecided = asked.some((f) => !scenario.flames[f] || scenario.flames[f] === "unknown") || !scenario.heater;
+  // «I do not know» is an answer, taken as the worst: only what is left blank is asked for.
+  const undecided = asked.some((f) => !scenario.flames[f]) || !scenario.heater;
   const tied = best.some((x) => x.places[0] !== x.places[1]);
-  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : tied ? t("tied") : "";
+  // Why the house is not to be sealed or insulated, in sight without ticking anything.
+  const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);
+  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -544,7 +548,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     scenario.city === "santiago" ? t("santiago") : "",
     scenario.heater === UNKNOWN ? t("unknownFigures") : "",
     !scenario.heater || scenario.heater === NONE ? t("assumed").replace("{h}", heater.name[lang].toLowerCase()) : "",
-    scenario.heater ? "" : t("unsealed"),
+    unanswered(scenario.flames, scenario.heater) ? t("unsealed") : "",
     reach ? t(reach).replace("{t}", num(r.comfort.setpointC, lang)) : "",
   ];
   $("#notes").innerHTML = notes.filter(Boolean).map((n) => `<p>${n}</p>`).join("");
