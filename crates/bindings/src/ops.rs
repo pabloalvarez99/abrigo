@@ -1,12 +1,13 @@
 //! `catalog`, `climate` and `simulate`.
 
-use crate::encode;
+use crate::{encode, order};
 use abrigo_calibration::{Bill, calibrate};
 use abrigo_catalog::HouseSpec;
 use abrigo_catalog::{
     CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, fuel_price, houses, measure_cost,
     usual_heated_fraction, usual_heater,
 };
+use abrigo_economics::appraise_with;
 use abrigo_thermal::safety::{Answer, Flames, Measure};
 use abrigo_thermal::{Variant, assess_with};
 use serde_json::{Value, json};
@@ -164,22 +165,36 @@ fn fit(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Option<[Variant; 
     })
 }
 
-pub fn simulate(request: &Value) -> Result<Value, &'static str> {
+/// The house a request describes, with its weather, prices and bills.
+struct Home<'a> {
+    climate: &'a Climate,
+    city: &'a str,
+    spec: HouseSpec,
+    house: abrigo_catalog::HouseKind,
+    main: &'static HeaterKind,
+    flames: Flames,
+    price: &'a dyn Fn(Fuel) -> Option<f64>,
+    fitted: Option<[Variant; 3]>,
+    billed: bool,
+}
+
+impl Home<'_> {
+    fn guesses(&self) -> [Variant; 3] {
+        self.fitted.unwrap_or_else(|| Variant::prior(&self.spec))
+    }
+}
+
+fn with_home<T>(
+    request: &Value,
+    then: impl FnOnce(&Home) -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
     let house = houses()
         .into_iter()
         .find(|h| request["house"].as_str() == Some(h.id))
         .ok_or("unknown_house")?;
     let main = heater(&request["heater"])?;
     let flames = flames(&request["flames"])?;
-    let wanted = list(&request["measures"])?
-        .iter()
-        .map(|m| {
-            m.as_str()
-                .and_then(Measure::from_id)
-                .ok_or("unknown_measure")
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut spec = house.spec;
+    let mut spec = house.spec.clone();
     spec.heater = main.heater;
     // Most homes warm only some rooms; the person can say they heat it all.
     let whole = match request["heats"].as_str() {
@@ -204,14 +219,70 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         } else {
             fit(climate, &spec, &bills)
         };
-        let guesses = fitted.unwrap_or_else(|| Variant::prior(&spec));
-        let a = assess_with(climate, &spec, flames, &wanted, &price, guesses);
+        then(&Home {
+            climate,
+            city,
+            spec,
+            house,
+            main,
+            flames,
+            price: &price,
+            fitted,
+            billed: !bills.is_empty(),
+        })
+    })
+}
 
+fn measure(value: &Value) -> Result<Measure, &'static str> {
+    value
+        .as_str()
+        .and_then(Measure::from_id)
+        .ok_or("unknown_measure")
+}
+
+/// One improvement tried on its own, as a card of «what to fix first».
+pub fn appraise(request: &Value) -> Result<Value, &'static str> {
+    let tried = measure(&request["measure"])?;
+    with_home(request, |home| {
+        let a = appraise_with(
+            home.climate,
+            &home.spec,
+            home.flames,
+            tried,
+            home.price,
+            home.guesses(),
+        );
+        Ok(order::card(&a, &home.spec))
+    })
+}
+
+pub fn simulate(request: &Value) -> Result<Value, &'static str> {
+    let wanted = list(&request["measures"])?
+        .iter()
+        .map(measure)
+        .collect::<Result<Vec<_>, _>>()?;
+    with_home(request, |home| {
+        let Home {
+            city,
+            ref spec,
+            ref house,
+            main,
+            fitted,
+            ..
+        } = *home;
+        let a = assess_with(
+            home.climate,
+            spec,
+            home.flames,
+            &wanted,
+            home.price,
+            home.guesses(),
+        );
         let mut sources = vec![CLIMATE_SOURCE, house.source, main.source];
         sources.extend(fuel_price(main.heater.fuel, city).map(|p| p.source));
         let mut costs = serde_json::Map::new();
         for m in Measure::ALL {
-            if let Some(cost) = measure_cost(m.id(), &spec)
+            if let Some(cost) = measure_cost(m.id(), spec)
                 && cost.hi > 0.0
             {
                 costs.insert(
@@ -240,7 +311,7 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         let mut answer = encode::assessment(&a);
         answer["costs"] = Value::Object(costs);
         answer["calibrated"] = json!(fitted.is_some());
-        answer["billsUnexplained"] = json!(!bills.is_empty() && fitted.is_none());
+        answer["billsUnexplained"] = json!(home.billed && fitted.is_none());
         answer["priceAssumed"] =
             json!(fuel_price(main.heater.fuel, city).is_some_and(|p| p.source.assumed));
         answer["sources"] = sources.iter().map(source).collect();
