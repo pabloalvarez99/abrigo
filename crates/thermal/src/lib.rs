@@ -9,3 +9,8 @@ pub mod optics;
 pub mod safety;
 pub mod scalar;
 pub mod sim;
+
+/// Whether BESTEST cases 600 and 900 fall inside the published ranges. No money
+/// figure may be shown while this is false; `tests/bestest.rs` holds it to the
+/// truth.
+pub const VALIDATED: bool = true;

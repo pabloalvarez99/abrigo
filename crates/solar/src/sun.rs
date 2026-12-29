@@ -69,8 +69,8 @@ pub fn sun_position(site: Site, t: Utc) -> Sun {
         + sin(3.0 * anomaly) * 0.000_289;
     let node = (125.04 - 1934.136 * c) * rad;
     let longitude = (mean_longitude + center - 0.005_69 - 0.004_78 * sin(node)) * rad;
-    let mean_obliquity = 23.0
-        + (26.0 + (21.448 - c * (46.815 + c * (0.000_59 - c * 0.001_813))) / 60.0) / 60.0;
+    let mean_obliquity =
+        23.0 + (26.0 + (21.448 - c * (46.815 + c * (0.000_59 - c * 0.001_813))) / 60.0) / 60.0;
     let obliquity = (mean_obliquity + 0.002_56 * cos(node)) * rad;
 
     let declination = asin(sin(obliquity) * sin(longitude));

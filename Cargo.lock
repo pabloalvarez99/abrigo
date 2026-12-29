@@ -29,6 +29,7 @@ dependencies = [
 name = "abrigo-thermal"
 version = "0.1.0"
 dependencies = [
+ "abrigo-solar",
  "libm",
 ]
 

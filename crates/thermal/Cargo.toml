@@ -11,3 +11,6 @@ workspace = true
 
 [dependencies]
 libm.workspace = true
+
+[dev-dependencies]
+abrigo-solar = { path = "../solar" }
