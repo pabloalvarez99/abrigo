@@ -9,10 +9,8 @@
 //! work until the heater is replaced.
 
 use abrigo_catalog::{Climate, Fuel, HouseSpec, measure_cost};
-use abrigo_thermal::Range;
 use abrigo_thermal::safety::{Answer, Flames, Measure};
-
-use crate::appraise;
+use abrigo_thermal::{Range, assess};
 
 /// Homes alike.
 #[derive(Clone, Debug)]
@@ -70,6 +68,7 @@ pub fn district(
         other_stove: Answer::No,
         gas_cooker: Answer::Yes,
         water_heater: Answer::No,
+        // Said only so the rule lets the works through: they are in the plan.
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
     };
@@ -85,26 +84,28 @@ pub fn district(
                 per_peso: zero(),
                 warmer_c: 0.0,
             };
+            // The vents and alarm that make closing up safe are part of the
+            // work: their price, and the heat that leaves through the vents.
+            let plan: &[Measure] = if measure.may_seal() {
+                &[Measure::Ventilation, Measure::CoAlarm, measure]
+            } else {
+                &[measure]
+            };
             for group in stock {
-                let a = appraise(climate, &group.spec, flames, measure, price);
-                let Some(saving) = a.saving_clp.filter(|_| a.refused.is_none()) else {
+                let a = assess(climate, &group.spec, flames, plan, price);
+                let refused = a.blocked.iter().any(|(m, _)| *m == measure);
+                let Some(saving) = a.saving_clp.filter(|_| !refused) else {
                     work.homes_blocked += group.homes;
                     continue;
                 };
-                let mut cost = a.cost;
-                if measure.may_seal() {
-                    for needed in [Measure::Ventilation, Measure::CoAlarm] {
-                        let c = measure_cost(needed.id(), &group.spec).expect("priced");
-                        cost.lo += c.lo;
-                        cost.mid += c.mid;
-                        cost.hi += c.hi;
-                    }
-                }
                 let n = group.homes;
                 work.homes += n;
-                work.cost.lo += n * cost.lo;
-                work.cost.mid += n * cost.mid;
-                work.cost.hi += n * cost.hi;
+                for m in plan {
+                    let c = measure_cost(m.id(), &group.spec).expect("priced");
+                    work.cost.lo += n * c.lo;
+                    work.cost.mid += n * c.mid;
+                    work.cost.hi += n * c.hi;
+                }
                 work.july_saving_clp.lo += n * saving.lo;
                 work.july_saving_clp.mid += n * saving.mid;
                 work.july_saving_clp.hi += n * saving.hi;
@@ -113,10 +114,15 @@ pub fn district(
             if work.homes > 0.0 {
                 work.warmer_c /= work.homes;
                 let (saved, cost) = (work.july_saving_clp, work.cost);
+                // A loss is worst over the cheapest price, not the dearest.
+                let (low, high) = (
+                    if saved.lo < 0.0 { cost.lo } else { cost.hi },
+                    if saved.hi < 0.0 { cost.hi } else { cost.lo },
+                );
                 work.per_peso = Range {
-                    lo: saved.lo / cost.hi,
+                    lo: saved.lo / low,
                     mid: saved.mid / cost.mid,
-                    hi: saved.hi / cost.lo,
+                    hi: saved.hi / high,
                 };
             }
             work
