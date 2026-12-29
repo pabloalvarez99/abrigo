@@ -19,8 +19,6 @@ libm.workspace = true
 name = "determinism_wasm"
 crate-type = ["cdylib"]
 
-[dev-dependencies]
-
 # Not for wasm: the determinism example builds there, and proptest does not.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 proptest.workspace = true
