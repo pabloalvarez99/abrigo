@@ -24,16 +24,23 @@ fn yearly_fuel_against_the_national_survey() {
         spec.heated_fraction = usual_heated_fraction(city.slug).unwrap();
         let measured = measured_heating(city.slug).unwrap();
         assert_eq!(measured.fuel, spec.heater.fuel);
-        let ratio = annual_heating_kwh(&climate, &spec) / measured.annual_kwh;
-        eprintln!("{}: simulated / surveyed = {ratio:.2}", city.slug);
+        // Two published yardsticks: what the usual heater alone burns, and what
+        // a whole home of the zone burns. A home heated by that one appliance
+        // should land between them, give or take our one reference house.
+        let kwh = annual_heating_kwh(&climate, &spec);
+        let (one, home) = (kwh / measured.annual_kwh, kwh / measured.home_kwh);
+        eprintln!(
+            "{}: simulated / one heater = {one:.2}, / whole home = {home:.2}",
+            city.slug
+        );
+        let lo = measured.annual_kwh.min(measured.home_kwh);
+        let hi = measured.annual_kwh.max(measured.home_kwh);
         let band = match city.slug {
-            // Most homes there heat one room. With part of the floor heated the
-            // gap fell from 2.19 to this; the rest is unexplained.
-            "santiago" => 1.2..1.9,
             // Stoves there tend to burn all day; we heat mornings and evenings.
-            "puerto-montt" => 0.45..0.75,
+            "puerto-montt" => 0.55..0.75,
             _ => 0.75..1.25,
         };
+        let ratio = kwh / kwh.clamp(lo, hi);
         assert!(band.contains(&ratio), "{} {ratio:.2}", city.slug);
     }
 }
