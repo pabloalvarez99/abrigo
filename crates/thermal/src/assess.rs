@@ -627,6 +627,20 @@ pub fn monthly_heating_kwh<S: Scalar>(
     tune: &Tune<S>,
     month: u8,
 ) -> S {
+    monthly_heating_kwh_with(climate, spec, tune, Habit::Usual, month)
+}
+
+/// [`monthly_heating_kwh`] with the hours the heating is on.
+///
+/// # Panics
+/// As [`monthly_heating_kwh`].
+pub fn monthly_heating_kwh_with<S: Scalar>(
+    climate: &Climate,
+    spec: &HouseSpec,
+    tune: &Tune<S>,
+    habit: Habit,
+    month: u8,
+) -> S {
     assert_eq!(climate.hours.len(), 8760);
     let index = usize::from(month - 1);
     let first: usize = MONTH_DAYS[..index].iter().map(|&d| usize::from(d)).sum();
@@ -637,7 +651,7 @@ pub fn monthly_heating_kwh<S: Scalar>(
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
         ventilation: 0.0,
-        habit: Habit::Usual,
+        habit,
     };
     let span = Span::days(first, days);
     let out = run(&b, climate, span, &suns(climate, span), live, tune);

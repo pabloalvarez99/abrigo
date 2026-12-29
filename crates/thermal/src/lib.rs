@@ -13,7 +13,7 @@ pub mod sim;
 
 pub use assess::{
     Assessment, Benefit, Comfort, Habit, Humidity, Loss, MouldRisk, Range, Reach, Variant,
-    annual_heating_kwh, assess, assess_with, monthly_heating_kwh,
+    annual_heating_kwh, assess, assess_with, monthly_heating_kwh, monthly_heating_kwh_with,
 };
 
 /// Whether BESTEST cases 600 and 900 fall inside the published ranges. No money

@@ -22,3 +22,7 @@ libm = "0.2"
 # The exhaustive life-rule test and BESTEST are slow unoptimised.
 [profile.dev.package.abrigo-thermal]
 opt-level = 2
+
+# Generic over the number type, so the simulator is compiled into its callers.
+[profile.dev.package.abrigo-calibration]
+opt-level = 2
