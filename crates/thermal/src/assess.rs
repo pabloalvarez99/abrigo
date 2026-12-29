@@ -317,14 +317,20 @@ fn building(
     climate: &Climate,
 ) -> Building {
     let has = |m| plan.contains(&m);
-    let area = spec.floor_area_m2;
-    let volume = area * spec.ceiling_height_m;
+    let storeys = f64::from(spec.storeys.max(1));
+    let volume = spec.floor_area_m2 * spec.ceiling_height_m;
+    // What roof and ground floor each cover.
+    let area = spec.floor_area_m2 / storeys;
     let depth = area / spec.width_m;
+    let height = spec.ceiling_height_m * storeys;
 
-    let mut walls = layers(&spec.walls);
-    if has(Measure::WallInsulation) {
-        walls.insert(0, layer(materials::EPS, 0.05));
-    }
+    let walls_of = |side: usize| {
+        let mut walls = layers(spec.side_walls[side].as_ref().unwrap_or(&spec.walls));
+        if has(Measure::WallInsulation) {
+            walls.insert(0, layer(materials::EPS, 0.05));
+        }
+        walls
+    };
     let mut ceiling = layers(&spec.ceiling);
     if has(Measure::CeilingInsulation) {
         ceiling.insert(0, layer(materials::MINERAL_WOOL, 0.12));
@@ -347,13 +353,13 @@ fn building(
     let sides = [spec.width_m, depth, spec.width_m, depth];
     for (side, length) in sides.into_iter().enumerate() {
         let azimuth = (spec.front_azimuth_deg + 90.0 * side as f64).to_radians();
-        let gross = length * spec.ceiling_height_m;
+        let gross = length * height;
         let door = if side == 0 { spec.door_area_m2 } else { 0.0 };
         let window = spec.window_area_m2[side].min(gross - door);
         let mut wall = Surface::opaque(
             Element::Wall,
             (gross - window - door).max(0.1),
-            walls.clone(),
+            walls_of(side),
         );
         wall.azimuth = azimuth;
         let shared = spec.shared_sides[side];
@@ -439,7 +445,7 @@ fn building(
         surfaces.append(&mut others);
         let mut partition = Surface::opaque(
             Element::Interior,
-            depth * spec.ceiling_height_m,
+            depth * height,
             vec![
                 layer(materials::GYPSUM_BOARD, 0.0125),
                 layer(materials::AIR_GAP, 0.07),
@@ -562,6 +568,8 @@ struct Use<'a> {
     ventilation: f64,
     habit: Habit,
     summer: Summering,
+    /// All storeys, m².
+    floor_area: f64,
 }
 
 /// Summer habits: the share of the sun still getting through the windows, and
@@ -606,6 +614,7 @@ pub(crate) fn free_summer(
         heater: spec.heater,
         heating: Heating::Fixed(&none),
         occupants: spec.occupants,
+        floor_area: spec.floor_area_m2,
         ventilation: 0.0,
         habit: variant.habit,
         summer: habits,
@@ -626,6 +635,7 @@ pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass:
         heater,
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
+        floor_area: spec.floor_area_m2,
         ventilation: 0.0,
         habit: Habit::Usual,
         summer: Summering {
@@ -667,12 +677,6 @@ fn run<S: Scalar>(
             azimuth: s.azimuth,
         })
         .collect();
-    let floor_area = b
-        .surfaces
-        .iter()
-        .filter(|s| s.element == Element::Floor)
-        .map(|s| s.area)
-        .sum::<f64>();
     let heated_share = b.zones[0].volume
         / b.zones
             .iter()
@@ -710,7 +714,7 @@ fn run<S: Scalar>(
         }
         let h = local_hour(r);
         let at_home = if (8..18).contains(&h) { 0.4 } else { 1.0 };
-        let appliances = APPLIANCE_W_M2 * floor_area;
+        let appliances = APPLIANCE_W_M2 * live.floor_area;
         // People gather where it is warm.
         let gains = live.occupants * at_home * PERSON_W + appliances * heated_share;
         let mut room = ZoneHour {
@@ -785,6 +789,7 @@ pub fn monthly_heating_kwh_with<S: Scalar>(
         heater: spec.heater,
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
+        floor_area: spec.floor_area_m2,
         ventilation: 0.0,
         habit,
         summer: Summering::default(),
@@ -941,6 +946,7 @@ pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
         heater: spec.heater,
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
+        floor_area: spec.floor_area_m2,
         ventilation: 0.0,
         habit: Habit::Usual,
         summer: Summering::default(),
@@ -1065,6 +1071,7 @@ fn assess_in(
             heater: spec.heater,
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
+            floor_area: spec.floor_area_m2,
             ventilation: 0.0,
             habit: variant.habit,
             summer: Summering::default(),
@@ -1122,6 +1129,7 @@ fn assess_in(
                 heater,
                 heating: Heating::Thermostat(SETPOINT - lowered),
                 occupants: spec.occupants,
+                floor_area: spec.floor_area_m2,
                 ventilation,
                 habit: variant.habit,
                 summer: Summering::default(),
@@ -1239,6 +1247,7 @@ fn assess_in(
             heater: spec.heater,
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
+            floor_area: spec.floor_area_m2,
             ventilation: 0.0,
             habit: variant.habit,
             summer: Summering::default(),

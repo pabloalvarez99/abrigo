@@ -48,7 +48,9 @@ fn times(quantity: f64, lo: f64, mid: f64, hi: f64, source: Source) -> Cost {
 
 /// `None` for an id this catalog does not price.
 pub fn measure_cost(id: &str, spec: &HouseSpec) -> Option<Cost> {
-    let area = spec.floor_area_m2;
+    let storeys = f64::from(spec.storeys.max(1));
+    // What roof and ground floor each cover.
+    let area = spec.floor_area_m2 / storeys;
     let windows: f64 = spec.window_area_m2.iter().sum();
     // Front, right, back, left: party walls are not insulated.
     let sides = [
@@ -63,7 +65,7 @@ pub fn measure_cost(id: &str, spec: &HouseSpec) -> Option<Cost> {
         .filter(|&(_, shared)| !shared)
         .map(|(length, _)| length)
         .sum();
-    let walls = (exposed * spec.ceiling_height_m - windows - spec.door_area_m2).max(0.0);
+    let walls = (exposed * spec.ceiling_height_m * storeys - windows - spec.door_area_m2).max(0.0);
     // Metres of seal around windows and door, at 3 m of joint per m2 of window.
     let joints = 3.0 * windows + 6.0;
     Some(match id {

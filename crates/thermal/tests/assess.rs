@@ -335,3 +335,29 @@ fn knowing_the_hours_narrows_the_range() {
     assert!(a.lo <= b.lo && b.hi <= a.hi, "{a:?} {b:?}");
     assert!((a.mid - b.mid).abs() < 1e-9);
 }
+
+/// Two storeys share the roof and floor; an extension built differently counts
+/// by its own wall.
+#[test]
+fn storeys_and_a_different_side_wall_count() {
+    let one = house(Fuel::Electricity, false);
+    let mut two = one.clone();
+    two.storeys = 2;
+    let (a, b) = (run(&one, &[]), run(&two, &[]));
+    let per_degree = |o: &Assessment, w: f64| w / (o.indoor_c.mid - o.outdoor_c);
+    assert!(per_degree(&b, b.loss_w.roof.mid) < 0.7 * per_degree(&a, a.loss_w.roof.mid));
+    assert!(per_degree(&b, b.loss_w.floor.mid) < 0.7 * per_degree(&a, a.loss_w.floor.mid));
+
+    let mut same = one.clone();
+    same.side_walls = [(); 4].map(|()| Some(one.walls.clone()));
+    assert_eq!(run(&same, &[]), a);
+    let mut thin = one.clone();
+    thin.side_walls[2] = Some(vec![one.walls[0]]);
+    let c = run(&thin, &[]);
+    assert!(
+        per_degree(&c, c.loss_w.walls.mid) > 1.05 * per_degree(&a, a.loss_w.walls.mid),
+        "{:?} {:?}",
+        c.loss_w.walls,
+        a.loss_w.walls
+    );
+}

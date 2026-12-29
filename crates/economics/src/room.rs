@@ -57,6 +57,7 @@ fn obligatory(spec: &HouseSpec, flames: Flames) -> Vec<Measure> {
 fn room_of(spec: &HouseSpec) -> HouseSpec {
     let mut room = spec.clone();
     room.floor_area_m2 *= ONE_ROOM;
+    room.storeys = 1;
     room.width_m *= ONE_ROOM.sqrt();
     room.window_area_m2 = room.window_area_m2.map(|w| w * ONE_ROOM);
     room

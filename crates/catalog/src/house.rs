@@ -100,4 +100,10 @@ pub struct HouseSpec {
     pub roof_exposed: bool,
     /// False over another home.
     pub floor_exposed: bool,
+    /// A side built differently from `walls`, as a family's own extension is.
+    /// Same order as `window_area_m2`.
+    pub side_walls: [Option<Vec<Layer>>; 4],
+    /// Floors of the home. `floor_area_m2` is the total, so roof and ground
+    /// floor are that divided by this.
+    pub storeys: u8,
 }
