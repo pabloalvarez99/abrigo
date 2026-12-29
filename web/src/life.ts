@@ -4,7 +4,7 @@
  * The words are the engine's (crates/thermal/src/safety.rs); test/life.test.ts
  * fails when the two differ.
  */
-import type { FlameAnswer, Text } from "./contract";
+import { type FlameAnswer, STOVES, type Text } from "./contract";
 
 /** Heaters that let their gases out inside the room. */
 export const UNVENTED = ["kerosene", "lpg", "brazier"];
@@ -55,7 +55,7 @@ export const NONE = "no";
  */
 const TAKES_A_FIRE_AWAY = ["remove-brazier", "remove-second-stove", "water-heater-outside"];
 
-export function forEngine<T extends { heater: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
+export function forEngine<T extends { heater: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as T["flames"];
   let heater = scenario.heater;
   if (heater === UNKNOWN) heater = "kerosene";
@@ -66,17 +66,23 @@ export function forEngine<T extends { heater: string; flames: Record<string, Fla
   }
   // Nor can a ticked box clear a fire while the main one is unnamed.
   const measures = scenario.heater ? scenario.measures : scenario.measures.filter((m) => !TAKES_A_FIRE_AWAY.includes(m));
-  return { ...scenario, heater, flames, measures };
+  // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
+  const woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
+  return { ...scenario, heater, flames, measures, woodStove };
 }
 
 /** Whether some question about fire indoors still has no answer. */
 export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker" | "waterHeater", FlameAnswer>, heater: string): boolean =>
   !heater || [flames.brazier, flames.otherStove, flames.gasCooker, flames.waterHeater].some((a) => !a);
 
+export const OPEN = ["salamander", "fireplace"];
+
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
-export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string): string[] {
+export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = ""): string[] {
+  // An open wood stove lets its smoke into the room, if wood may be what heats it.
+  const open = OPEN.includes(stove) && ["", NONE, "wood"].includes(heater);
   return [
-    (UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
+    (open || UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
     (flames.brazier === "yes" || heater === "brazier") && "co-brazier",
     flames.waterHeater === "yes" && "co-water-heater",
     flames.otherStove === "yes" && "co-second-stove",
