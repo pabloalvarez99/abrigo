@@ -35,7 +35,7 @@ const step = (scene, id, es, en) => ({ scene, id, es, en, about: LIST });
 export const texts = [
   // What the page is not: not a measurement, not tonight, not fully validated.
   { id: "estimate", scene: "asArrived", about: FIGURES, es: "Son estimaciones con margen, no mediciones: una noche fría de un invierno típico, no la de hoy.", en: "Estimates with a margin, not measurements: a cold night of a typical winter, not tonight." },
-  { id: "validation", scene: "asArrived", about: FIGURES, es: "queda dentro de los rangos de la prueba BESTEST de 1995. No cumple en todo los rangos más nuevos de ASHRAE 140.", en: "falls inside the ranges of the 1995 BESTEST. It does not meet all of the newer ASHRAE 140 ranges." },
+  { id: "validation", scene: "asArrived", about: FIGURES, es: "da 14 de 14 cifras dentro de los rangos de la prueba BESTEST de 1995. En una aproximación de la versión revisada (ASHRAE 140) da 13 de 14: falla la calefacción anual del caso 900, la casa pesada (1,823 MWh; máximo 1,814).", en: "puts all 14 figures inside the ranges of the 1995 BESTEST. In an approximation of the revised version (ASHRAE 140) it gets 13 of 14: the annual heating of case 900, the heavy house, fails (1.823 MWh; maximum 1.814)." },
   { id: "assumed-price", scene: "asArrived", about: FIGURES, es: "El precio de este combustible es estimado: el margen real es más ancho.", en: "The price of this fuel is an estimate: the real margin is wider." },
   { id: "out-of-reach", scene: "asArrived", about: FIGURES, es: "Con esta estufa no siempre alcanzas 19 °C.", en: "With this heater you do not always reach 19 °C." },
   { id: "main-heater-only", scene: "asArrived", about: LIST, es: "Lo demás cuenta para la seguridad; «No sé» se toma como «Sí».", en: "The rest counts for safety; \"I don't know\" counts as \"Yes\"." },
@@ -58,6 +58,8 @@ export const texts = [
   warning("asArrived", "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano.", "Your home is below the 18 °C the WHO proposes as a healthy minimum.", WHO_COLD, { id: "cold-home" }),
   warning("draughts", "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda", "Sealing or insulating without vents will leave the house damper", WHO_DAMP, { id: "damp-if-unvented" }),
   warning("works", "Detrás de cortinas cerradas el vidrio queda más frío y se moja.", "Behind closed curtains the glass gets colder and wetter.", WHO_DAMP, { id: "curtains-damp" }),
+
+  { id: "real-homes", scene: "asArrived", about: FIGURES, es: "En Santiago da 0,87 veces lo medido para la casa entera; en Puerto Montt, 0,64, sin explicación todavía.", en: "In Santiago it gives 0.87 times what was measured for a whole home; in Puerto Montt 0.64, not yet explained." },
 
   // What to do tonight, in the official words.
   step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
