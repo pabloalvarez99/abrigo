@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, unanswered, UNKNOWN, UNKNOWN_STOVE, UNVENTED } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, stoveMissing, unanswered, UNKNOWN, UNKNOWN_STOVE, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
@@ -92,6 +92,20 @@ describe("warnings shown without the engine", () => {
   it("know every heater that vents indoors", () => {
     const { heaters } = ask<{ heaters: { id: string; combustion: boolean; vented: boolean }[] }>({ v: 1, op: "catalog" });
     expect(heaters.filter((h) => h.combustion && !h.vented).map((h) => h.id).sort()).toEqual([...UNVENTED].sort());
+  });
+
+  it("ask for the drawing, and seal nothing, when a flue was spoken of on the way to «electricity»", () => {
+    const flames = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "yes", coAlarm: "yes" } as const;
+    const told = (flueChecked: "" | "yes" | "no" | "unknown", woodStove: string) =>
+      forEngine({ heater: "no", rest: "electric", woodStove, flames: { ...flames, flueChecked }, measures: [] as string[] }, "wood");
+    for (const answer of ["yes", "no", "unknown"] as const) {
+      expect(stoveMissing("no", "electric", answer, "")).toBe(true);
+      expect(told(answer, "").woodStove).toBe(UNKNOWN);
+      expect(told(answer, "").flames.vents).toBe("unknown");
+    }
+    expect(told("yes", "certified").flames.vents).toBe("yes");
+    expect(stoveMissing("no", "electric", "", "")).toBe(false);
+    expect(told("", "").flames.vents).toBe("yes");
   });
 
   it("say at once that an unchecked flue closes nothing", () => {

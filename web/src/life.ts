@@ -85,6 +85,13 @@ const NAMED = RESTS.filter((r) => r !== UNKNOWN) as string[];
 /** The catalog has no heater nobody knows: the engine works its figures as for paraffin. */
 export const inCatalog = (heater: string): string => (heater === UNKNOWN ? "kerosene" : heater);
 
+/**
+ * «None of those», then «electricity or nothing», from someone who had answered about a flue: there
+ * may be a stove, so its drawing is asked too, and until it is answered nothing gets closed.
+ */
+export const stoveAsked = (heater: string, rest: string, flueChecked: FlameAnswer): boolean => heater === NONE && rest === "electric" && !!flueChecked;
+export const stoveMissing = (heater: string, rest: string, flueChecked: FlameAnswer, stove: string): boolean => stoveAsked(heater, rest, flueChecked) && !stove;
+
 /** What may be heating the home: "" is unanswered. */
 const heating = (heater: string, rest: string): string => (heater === NONE ? rest : heater);
 
@@ -98,7 +105,8 @@ const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside",
  * has checked. `usual` is the city's most common heater, which the figures assume meanwhile.
  */
 export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
-  const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
+  const noStove = stoveMissing(scenario.heater, scenario.rest, scenario.flames["flueChecked"] ?? "", scenario.woodStove ?? "");
+  const missing = noStove || unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
   if (missing) flames["vents"] = flames["coAlarm"] = "unknown";
   // «I do not know which stove» is an answer and is sent as one: `null` tells the engine that nothing
@@ -114,6 +122,7 @@ export function forEngine<T extends { heater: string; rest: string; woodStove?: 
       flames["flueChecked"] = "unknown";
     }
   }
+  if (noStove) woodStove = UNKNOWN;
   const measures = missing ? scenario.measures.filter((m) => !SOLVES.includes(m)) : scenario.measures;
   // With the heating unanswered, nothing said about a stove or a flue speaks for the home.
   if (!scenario.heater) {
@@ -157,7 +166,8 @@ export function lifeCodes(flames: Fires, heater: string, stove = "", rest = ""):
   // answers do not agree.
   const open =
     (OPEN.includes(stove) && (["", UNKNOWN, "wood"].includes(h) || (heater === NONE && rest === "electric"))) ||
-    (h === "wood" && (!stove || stove === UNKNOWN));
+    (h === "wood" && (!stove || stove === UNKNOWN)) ||
+    (stove === UNKNOWN && heater === NONE && rest === "electric");
   return [
     (h === "kerosene" || h === "lpg") && "co-indoors",
     h === UNKNOWN && "co-unknown",

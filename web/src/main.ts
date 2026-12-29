@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { flueBlocks, forEngine, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -70,6 +70,18 @@ for (const type of ["focusin", "change"]) {
   app.addEventListener(type, (event) => app.querySelector(".stage")?.classList.toggle("trying", !!(event.target as Element).closest(".actions")));
 }
 
+/** To the stove's drawing, which may be screens below. */
+app.addEventListener("click", (event) => {
+  if (!(event.target as Element).closest("#to-stove")) return;
+  const question = [...app.querySelectorAll<HTMLElement>("[name=woodStove]")].find((q) => q.checkVisibility());
+  question?.focus({ preventScroll: true });
+  question?.scrollIntoView({ block: "center" });
+});
+
+const noStove = (): boolean => stoveMissing(marked.heater ?? "", marked.rest, marked.flames.flueChecked, marked.woodStove);
+/** Why nothing is closed while the drawing is missing: the question by its own words. */
+const whichStove = (): string => `${t("stoveMissing")} «${t("whichStove")}»`;
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(WARNINGS[code]!.text[lang])} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
@@ -83,6 +95,7 @@ function showLife(heater: string): void {
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
+  if (noStove()) box.insertAdjacentHTML("beforeend", `<p data-code="stove-missing">${esc(whichStove())}</p><button type="button" id="to-stove">${t("toStove")}</button>`);
 }
 
 const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater", gasCooker: "gas-cooker" };
@@ -102,8 +115,9 @@ function followUps(heater: string, rest: string): void {
   const heating = heater === NONE ? rest : heater;
   const box = (id: string, shown: boolean) => (app.querySelector<HTMLElement>(id)!.hidden = !shown);
   box("#rest-ask", heater === NONE);
-  box("#stove-early", ["", "wood", UNKNOWN].includes(heating) && heater !== UNKNOWN);
-  box("#flue", ["", "wood", "pellet", "lpg-flued", UNKNOWN].includes(heating) && heater !== UNKNOWN);
+  const route = stoveAsked(heater, rest, marked.flames.flueChecked);
+  box("#stove-early", route || (["", "wood", UNKNOWN].includes(heating) && heater !== UNKNOWN));
+  box("#flue", route || (["", "wood", "pellet", "lpg-flued", UNKNOWN].includes(heating) && heater !== UNKNOWN));
   box("#gas", marked.flames.gasCooker !== "no");
 }
 
@@ -207,8 +221,9 @@ function start(catalog: Catalog): void {
     // Name what heats first: the stove and its flue come after.
     const unnamed = scenario.heater === NONE && (!scenario.rest || scenario.rest === UNKNOWN);
     app.querySelector<HTMLElement>("#rest-ask")!.hidden = scenario.heater !== NONE;
-    app.querySelector<HTMLElement>("#stove")!.hidden = unnamed || heater.id !== "wood";
-    app.querySelector<HTMLElement>("#flue")!.hidden = unnamed || !(heater.combustion && heater.vented);
+    const route = stoveAsked(scenario.heater, scenario.rest, scenario.flames.flueChecked);
+    app.querySelector<HTMLElement>("#stove")!.hidden = !route && (unnamed || heater.id !== "wood");
+    app.querySelector<HTMLElement>("#flue")!.hidden = !route && (unnamed || !(heater.combustion && heater.vented));
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
@@ -470,7 +485,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     card.classList.toggle("elsewhere", item.notHere);
     // A refused card says why before anyone ticks it.
     if (item.refused && item.reason) {
-      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${item.reason[lang]}`;
+      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${noStove() ? whichStove() : item.reason[lang]}`;
       card.classList.add("refused");
     }
     const up = dangers.includes(item) || best.includes(item);
@@ -482,7 +497,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   // Why the house is not to be sealed or insulated, in sight without ticking anything.
   const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);
-  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
+  app.querySelector("#ranking")!.textContent = noStove() ? whichStove() : undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -510,7 +525,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {
     const block = r.blocked.find((b) => b.measure === why.dataset.why);
-    why.textContent = block ? `${t("blocked")}. ${block.reason[lang]}` : "";
+    why.textContent = block ? `${t("blocked")}. ${noStove() ? whichStove() : block.reason[lang]}` : "";
     why.closest("label")!.classList.toggle("refused", !!block);
   }
   for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {
