@@ -7,6 +7,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 ./scripts/fetch-bestest.sh
 cargo test --locked --workspace
 cargo build --locked --workspace --lib --target wasm32-unknown-unknown
+./scripts/determinism.sh
 if [ -f web/package.json ]; then
   cd web
   npm ci --no-audit --no-fund

@@ -14,6 +14,12 @@ dependencies = [
 [[package]]
 name = "abrigo-calibration"
 version = "0.1.0"
+dependencies = [
+ "abrigo-catalog",
+ "abrigo-solar",
+ "abrigo-thermal",
+ "libm",
+]
 
 [[package]]
 name = "abrigo-catalog"

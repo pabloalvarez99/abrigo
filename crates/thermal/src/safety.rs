@@ -203,6 +203,12 @@ impl Warning {
         }
     }
 
+    /// Official guidance on safe heating (SEC and Ministry of Energy, Chile;
+    /// read 2026-12-28).
+    pub fn source_url(self) -> &'static str {
+        "https://energia.gob.cl/node/22743"
+    }
+
     pub fn is_danger(self) -> bool {
         self == Warning::BurnsIndoors
     }
