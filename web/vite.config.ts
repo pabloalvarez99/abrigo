@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
-import { LIFE, OWN_SLEEP } from "./src/life";
 
 // Writes sw.js with the exact files of this build, so the page works offline after one visit.
 // The page ships the WASM, so it ships the licences that travel with it.
@@ -32,29 +31,27 @@ function offline(): Plugin {
   };
 }
 
-// The life warnings are written into the HTML itself, in both languages, for when the script never
-// arrives. The page replaces them as soon as it runs.
-function fallback(): Plugin {
-  const said = (lang: "es" | "en", lead: string, guide: string, related: string) =>
-    `<div lang="${lang}"><p><b>${lead}</b></p>${Object.entries(LIFE)
-      .map(([code, w]) => `<p>${w.text[lang].replaceAll("&", "&amp;").replaceAll("<", "&lt;")} <a href="${w.url}">${OWN_SLEEP.includes(code) ? related : guide}</a></p>`)
-      .join("")}</div>`;
+// The style travels inside the HTML: on a weak signal a separate sheet would hold back the warnings
+// written there. The file is still built, and kept for the offline list.
+function inlineStyle(): Plugin {
   return {
-    name: "fallback",
-    transformIndexHtml(html) {
-      const empty = '<main id="app"></main>';
-      if (!html.includes(empty)) throw new Error("index.html: no empty main to write the warnings into");
-      return html.replace(
-        empty,
-        `<main id="app"><section class="nojs">${said("es", "Si usas brasero, parafina o gas adentro, lee esto:", "Guía oficial", "Página oficial relacionada (lo de dormir es consejo nuestro, no de ella)")}${said("en", "If you use a brazier, paraffin or gas indoors, read this:", "Official guide", "Related official page (the advice about sleeping is ours, not theirs)")}</section></main>`,
-      );
+    name: "inline-style",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { bundle }) {
+        const sheets = Object.values(bundle ?? {}).filter((f) => f.type === "asset" && f.fileName.endsWith(".css"));
+        const link = /\s*<link rel="stylesheet"[^>]*>/g;
+        if (sheets.length !== 1 || (html.match(link) ?? []).length !== 1) throw new Error("index.html: expected exactly one style sheet");
+        return html.replace(link, "").replace("</head>", () => `<style>${String((sheets[0] as { source: string }).source)}</style>\n</head>`);
+      },
     },
   };
 }
 
 export default defineConfig({
   base: "./",
-  plugins: [fallback(), licences(), offline()],
+  plugins: [inlineStyle(), licences(), offline()],
   worker: { format: "es" },
   build: { assetsInlineLimit: 0 },
 });
