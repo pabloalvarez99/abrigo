@@ -79,7 +79,7 @@ function showLife(heater: string): void {
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
-  const all = () => `${Object.keys(LIFE).map(say).join("")}<p>${t("emergency")}</p>`;
+  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(LIFE).map(say).join("")}<p>${dial(t("emergency"))}</p>`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
@@ -168,10 +168,13 @@ function offerRetry(retry: () => void): void {
   for (const leak of app.querySelectorAll<SVGElement>("[data-leak]")) leak.style.setProperty("--k", "0");
 }
 
+/** The emergency number, to be tapped. */
+const dial = (text: string) => text.replace("131", '<a href="tel:131">131</a>');
+
 function header(): string {
   document.documentElement.lang = lang;
   document.title = `abrigo — ${t("title")}`;
-  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${t("ill")}</p></header>`;
+  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${dial(t("ill"))}</p></header>`;
 }
 
 function bindLanguage(redraw: () => void): void {
