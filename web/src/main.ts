@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { LIFE, lifeCodes, UNVENTED } from "./life";
+import { forEngine, LIFE, lifeCodes, UNKNOWN, UNVENTED } from "./life";
 import { ICONS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -62,7 +62,8 @@ const marked: { flames: Scenario["flames"]; heater: string | null } = {
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const box = app.querySelector<HTMLElement>("#life")!;
-  box.innerHTML = lifeCodes(marked.flames, heater)
+  const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
+  box.innerHTML = unsure + lifeCodes(marked.flames, heater)
     .map((code) => LIFE[code]!)
     .map((w) => `<p>${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`)
     .join("");
@@ -77,7 +78,7 @@ function early(body: string): void {
 ${body}
 <fieldset class="fires"><legend>${t("fires")}</legend>${(["brazier", "otherStove", "waterHeater"] as const)
     .map((f) => select(f, t(f), ANSWERS.map((id) => [id, t(id)]), marked.flames[f]))
-    .join("")}${select("heater", t("unventedAsk"), [["", t("no")], ["kerosene", t("kerosene")], ["lpg", t("lpg")], ["brazier", t("brazierHeat")]], UNVENTED.includes(marked.heater ?? "") ? marked.heater! : "")}</fieldset>`;
+    .join("")}${select("heater", t("unventedAsk"), [["", t("no")], ["kerosene", t("kerosene")], ["lpg", t("lpg")], ["brazier", t("brazierHeat")], [UNKNOWN, t("dontKnowHeater")]], [...UNVENTED, UNKNOWN].includes(marked.heater ?? "") ? marked.heater! : "")}</fieldset>`;
   for (const s of app.querySelectorAll("select")) {
     s.addEventListener("change", () => {
       if (s.name === "heater") marked.heater = s.value || null;
@@ -203,7 +204,7 @@ function start(catalog: Catalog): void {
 <div class="settings">
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
-<label>${t("heater")}<select name="heater">${options(catalog.heaters, scenario.heater, (h) => h.name[lang])}</select></label>
+<label>${t("heater")}<select name="heater">${options([...catalog.heaters, { id: UNKNOWN, name: { es: t("dontKnowHeater"), en: t("dontKnowHeater") } }], scenario.heater, (h) => h.name[lang])}</select></label>
 <label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
@@ -234,7 +235,11 @@ function start(catalog: Catalog): void {
         if (([...FLAMES, ...PRESENT] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
-        if (select.name === "heater") chosenHeater = true;
+        if (select.name === "heater") {
+          chosenHeater = true;
+          // Kept for the warnings if the engine fails from here on.
+          marked.heater = select.value;
+        }
         // Until the person says, assume what most homes in that city use.
         if (select.name === "city" && !chosenHeater) {
           scenario.heater = catalog.cities.find((c) => c.id === scenario.city)!.usualHeater;
@@ -297,8 +302,8 @@ function start(catalog: Catalog): void {
     if (!ready) return offerRetry(() => void update());
     // The untouched house only changes with the questions, not with the ticked boxes.
     const key = JSON.stringify({ ...scenario, measures: [] });
-    if (untouched?.key !== key) untouched = { key, answer: ask<Result>({ v: 1, op: "simulate", ...scenario, measures: [] }) };
-    const [now, base] = await Promise.all([ask<Result>({ v: 1, op: "simulate", ...scenario }), untouched.answer]);
+    if (untouched?.key !== key) untouched = { key, answer: ask<Result>({ v: 1, op: "simulate", ...forEngine(scenario), measures: [] }) };
+    const [now, base] = await Promise.all([ask<Result>({ v: 1, op: "simulate", ...forEngine(scenario) }), untouched.answer]);
     if (!base.ok) untouched = null;
     if (mine !== latest) return;
     if (!now.ok || !base.ok) return offerRetry(() => void update());
@@ -310,7 +315,7 @@ function start(catalog: Catalog): void {
 
   /** Tries every measure on its own. `null` when an engine failed or the questions changed meanwhile. */
   const tryAll = async (key: string, lead: Result["lead"]): Promise<Ranked[] | null> => {
-    const asked = structuredClone(scenario);
+    const asked = forEngine(structuredClone(scenario));
     const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
     const list: Appraised[] = [];
     let failed = false;
@@ -414,7 +419,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   $("#now").hidden = false;
   $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
-  const heater = catalog.heaters.find((h) => h.id === scenario.heater)!;
+  const heater = catalog.heaters.find((h) => h.id === forEngine(scenario).heater)!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
@@ -494,6 +499,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     money && r.priceAssumed ? t("priceAssumed") : "",
     r.billsUnexplained ? t("unexplained") : "",
     scenario.city === "santiago" ? t("santiago") : "",
+    scenario.heater === UNKNOWN ? t("unknownFigures") : "",
     reach ? t(reach).replace("{t}", num(r.comfort.setpointC, lang)) : "",
   ];
   $("#notes").innerHTML = notes.filter(Boolean).map((n) => `<p>${n}</p>`).join("");
@@ -508,6 +514,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
 <ol>${applied.map((id) => `<li>${names(id)}${r.costs[id] ? `: ${range(r.costs[id], lang, 0, 1000, "$")}` : ""}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
+${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
 <p>${t("quote")}</p>`;
 
