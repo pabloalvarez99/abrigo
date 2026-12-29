@@ -13,6 +13,10 @@ version = "0.1.0"
 [[package]]
 name = "abrigo-catalog"
 version = "0.1.0"
+dependencies = [
+ "abrigo-solar",
+ "libm",
+]
 
 [[package]]
 name = "abrigo-economics"
