@@ -2,5 +2,13 @@
   "rust:abrigo-thermal": {
     "revised_weather_against_the_newer_ranges": "Diagnostic: Denver weather with the 1995 building inputs; it compares two definitions and is not a check.",
     "revised_inputs_one_at_a_time_and_together": "Diagnostic: our reading of the revised inputs is not complete."
+  },
+  "files": {
+    "web/scripts/cdp.mjs": "The browser client the checks share; not a check.",
+    "web/scripts/gate.mjs": "Writes the counts for the gate; not a check.",
+    "web/scripts/protective-texts.mjs": "The data protective.mjs checks.",
+    "web/scripts/scene.mjs": "Shared steps of the browser checks.",
+    "web/scripts/shot.mjs": "Takes screenshots by hand; checks nothing.",
+    "web/scripts/wasm.mjs": "Builds the engine for the page."
   }
 }

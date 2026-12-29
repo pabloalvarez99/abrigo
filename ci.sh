@@ -38,49 +38,67 @@ web() {
   ../scripts/gate.py vitest ../target/vitest.json
   npm run build
   cd ..
+  built=1
 }
 
-# The browser checks look at the built page.
+# The browser checks look at the built page; one build serves the whole run.
 build() {
+  [ -z "${built:-}" ] || return 0
   cd web
   npm ci --no-audit --no-fund
   npm run build
   cd ..
+  built=1
+}
+
+# A check script of web/scripts, noted so that the gate sees that none was left out.
+script() {
+  local name=$1
+  shift
+  (cd web && node "scripts/$name" "$@")
+  printf 'ran:web/scripts/%s\t1\n' "$name" >> "$GATE_REPORT"
 }
 
 protective() {
-  (cd web && node scripts/protective.mjs "$1" "$2")
+  build
+  script protective.mjs "$1" "$2"
 }
 
 pages() {
   local check
+  build
   for check in a11y storage stale-advice offline large-text; do
-    (cd web && node "scripts/$check.mjs")
+    script "$check.mjs"
   done
 }
 
-case "${1:-all}" in
-  all)
-    rust
-    engine
-    web
-    for screen in phone desktop; do
-      for lang in es en; do protective "$screen" "$lang"; done
-    done
-    pages
-    ./scripts/gate.py check
-    ;;
-  rust | engine | web) "$1" ;;
-  protective)
-    build
-    protective "$2" "$3"
-    ;;
-  pages)
-    build
-    pages
-    ;;
-  *)
-    echo "ci: unknown part: $1" >&2
-    exit 1
-    ;;
-esac
+# gate-parts.txt is the one list of parts: a whole run takes them all, and the gate
+# fails unless gate.yml starts exactly those.
+mapfile -t parts < gate-parts.txt
+
+run() {
+  case "$1" in
+    rust | engine | web | pages) "$1" ;;
+    "protective "*)
+      local words
+      read -ra words <<< "$1"
+      protective "${words[1]}" "${words[2]}"
+      ;;
+    *)
+      echo "ci: unknown part: $1" >&2
+      exit 1
+      ;;
+  esac
+}
+
+if [ $# -eq 0 ]; then
+  for part in "${parts[@]}"; do run "$part"; done
+  ./scripts/gate.py check
+else
+  # A job of gate.yml may hold several parts, joined by +.
+  IFS=+ read -ra asked <<< "$*"
+  for part in "${asked[@]}"; do
+    read -ra words <<< "$part"
+    run "${words[*]}"
+  done
+fi
