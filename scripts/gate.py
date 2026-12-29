@@ -9,8 +9,9 @@ with gate-minimums.json. A part that did not run, has no minimum or ran nothing 
   gate.py jobs     every job in $NEEDS (GitHub's toJSON(needs)) succeeded; skipped is not success
 
 Other parts append "name<TAB>count" to $GATE_REPORT themselves. A part run in groups notes "name/group",
-and its groups are added up. Lowering a minimum is a one-line
-change in a file of its own, so it shows in the diff."""
+and every group has a minimum of its own: none can make up for another. A test that is ignored or
+skipped is red unless gate-exceptions.json names it and says why. Lowering a minimum or adding an
+exception is a one-line change in a file of its own, so it shows in the diff."""
 import json
 import os
 import pathlib
@@ -20,6 +21,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MINIMUMS = ROOT / "gate-minimums.json"
+EXCEPTIONS = ROOT / "gate-exceptions.json"
 # Workspaces to test; crates/terreno is a subtree with its own lock.
 WORKSPACES = [".", "crates/terreno"]
 
@@ -38,9 +40,46 @@ def passed(output):
     return sum(int(n) for n in re.findall(r"^test result: \w+\. (\d+) passed", output, re.M))
 
 
+def skip_problems(part, skipped, count, allowed):
+    """A skipped test passes only when it is written down with its reason, and the list has no leftovers."""
+    wrong = [f"{part}: skipped without a written exception: {name}" for name in skipped
+             if not str(allowed.get(name, "")).strip()]
+    wrong += [f"{part}: excepted but not skipped: {name}" for name in allowed if name not in skipped]
+    if count != len(skipped):
+        wrong.append(f"{part}: {count} skipped, {len(skipped)} of them named")
+    return wrong
+
+
+def rust_skips(part, output, allowed):
+    names = re.findall(r"^test (.+?) \.\.\. ignored", output, re.M)
+    count = sum(int(n) for n in re.findall(r"^test result: .*?; (\d+) ignored", output, re.M))
+    return skip_problems(part, names, count, allowed)
+
+
+def vitest_problems(result, allowed):
+    wrong = []
+    if result.get("success") is not True:
+        wrong.append("web: vitest did not succeed")
+    for field in ("numFailedTests", "numFailedTestSuites"):
+        if result.get(field, 0):
+            wrong.append(f"web: {field} is {result[field]}")
+    names = [a["fullName"] for f in result.get("testResults", []) for a in f.get("assertionResults", [])
+             if a.get("status") not in ("passed", "failed")]
+    count = result.get("numPendingTests", 0) + result.get("numTodoTests", 0)
+    return wrong + skip_problems("web", names, count, allowed)
+
+
+def fail(wrong):
+    for w in wrong:
+        print(f"gate: FAIL {w}", file=sys.stderr)
+    return 1 if wrong else 0
+
+
 def rust(report, how="", which=""):
     if how not in ("", "--only", "--except"):
         return f"gate: unknown choice of crates: {how}"
+    exceptions = json.loads(EXCEPTIONS.read_text(encoding="utf-8"))
+    found = False
     for workspace in WORKSPACES:
         folder = ROOT / workspace
         metadata = subprocess.run(
@@ -49,6 +88,7 @@ def rust(report, how="", which=""):
         ).stdout
         for package in json.loads(metadata)["packages"]:
             name = package["name"]
+            found = found or name == which
             if how and (name == which) != (how == "--only"):
                 continue
             run = subprocess.run(
@@ -58,19 +98,26 @@ def rust(report, how="", which=""):
             print(run.stdout, end="", flush=True)
             if run.returncode:
                 return run.returncode
+            if fail(rust_skips(f"rust:{name}", run.stdout, exceptions.get(f"rust:{name}", {}))):
+                return 1
             count = passed(run.stdout)
             if count == 0 and not has_code(pathlib.Path(package["manifest_path"]).parent):
                 print(f"gate: rust:{name} has no code yet, nothing to count", flush=True)
                 continue
             with report.open("a") as out:
                 out.write(f"rust:{name}\t{count}\n")
+    if how and not found:
+        return fail([f"rust: there is no crate called {which}"])
     return 0
 
 
 def vitest(report, output):
-    count = json.loads(pathlib.Path(output).read_text(encoding="utf-8"))["numPassedTests"]
+    result = json.loads(pathlib.Path(output).read_text(encoding="utf-8"))
+    allowed = json.loads(EXCEPTIONS.read_text(encoding="utf-8")).get("web", {})
+    if fail(vitest_problems(result, allowed)):
+        return 1
     with report.open("a") as out:
-        out.write(f"web\t{count}\n")
+        out.write(f"web\t{result['numPassedTests']}\n")
     return 0
 
 
@@ -90,21 +137,18 @@ def jobs():
 
 def problems(minimums, lines):
     """What is wrong with the noted counts; empty when the gate is green."""
-    ran, seen, wrong = {}, set(), []
+    ran, wrong = {}, []
     for line in lines:
-        name, count = line.split("\t")
-        if name in seen:
-            wrong.append(f"{name}: noted twice")
-        seen.add(name)
-        if int(count) < 1:
-            wrong.append(f"{name}: ran nothing")
-        part = name.split("/")[0]
-        ran[part] = ran.get(part, 0) + int(count)
+        part, count = line.split("\t")
+        if part in ran:
+            wrong.append(f"{part}: noted twice")
+        ran[part] = int(count)
     if not minimums:
         wrong.append("gate-minimums.json asks for nothing")
     for part, least in minimums.items():
-        if not isinstance(least, int) or least < 1:
-            wrong.append(f"{part}: the minimum must be at least 1, not {least!r}")
+        # type(), not isinstance(): true is an int to Python.
+        if type(least) is not int or least < 1:
+            wrong.append(f"{part}: the minimum must be a whole number above 0, not {least!r}")
         elif part not in ran:
             wrong.append(f"{part}: did not run (at least {least} expected)")
         elif ran[part] < least:
@@ -118,7 +162,7 @@ def check(report):
     lines = report.read_text().splitlines()
     for line in lines:
         part, count = line.split("\t")
-        print(f"gate: {part}: {count} passed, minimum {minimums.get(part.split('/')[0], 'none')}")
+        print(f"gate: {part}: {count} passed, minimum {minimums.get(part, 'none')}")
     wrong = problems(minimums, lines)
     for w in wrong:
         print(f"gate: FAIL {w}", file=sys.stderr)
