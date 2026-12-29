@@ -50,8 +50,21 @@ impl Relief {
         match self {
             Relief::CurtainsByDay => "Cerrar cortinas cuando pega el sol",
             Relief::OutsideShade => "Poner sombra por fuera de las ventanas",
-            Relief::NightAir => "Abrir ventanas de noche, cuando afuera está más fresco",
+            Relief::NightAir => {
+                "Abrir ventanas de noche, cuando afuera está más fresco y no hay humo"
+            }
             Relief::LightRoof => "Pintar el techo de un color claro",
+        }
+    }
+
+    pub fn name_en(self) -> &'static str {
+        match self {
+            Relief::CurtainsByDay => "Close the curtains while the sun is on them",
+            Relief::OutsideShade => "Shade the windows from outside",
+            Relief::NightAir => {
+                "Open windows at night, when it is cooler outside and there is no smoke"
+            }
+            Relief::LightRoof => "Paint the roof a light colour",
         }
     }
 

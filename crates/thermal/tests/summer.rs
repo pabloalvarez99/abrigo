@@ -73,3 +73,10 @@ fn nothing_is_said_about_the_summer_of_a_flat() {
     flat.floor_exposed = false;
     assert_eq!(summer(&hot(), &flat), None);
 }
+
+/// Summer is fire season: opening up is never advised into smoke.
+#[test]
+fn night_air_waits_for_the_smoke_to_clear() {
+    assert!(Relief::NightAir.name_es().contains("y no hay humo"));
+    assert!(Relief::NightAir.name_en().contains("and there is no smoke"));
+}
