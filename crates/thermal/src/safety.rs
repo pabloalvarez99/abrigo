@@ -247,10 +247,10 @@ impl Reason {
                 "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera. Si no tienes, respóndelo."
             }
             Reason::NoVentilation => {
-                "Antes de sellar o aislar hay que dejar rejillas de ventilación permanentes (no extractor): sin ellas se juntan humedad, hongos y gases."
+                "Primero las rejillas de ventilación permanentes (no extractor), después sellar o aislar: sin ellas se juntan humedad, hongos y gases."
             }
             Reason::NoCoAlarm => {
-                "Con cocina a gas o una estufa a combustión, antes de sellar o aislar pon un detector de monóxido de carbono."
+                "Con cocina a gas o una estufa a combustión, primero instala un detector de monóxido de carbono; recién entonces se puede sellar o aislar."
             }
             Reason::TooCold => {
                 "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C y pasar frío enferma."
@@ -274,10 +274,10 @@ impl Reason {
                 "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside. If you have none, say so."
             }
             Reason::NoVentilation => {
-                "Before sealing or insulating, fit permanent air vents (not an extractor fan): without them damp, mould and gases build up."
+                "First permanent air vents (not an extractor fan), only then seal or insulate: without them damp, mould and gases build up."
             }
             Reason::NoCoAlarm => {
-                "With a gas cooker or a fire in the house, fit a carbon monoxide alarm before sealing or insulating."
+                "With a gas cooker or a combustion heater, first fit a carbon monoxide alarm; only then can you seal or insulate."
             }
             Reason::TooCold => {
                 "We will not suggest turning the heating down: your home does not reach 18 °C and cold harms health."
@@ -354,7 +354,9 @@ impl Warning {
             Warning::WaterHeater => {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
             }
-            Warning::GasCooker => "No calefacciones con la cocina ni el horno. Ventila al cocinar.",
+            Warning::GasCooker => {
+                "No calefacciones con la cocina ni el horno. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
+            }
             Warning::FluedFire => {
                 "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
             }
@@ -385,7 +387,7 @@ impl Warning {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
             }
             Warning::GasCooker => {
-                "Never heat the house with the cooker or oven. Air it when cooking."
+                "Never heat the house with the cooker or oven. Never seal the kitchen: leave its vents and gaps open."
             }
             Warning::FluedFire => {
                 "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."

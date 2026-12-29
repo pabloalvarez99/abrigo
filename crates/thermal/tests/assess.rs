@@ -182,3 +182,25 @@ fn a_heater_too_small_is_said_and_the_range_stays_wide() {
     spec.heater.max_w = 20_000.0;
     assert_eq!(run(&spec, &[]).comfort.reaches, Reach::Yes);
 }
+
+/// The 18 °C are judged on the night with the measures in, not before.
+#[test]
+fn turning_down_is_judged_with_the_improvements_applied() {
+    let mut mild = winter();
+    mild.hours.iter_mut().for_each(|h| h.temp_c += 9.0);
+    let spec = house(Fuel::Electricity, false);
+    let wanted = [
+        Measure::CoAlarm,
+        Measure::Ventilation,
+        Measure::LowerThermostat,
+        Measure::CeilingInsulation,
+        Measure::WallInsulation,
+        Measure::FloorInsulation,
+        Measure::DoubleGlazing,
+    ];
+    let out = assess(&mild, &spec, ONLY_A_COOKER, &wanted, &|_| None);
+    assert!(out.indoor_before_c.lo < 18.0, "{:?}", out.indoor_before_c);
+    let lowered = out.applied.contains(&Measure::LowerThermostat);
+    assert!(lowered && out.indoor_c.lo >= 18.0, "{:?}", out.indoor_c);
+    assert!(out.indoor_coldest_c.mid <= out.indoor_c.mid);
+}

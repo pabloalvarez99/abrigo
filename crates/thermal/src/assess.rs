@@ -46,6 +46,8 @@ pub enum Habit {
     Usual,
     /// 07-09 and 17-24.
     Long,
+    /// 07-23: a stove that is not let go out. Not part of the prior.
+    AllDay,
 }
 
 impl Habit {
@@ -54,6 +56,7 @@ impl Habit {
             Habit::Short => [(7, 8), (18, 22)],
             Habit::Usual => [(7, 9), (18, 23)],
             Habit::Long => [(7, 9), (17, 24)],
+            Habit::AllDay => [(7, 23), (7, 23)],
         }
     }
 }
@@ -156,6 +159,9 @@ pub struct Assessment {
     pub indoor_c: Range,
     /// The same for the house as it is.
     pub indoor_before_c: Range,
+    /// The coldest hour of that night, with the measures and without, °C.
+    pub indoor_coldest_c: Range,
+    pub indoor_coldest_before_c: Range,
     pub comfort: Comfort,
     pub lead: Benefit,
     pub loss_w: Loss,
@@ -665,6 +671,7 @@ pub fn monthly_heating_kwh_with<S: Scalar>(
 struct Figures {
     kwh: f64,
     indoor_c: f64,
+    coldest_c: f64,
     loss: [f64; 5],
     rh: f64,
     mouldy_share: f64,
@@ -710,6 +717,10 @@ fn figures(
         mean(&|h| h.air_loss_w),
     ];
     let indoor_c = mean(&|h| h.air_c[0]);
+    let coldest_c = nights
+        .iter()
+        .map(|h| h.air_c[0])
+        .fold(f64::INFINITY, f64::min);
 
     // One body of damp air for the whole house, judged against its coldest
     // room. With every room heated that is simply the house.
@@ -779,6 +790,7 @@ fn figures(
     Figures {
         kwh,
         indoor_c,
+        coldest_c,
         loss,
         heating_c: heating_c / on,
         short: short / on,
@@ -974,6 +986,8 @@ pub fn assess_with(
         outdoor_c,
         indoor_c: range(&|r| r.1.indoor_c),
         indoor_before_c,
+        indoor_coldest_c: range(&|r| r.1.coldest_c),
+        indoor_coldest_before_c: range(&|r| r.0.coldest_c),
         comfort: Comfort {
             setpoint_c: SETPOINT - lowered,
             heating_c: range(&|r| r.1.heating_c),

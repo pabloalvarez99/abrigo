@@ -41,6 +41,49 @@ Running the revised cases is pending. Until then the claim is exactly
 
 ## Real consumption
 
-`cargo test -p abrigo-thermal --test real_data -- --nocapture`: the reference
-house against the national survey, unfitted. Santiago 1.52, Concepción 0.91,
-Temuco 0.83, Puerto Montt 0.59, Coyhaique 0.98 (simulated / surveyed).
+The reference brick house, unfitted, against CDT/In-Data 2019 table 75 (survey
+of 2018). Reproduce: `cargo test -p abrigo-thermal --test real_data -- --nocapture`
+and `cargo run --release -p abrigo-thermal --example gap`.
+
+The survey gives two yardsticks: what the usual heater alone burns, and what a
+heating home of the zone burns with all its appliances. The simulation is all
+the heat of one home, so the second is the closer one.
+
+| city | simulated / surveyed home | / one appliance |
+|---|---|---|
+| Santiago | 0.87 | 1.52 |
+| Concepción | 1.29 | 0.91 |
+| Temuco | 0.90 | 0.83 |
+| Puerto Montt | 0.64 | 0.59 |
+| Coyhaique | 0.68 | 0.98 |
+
+The test holds each city between the two yardsticks, within 25 %; Puerto Montt
+falls below both.
+
+Each row below changes **one** thing, ratio to the whole home:
+
+| change | Santiago | Puerto Montt |
+|---|---|---|
+| none | 0.87 | 0.64 |
+| whole floor heated | 1.26 | 0.66 |
+| one room heated (20 % of floor) | 0.47 | 0.20 |
+| thermostat 16 °C / 21 °C | 0.41 / 1.27 | 0.36 / 0.85 |
+| heating 5 h / 07-23 | 0.59 / 1.25 | 0.48 / 0.89 |
+| surveyed mean floor area (89.7 / 80.1 m²) | 1.07 | 0.79 |
+| timber house | 0.97 | 0.68 |
+| weather 2 K warmer | 0.59 | 0.47 |
+| stove 25 % less efficient | 1.16 | 0.85 |
+| heater twice as strong | 0.98 | 0.68 |
+
+**Santiago.** The 1.5-2.2 first reported was mostly a mismatch of yardsticks:
+a whole house against one appliance, where many homes run two. What is left is
+within what hours, temperature and weather move it, so it cannot be narrowed
+further with these data.
+
+**Puerto Montt: unexplained, published as it is.** No single change closes it.
+The survey's own figures mean a wood stove at its nominal 8.5 kW for 2,518 hours
+a year, about nine hours a day at full power over nine months: far more than the
+seven assumed hours. That points to stoves that are not let go out, in larger
+homes, with wet wood, but we have no measurement of hours, indoor temperature or
+wood moisture there, and we did not tune anything to match. Firewood gathered
+outside the market would raise real use, not lower it, so it cannot close the gap.
