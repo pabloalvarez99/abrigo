@@ -1,0 +1,53 @@
+/**
+ * The warnings a life can depend on. They are part of the page, not asked of the
+ * engine: they go up the moment an answer is marked, even with no engine at all.
+ * The words are the engine's (crates/thermal/src/safety.rs); test/life.test.ts
+ * fails when the two differ.
+ */
+import type { FlameAnswer, Text } from "./contract";
+
+/** Heaters that let their gases out inside the room. */
+export const UNVENTED = ["kerosene", "lpg", "brazier"];
+
+const AIR = "https://energia.gob.cl/node/22743";
+
+export const LIFE: Record<string, { url: string; text: Text }> = {
+  "co-indoors": {
+    url: AIR,
+    text: {
+      es: "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+      en: "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call emergency services (131 in Chile).",
+    },
+  },
+  "co-brazier": {
+    url: "https://www.senapred.gob.cl/invierno/",
+    text: {
+      es: "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131.",
+      en: "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131.",
+    },
+  },
+  "co-second-stove": {
+    url: AIR,
+    text: {
+      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila.",
+      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room.",
+    },
+  },
+  "co-water-heater": {
+    url: AIR,
+    text: {
+      es: "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio.",
+      en: "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom.",
+    },
+  },
+};
+
+/** What the marked answers call for, the gravest first. Only what was said, not what is unknown. */
+export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string): string[] {
+  return [
+    UNVENTED.includes(heater) && "co-indoors",
+    flames.brazier === "yes" && "co-brazier",
+    flames.waterHeater === "yes" && "co-water-heater",
+    flames.otherStove === "yes" && "co-second-stove",
+  ].filter((c): c is string => !!c);
+}
