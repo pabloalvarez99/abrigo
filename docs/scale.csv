@@ -1,0 +1,8 @@
+# 16 threads available, 1 used; AMD Ryzen 7 7700X 8-Core Processor
+# assess_ms_median 38.4
+houses,seconds,ms_per_house,peak_mib,mean_kwh
+1,0.038,37.56,6.2,8202
+10,0.373,37.31,6.5,8417
+100,3.668,36.68,6.4,8497
+1000,36.184,36.18,6.5,8500
+10000,355.459,35.55,6.5,8500
