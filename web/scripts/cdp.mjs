@@ -1,28 +1,51 @@
 // A minimal DevTools client for headless Chromium, no GPU, no dependencies.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Serves the built page on a free random port. `stop` kills only that server. */
-export async function serve() {
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const url = `http://127.0.0.1:${port}/`;
-  // Through node: on Windows `node_modules/.bin/vite` is a shell script that cannot be spawned.
-  const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: fileURLToPath(new URL("..", import.meta.url)) });
-  for (let i = 0; ; i++) {
-    if (server.exitCode !== null || i > 100) throw new Error("preview server did not start");
-    if (await fetch(url).then((r) => r.ok, () => false)) break;
-    await sleep(100);
+/** A port nobody holds, as the system hands them out. */
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer().once("error", reject).listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+/**
+ * Serves the built page on a free port, trying three. `stop` kills only that server.
+ * `pick` is for waits.mjs, which hands out a taken one on purpose.
+ */
+export async function serve({ pick = freePort } = {}) {
+  let said = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const port = await pick();
+    const url = `http://127.0.0.1:${port}/`;
+    // Through node: on Windows `node_modules/.bin/vite` is a shell script that cannot be spawned.
+    const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: fileURLToPath(new URL("..", import.meta.url)) });
+    said = "";
+    for (const out of [server.stdout, server.stderr]) out.on("data", (d) => (said += d));
+    let gone = false;
+    const closed = new Promise((resolve) => server.once("close", () => resolve((gone = true))));
+    const stop = async () => {
+      server.kill();
+      await closed;
+    };
+    // Ready is this process saying so: whoever holds a taken port answers too.
+    for (let i = 0; i < 100 && !gone; i++) {
+      const listening = said.replace(/\x1b\[[0-9;]*m/g, "").includes(`:${port}/`);
+      if (listening && (await fetch(url).then((r) => r.ok, () => false))) return { url, stop };
+      await sleep(100);
+    }
+    await stop();
   }
-  const stop = async () => {
-    server.kill();
-    if (server.exitCode === null) await new Promise((resolve) => server.once("exit", resolve));
-  };
-  return { url, stop };
+  throw new Error(`preview server did not start in three tries; the last one said:\n${said}`);
 }
 
 function chromiumPath() {
