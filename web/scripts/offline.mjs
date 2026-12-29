@@ -1,6 +1,7 @@
 // node scripts/offline.mjs: after one visit, does the built page load with the server gone?
 import { browser, serve, sleep } from "./cdp.mjs";
 import { note } from "./gate.mjs";
+import { RANKED, waiter } from "./scene.mjs";
 
 const { url, stop } = await serve();
 
@@ -9,12 +10,15 @@ await send("Page.navigate", { url });
 await sleep(1500);
 await run("navigator.serviceWorker.ready.then(() => true)");
 await stop();
+// The mark is gone once the reloaded page is the one being asked.
+await run("window.before = true");
 await send("Page.reload", { ignoreCache: false });
-await sleep(2000);
+// Ranked cards prove that the page, the worker and the engine all came from the cache: the title and
+// the warnings in the HTML are there without any of them.
+const answered = await waiter(run)("!window.before && " + RANKED).catch(() => false);
 const text = await run("document.querySelector('#app')?.innerText ?? ''");
 close();
-// The engine's own answer proves that the page, the worker and the WASM all came from the cache.
-const ok = /calor|heat/i.test(text) && !/No se pudo|calculation failed/.test(text);
+const ok = answered && !/No se pudo|calculation failed/.test(text);
 note("web-offline", 1);
 console.log(ok ? "offline: ok" : "offline: FAILED", JSON.stringify(text.slice(0, 200)));
 process.exit(ok ? 0 : 1);

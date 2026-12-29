@@ -2,8 +2,8 @@
 // languages, nothing may make the page scroll sideways. After `npm run build`.
 import { browser, serve, sleep } from "./cdp.mjs";
 import { note } from "./gate.mjs";
-import { scenes } from "./protective-texts.mjs";
-import { arrive, RANKED, waiter } from "./scene.mjs";
+import { scenes, texts } from "./protective-texts.mjs";
+import { arrive, shown } from "./scene.mjs";
 
 const width = 320;
 // Some systems' own font is narrow enough to hide an overflow that another reader gets.
@@ -25,9 +25,10 @@ for (const lang of ["es", "en"]) {
   for (const [name, scene] of Object.entries(scenes)) {
     const started = Date.now();
     await arrive(page, url, lang, scene);
-    const ready = await waiter(run)(RANKED);
+    // Measure the scene itself, not the page on its way to it.
+    const ready = await shown(run, texts.filter((t) => t.scene === name).map((t) => t[lang]));
     console.log(`${lang} ${name}: ${Date.now() - started} ms${ready ? "" : " TIMED OUT"}`);
-    if (!ready) failures.push(`${lang} scene ${name}: the ranked cards never came up`);
+    if (!ready) failures.push(`${lang} scene ${name}: its texts and ranked cards never came up`);
     await run(widen);
     await run("for (const d of document.querySelectorAll('details')) d.open = true");
     await sleep(300);

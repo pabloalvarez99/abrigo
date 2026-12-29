@@ -67,7 +67,7 @@ protective() {
 pages() {
   local check
   build
-  for check in a11y storage life stale-advice offline large-text; do
+  for check in waits a11y storage life stale-advice offline large-text; do
     script "$check.mjs"
   done
 }

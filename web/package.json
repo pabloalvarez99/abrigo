@@ -10,7 +10,7 @@
     "lint": "tsc --noEmit",
     "pretest": "npm run wasm",
     "test": "vitest run --testTimeout 60000",
-    "e2e": "node scripts/protective.mjs && node scripts/a11y.mjs && node scripts/storage.mjs && node scripts/life.mjs && node scripts/stale-advice.mjs && node scripts/offline.mjs && node scripts/large-text.mjs",
+    "e2e": "node scripts/protective.mjs && node scripts/waits.mjs && node scripts/a11y.mjs && node scripts/storage.mjs && node scripts/life.mjs && node scripts/stale-advice.mjs && node scripts/offline.mjs && node scripts/large-text.mjs",
     "prebuild": "npm run wasm",
     "build": "vite build"
   },
