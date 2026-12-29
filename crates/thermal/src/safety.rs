@@ -463,6 +463,8 @@ pub enum Warning {
     SecondStove,
     WaterHeater,
     GasCooker,
+    /// Nobody knows what the heater is, and it may be one that needs an alarm.
+    FitCoAlarm,
     /// A flued main heater: keep the flue clean and air coming in.
     FluedFire,
     /// The same beside an open or unidentified stove, where an installer's
@@ -494,6 +496,7 @@ impl Warning {
             Warning::SecondStove => "co-second-stove",
             Warning::WaterHeater => "co-water-heater",
             Warning::GasCooker => "gas-cooker",
+            Warning::FitCoAlarm => "co-alarm",
             Warning::FluedFire | Warning::FluedFireOpen => "flued-fire",
             Warning::NoExtractorFlue => "no-extractor-flue",
             Warning::NoExtractor => "no-extractor",
@@ -557,6 +560,7 @@ impl Warning {
             Warning::GasCooker => {
                 "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
+            Warning::FitCoAlarm => "Pon un detector de monóxido de carbono.",
             Warning::FluedFire => {
                 "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
             }
@@ -613,6 +617,7 @@ impl Warning {
             Warning::GasCooker => {
                 "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open."
             }
+            Warning::FitCoAlarm => "Fit a carbon monoxide alarm.",
             Warning::FluedFire => {
                 "Sweep the flue every year and let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
             }
@@ -936,6 +941,23 @@ pub fn judge(
             }
         }
     }
+    if heater.unknown {
+        // It may be a brazier, and it may give off monoxide: both are said,
+        // in the order the other warnings have.
+        let warnings = &mut reviewed.plan.warnings;
+        if !warnings.contains(&Warning::Brazier) {
+            let after = warnings
+                .iter()
+                .position(|&w| w == Warning::UnknownHeater)
+                .map_or(0, |i| i + 1);
+            warnings.insert(after, Warning::Brazier);
+        }
+        let extractor = warnings
+            .iter()
+            .position(|w| matches!(w, Warning::NoExtractor | Warning::NoExtractorFlue))
+            .unwrap_or(warnings.len());
+        warnings.insert(extractor, Warning::FitCoAlarm);
+    }
     if heater.open_stove {
         reviewed = around_open_stove(reviewed);
     }
@@ -946,6 +968,15 @@ pub fn judge(
             }
         }
         reviewed = close_nothing(reviewed, Reason::FlueUnchecked);
+    }
+    // Not even beside a new heater: nobody can say what would be left.
+    if heater.unknown {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::UnknownHeater;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::UnknownHeater);
     }
     reviewed
 }

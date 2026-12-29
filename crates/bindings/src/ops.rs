@@ -232,9 +232,12 @@ fn with_home<T>(
             spec.heated_fraction = usual_heated_fraction(city).ok_or("unknown_city")?;
         }
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
-        // Which wood stove, by its drawing; left out or null is «no sé».
+        // Which wood stove, by its drawing. «unknown» is the person saying
+        // they do not know; left out or null, nothing was said.
+        let stove_said = !request["woodStove"].is_null();
         let stove = match &request["woodStove"] {
             Value::Null => None,
+            Value::String(id) if id == "unknown" => None,
             Value::String(id) if WOOD_STOVES.iter().any(|s| s.id == id) => Some(id.as_str()),
             _ => return Err("unknown_stove"),
         };
@@ -244,13 +247,14 @@ fn with_home<T>(
         // no flue. A named wood stove, or a flue answered «no» or «I do not
         // know», says there may be one. A flue not asked about says nothing.
         spec.doubtful_flue = main.heater.fuel == Fuel::Electricity
-            && (stove.is_some()
+            && (stove_said
                 || matches!(
                     request["flames"]["flueChecked"].as_str(),
                     Some("no" | "unknown")
                 ));
-        if spec.doubtful_flue {
-            spec.open_stove = WOOD_STOVES.iter().any(|s| Some(s.id) == stove && s.open);
+        // Beside an electric heater, a stove said but not named is an open one.
+        if spec.doubtful_flue && stove_said {
+            spec.open_stove = !WOOD_STOVES.iter().any(|s| Some(s.id) == stove && !s.open);
         }
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
         let fitted = if bills.is_empty() {
