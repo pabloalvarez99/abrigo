@@ -138,3 +138,4 @@ a { color: inherit; }
 #stove svg { width: 2.5rem; height: 2.5rem; flex: none; }
 #stove p, #flue p { font-size: .9em; }
 #stove[hidden], #flue[hidden] { display: none; }
+.ill { flex-basis: 100%; margin: .4rem 0 0; }

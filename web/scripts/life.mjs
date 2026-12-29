@@ -3,9 +3,12 @@
 import { readdirSync, renameSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { browser, serve, sleep } from "./cdp.mjs";
+import { note } from "./gate.mjs";
 
 let server = await serve();
 const failures = [];
+// One for each way the engine can be, and one for the page without its script.
+let checked = 0;
 const set = (name, value) => `(()=>{const s=document.querySelector('select[name=${name}]');s.value='${value}';s.dispatchEvent(new Event('change'))})()`;
 // Each answer and the words that must be up, read in the same turn as the change.
 const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases[\s\S]*SENAPRED|vents its gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
@@ -98,6 +101,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   if (await run("document.querySelector('#life').textContent !== ''")) failures.push(`engine ${engine}: a warning stayed after taking the answer back`);
   // A file that did not load is what is being tried; anything else is a fault.
   if (!noFile) failures.push(...errors);
+  checked++;
   close();
   if (hidden) renameSync(`${hidden}.away`, hidden);
 }
@@ -121,10 +125,12 @@ await server.stop();
       if (!/SENAPRED[\s\S]*131/.test(text) || !/call 131|emergency services/.test(text)) failures.push(`no script, ${media}: the warnings are not there`);
     }
     await server.stop();
+    checked++;
   } finally {
     close();
     renameSync(`${entry}.away`, entry);
   }
 }
+note("web-life", checked);
 console.log(failures.length ? `life warnings: FAILED\n${failures.join("\n")}` : "life warnings: ok");
 process.exit(failures.length ? 1 : 0);
