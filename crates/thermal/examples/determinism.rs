@@ -4,5 +4,5 @@
 mod digest;
 
 fn main() {
-    println!("{}", digest::digest());
+    println!("{} {}", digest::digest(), digest::CASES);
 }

@@ -8,9 +8,12 @@ use abrigo_catalog::Fuel;
 use abrigo_thermal::assess;
 use abrigo_thermal::safety::{Flames, Measure};
 
+/// How many assessments the number covers.
+pub const CASES: usize = 3;
+
 pub fn digest() -> u64 {
     let climate = fixture::winter();
-    let cases: [(Fuel, bool, &[Measure]); 3] = [
+    let cases: [(Fuel, bool, &[Measure]); CASES] = [
         (Fuel::Lpg, false, &[Measure::CeilingInsulation]),
         (Fuel::Firewood, true, &[Measure::WallInsulation]),
         (

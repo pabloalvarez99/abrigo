@@ -12,6 +12,8 @@ fetch() {
     curl -sSfL --retry 3 -o "$out" "$base/$2"
     echo "$sum  $out" | sha256sum --check --quiet
   fi
+  # For the gate: one more reference file that is there and is the right one.
+  if [ -n "${GATE_REPORT:-}" ]; then printf 'engine-reference-files/%s\t1\n' "$1" >> "$GATE_REPORT"; fi
 }
 fetch DRYCOLD.mos DRYCOLD.mos \
   5639ab7576d81c8fd5a843e35b822467a438f6bf8db544984746a0850eb01de1
