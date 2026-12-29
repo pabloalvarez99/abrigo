@@ -70,6 +70,14 @@ for (const type of ["focusin", "change"]) {
   app.addEventListener(type, (event) => app.querySelector(".stage")?.classList.toggle("trying", !!(event.target as Element).closest(".actions")));
 }
 
+/** To the first question still waiting: on a phone it is screens below. */
+app.addEventListener("click", (event) => {
+  if (!(event.target as Element).closest("#answer")) return;
+  const next = [...app.querySelectorAll<HTMLSelectElement>("select")].find((s) => ["brazier", "otherStove", "gasCooker", "waterHeater", "heater", "rest"].includes(s.name) && !s.value && s.checkVisibility());
+  next?.focus({ preventScroll: true });
+  next?.scrollIntoView({ block: "center" });
+});
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
@@ -81,7 +89,7 @@ function showLife(heater: string): void {
   const open = box.querySelector("details")?.open;
   const all = () => `${Object.keys(LIFE).map(say).join("")}<p>${t("emergency")}</p>`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
-    ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
+    ? `<p>${t("unasked")}</p><button type="button" id="answer">${t("answerNow")}</button><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
 }
 
@@ -249,16 +257,6 @@ function start(catalog: Catalog): void {
 ).join("")}<div id="gas">${PRESENT.map(
   (f) => `<label>${t(f)}<select name="${f}" autocomplete="off">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => answerName(o.id))}</select></label>`,
 ).join("")}</div><p>${t("mainOnly")}</p></fieldset>
-<div class="actions">
-<h2 class="best">${t("best")}</h2>
-<p id="ranking" role="status"></p>
-<div id="top"></div>
-<details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
-      .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
-      .join("")}</details>
-<section id="money" aria-live="polite"></section>
-<button type="button" id="print" disabled>${t("print")}</button>
-</div>
 <div class="settings">
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
@@ -275,6 +273,16 @@ function start(catalog: Catalog): void {
         return `<label>${t("month")} ${new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2026, month - 1, 1))}<input type="number" inputmode="numeric" min="0" step="1000" data-month="${month}" value="${bill?.clp ?? ""}" placeholder="$"></label>`;
       })
       .join("")}</details>
+</div>
+<div class="actions">
+<h2 class="best">${t("best")}</h2>
+<p id="ranking" role="status"></p>
+<div id="top"></div>
+<details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
+      .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
+      .join("")}</details>
+<section id="money" aria-live="polite"></section>
+<button type="button" id="print" disabled>${t("print")}</button>
 </div>
 </div>
 <section id="sheet"></section>

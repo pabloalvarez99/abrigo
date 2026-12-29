@@ -62,6 +62,10 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     for (let i = 0; i < 100 && !(await run("!!document.querySelector('#unasked p')")); i++) await sleep(100);
     if ((await run("document.querySelector('#unasked p')?.textContent")) === before) failures.push(`engine ${engine}: the note did not change language`);
   }
+  // The questions are one tap away, and the heating one comes before any result.
+  const gone = await run("(()=>{scrollTo(0,0);document.querySelector('#answer').click();const e=document.activeElement;const r=e.getBoundingClientRect();return e.name==='brazier'&&r.top>=0&&r.bottom<=innerHeight})()");
+  if (!gone) failures.push(`engine ${engine}: «answer now» did not reach the first question`);
+  if (!blocked && !(await run("!!(document.querySelector('select[name=heater]').compareDocumentPosition(document.querySelector('#top'))&Node.DOCUMENT_POSITION_FOLLOWING)"))) failures.push("engine working: the heating is asked after the results");
   // What to do if someone feels unwell is on the first screen, with nothing to open.
   const ill = await run("(()=>{scrollTo(0,0);const e=document.querySelector('.ill');const r=e?.getBoundingClientRect();return !!e&&/131/.test(e.textContent)&&e.checkVisibility()&&r.bottom<=innerHeight})()");
   if (!ill) failures.push(`engine ${engine}: the line about feeling unwell is not on the first screen`);
