@@ -18,7 +18,7 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
     url: AIR,
     text: {
-      es: "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+      es: "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
       en: "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
     },
   },
