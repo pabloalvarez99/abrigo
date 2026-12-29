@@ -22,30 +22,40 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: partly run, four figures outside
+## Revised ASHRAE 140: why four figures fell outside
 
-The claim on the page and in the README stays **BESTEST 1995** and no more.
+The claim on the page stays **BESTEST 1995** and no more.
 
-Run with the revised weather year (Denver TMY3) and every other input still as
-in 1995, against the reference ranges quoted in the LBNL Modelica Buildings
-library (`ThermalZones/Detailed/Validation/BESTEST`). Reproduce:
-`cargo test -p abrigo-thermal --test bestest revised -- --nocapture`.
+With the revised weather year (Denver TMY3) and every other input as in 1995,
+four of fourteen figures are above the ranges quoted in the LBNL Modelica
+Buildings library. Then each input that library's case files change was applied,
+alone and together, without choosing any value to fit
+(`cargo test -p abrigo-thermal --test bestest at_a_time -- --nocapture`):
 
-| figure | ours | newer range | outside by |
-|---|---|---|---|
-| 600 heating, MWh | 5.01 | 3.99 – 4.50 | +0.51 (11 % over) |
-| 600 cooling, MWh | 6.35 | 5.43 – 6.16 | +0.18 (3 % over) |
-| 900 heating, MWh | 2.04 | 1.38 – 1.81 | +0.23 (13 % over) |
-| 900 peak heating, kW | 2.87 | 2.44 – 2.78 | +0.09 (3 % over) |
+| change alone | 600 heating | 600 cooling | 900 heating | 900 peak heating |
+|---|---|---|---|---|
+| none (1995 inputs) | **5.01** | **6.35** | **2.04** | **2.87** |
+| revised glass, solar | **5.04** | 6.02 | **2.15** | **2.88** |
+| revised glass, U 2.82 (our calculation) | **4.87** | **6.42** | **1.93** | **2.81** |
+| 0.414 air changes | **4.78** | **6.42** | **1.86** | 2.76 |
+| convection from temperature difference | **4.59** | 6.04 | **1.84** | 2.78 |
+| all four | 4.26 | 5.86 | 1.64 | 2.62 |
+| newer range | 3.99–4.50 | 5.43–6.16 | 1.38–1.81 | 2.44–2.78 |
 
-The other ten are inside, among them the 600FF minimum (-12.6 in -13.8 – -9.9),
-so its place near the edge in 1995 came mostly with that weather file.
+Bold is outside. With all four, **all fourteen figures are inside**.
 
-**This is not the revised standard.** We do not have its text. The newer cases
-also change the window and compute surface convection hour by hour, where we
-keep the 1995 window and fixed coefficients; that is the likely source of the
-excess heating, not yet shown. Read it as: annual heating may be about a tenth
-high against current reference programs.
+Causes, by what the result cannot do without:
+
+- **Heating** (both cases): mostly our fixed room convection coefficients, then
+  the air change figure.
+- **600 cooling**: the old glass, which lets in more sun.
+- The glass U-value helps but is not needed.
+
+Open: these are a library's case files, not the text of the standard; outdoor
+convection is still our 1981 correlation; and 0.414 may take the altitude off
+twice, since we already use Denver's air density. It is what `Case600.mo` does.
+The house model still uses the fixed coefficients, the ones that pass 1995, so
+its heating may run high by about a tenth.
 
 ## Blind check against measured consumption: 4 of 5 inside
 
@@ -139,5 +149,7 @@ most of them; opening at night helps much less, least of all in the light timber
 house. Nothing here has been compared with a measured house. The figures assume
 windows shut by day and no shade from neighbours or trees, so they lean high,
 and the strength of each habit (sun let through, air changes) is assumed.
-Shade left up in winter adds heating, 5 to 20 % of July in the examples read:
-it must come down.
+Shade left up in winter adds heating: 5 to 28 % of July in the brick and timber
+houses over the five cities, 3 to 12 % in the semi-detached one. It must come
+down. Flats are left out: with windows always shut the model has them hot every
+hour.

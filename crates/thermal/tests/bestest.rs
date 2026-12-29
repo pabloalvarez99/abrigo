@@ -5,7 +5,7 @@
 use abrigo_solar::{Irradiance, Plane, Site, Sun, Utc, perez, sun_position};
 use abrigo_thermal::model::{Building, Element, Layer, Leakage, Outside, Surface, Zone};
 use abrigo_thermal::optics::{Glazing, Pane};
-use abrigo_thermal::sim::{Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate};
+use abrigo_thermal::sim::{Hour, HourResult, Incident, Inside, Options, Tune, ZoneHour, simulate};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 const LATITUDE_DEG: f64 = 39.8;
@@ -190,6 +190,16 @@ fn run_under(
     cold_sky: bool,
     year: Year,
 ) -> Vec<HourResult<f64>> {
+    run_full(building, thermostat, cold_sky, year, Inside::Fixed)
+}
+
+fn run_full(
+    building: &Building,
+    thermostat: bool,
+    cold_sky: bool,
+    year: Year,
+    inside: Inside,
+) -> Vec<HourResult<f64>> {
     let weather = weather(year);
     let planes: Vec<Plane> = building
         .surfaces
@@ -206,6 +216,7 @@ fn run_under(
         Options {
             substeps: 4,
             warmup_days: 30,
+            inside,
         },
         8760,
         |i, hour: &mut Hour| {
@@ -324,68 +335,171 @@ fn the_cold_sky_weighs_about_a_kelvin_on_the_coldest_hour() {
 /// with every other input still as in 1995. Reference ranges as quoted in the
 /// LBNL Modelica Buildings library. What falls outside is recorded here, so a
 /// change in either direction is noticed; see `docs/VALIDATION.md`.
+/// Inputs that the revised definitions change, as read from the LBNL Modelica
+/// Buildings files, each switched on by itself or with the rest. Nothing here
+/// is chosen to fit: see `docs/VALIDATION.md`.
+#[derive(Clone, Copy, Default)]
+struct Revised {
+    /// `Glass600`: 3.048 mm, 0.834 solar transmittance.
+    glass_sun: bool,
+    /// The U-value those layers and a 12 mm air gap give with the usual films,
+    /// worked out by us: 2.82 instead of 3.0 W/m²K.
+    glass_u: bool,
+    /// 0.414 air changes, the figure in `Case600.mo`, instead of 0.5.
+    air: bool,
+    /// Room convection from the temperature difference, the library's default.
+    convection: bool,
+}
+
+/// The seven figures in the order of [`NAMES`].
+fn figures(heavy: bool, with: Revised) -> [f64; 7] {
+    let mut building = case(heavy);
+    let window = building.surfaces.last_mut().expect("window");
+    if with.glass_u {
+        *window = Surface {
+            azimuth: window.azimuth,
+            ..Surface::window(12.0, 2.82, window.glazing.expect("glazing"))
+        };
+    }
+    if with.glass_sun {
+        window.glazing.as_mut().expect("glazing").pane = Pane {
+            extinction: 31.3,
+            thickness: 0.003048,
+        };
+    }
+    if with.air {
+        building.zones[0].leakage = Leakage::Constant(0.414);
+    }
+    let inside = if with.convection {
+        Inside::Natural
+    } else {
+        Inside::Fixed
+    };
+    let held = run_full(&building, true, true, Year::Denver, inside);
+    let free = run_full(&building, false, true, Year::Denver, inside);
+    let [h, c, ph, pc] = loads(&held);
+    let [min, max, mean] = temperatures(&free);
+    [h, c, ph, pc, min, max, mean]
+}
+
+const NAMES: [&str; 7] = [
+    "heating MWh",
+    "cooling MWh",
+    "peak heating kW",
+    "peak cooling kW",
+    "free minimum C",
+    "free maximum C",
+    "free mean C",
+];
+
+/// Newer reference ranges, light then heavy.
+const NEWER: [[(f64, f64); 7]; 2] = [
+    [
+        (3.993, 4.504),
+        (5.432, 6.162),
+        (3.020, 3.359),
+        (5.422, 6.481),
+        (-13.8, -9.9),
+        (62.4, 68.4),
+        (24.3, 26.1),
+    ],
+    [
+        (1.379, 1.814),
+        (2.267, 2.714),
+        (2.443, 2.778),
+        (2.556, 3.376),
+        (0.6, 2.2),
+        (43.3, 46.0),
+        (24.5, 25.7),
+    ],
+];
+
+/// Prints the figures of both cases and returns those outside.
+fn outside_newer(label: &str, with: Revised) -> Vec<String> {
+    let mut outside = Vec::new();
+    for (heavy, name) in [(false, "600"), (true, "900")] {
+        let got = figures(heavy, with);
+        for ((what, got), (lo, hi)) in NAMES.iter().zip(got).zip(NEWER[usize::from(heavy)]) {
+            let off = got - got.clamp(lo, hi);
+            println!("{label:12} {name} {what:16} {got:8.3} [{lo:7.3}, {hi:7.3}] {off:+.3}");
+            if off != 0.0 {
+                outside.push(format!("{name} {what}"));
+            }
+        }
+    }
+    outside
+}
+
+/// The revised ASHRAE 140 cases, as far as we can run them. What falls outside
+/// is recorded, so a change in either direction is noticed.
 #[test]
 fn revised_weather_against_the_newer_ranges() {
-    let mut results = Vec::new();
-    for (heavy, name) in [(false, "600"), (true, "900")] {
-        let held = run_under(&case(heavy), true, true, Year::Denver);
-        let free = run_under(&case(heavy), false, true, Year::Denver);
-        let [h, c, ph, pc] = loads(&held);
-        let [min, max, mean] = temperatures(&free);
-        let ranges: [(f64, f64); 7] = if heavy {
-            [
-                (1.379, 1.814),
-                (2.267, 2.714),
-                (2.443, 2.778),
-                (2.556, 3.376),
-                (0.6, 2.2),
-                (43.3, 46.0),
-                (24.5, 25.7),
-            ]
-        } else {
-            [
-                (3.993, 4.504),
-                (5.432, 6.162),
-                (3.020, 3.359),
-                (5.422, 6.481),
-                (-13.8, -9.9),
-                (62.4, 68.4),
-                (24.3, 26.1),
-            ]
-        };
-        let names = [
-            "heating MWh",
-            "cooling MWh",
-            "peak heating kW",
-            "peak cooling kW",
-            "free minimum C",
-            "free maximum C",
-            "free mean C",
-        ];
-        for ((what, got), (lo, hi)) in names
-            .into_iter()
-            .zip([h, c, ph, pc, min, max, mean])
-            .zip(ranges)
-        {
-            results.push((format!("{name} {what}"), got, lo, hi));
-        }
-    }
-    let mut outside = Vec::new();
-    for (name, got, lo, hi) in &results {
-        let off = if got < lo {
-            got - lo
-        } else if got > hi {
-            got - hi
-        } else {
-            0.0
-        };
-        println!("{name:22} {got:8.3} [{lo:7.3}, {hi:7.3}] {off:+.3}");
-        if off != 0.0 {
-            outside.push(name.as_str());
-        }
-    }
-    assert_eq!(outside, OUTSIDE_NEWER);
+    let none = Revised::default();
+    assert_eq!(outside_newer("weather", none), OUTSIDE_NEWER);
 }
+
+#[test]
+fn one_revised_input_at_a_time_and_all_together() {
+    let none = Revised::default();
+    let glass_sun = Revised {
+        glass_sun: true,
+        ..none
+    };
+    let glass_u = Revised {
+        glass_u: true,
+        ..none
+    };
+    let air = Revised { air: true, ..none };
+    let convection = Revised {
+        convection: true,
+        ..none
+    };
+    for (label, with) in [
+        ("glass-sun", glass_sun),
+        ("glass-u", glass_u),
+        ("air", air),
+        ("convection", convection),
+    ] {
+        outside_newer(label, with);
+    }
+    let all = Revised {
+        glass_sun: true,
+        glass_u: true,
+        air: true,
+        convection: true,
+    };
+    assert_eq!(outside_newer("all", all), OUTSIDE_REVISED);
+    // Which of them the result needs: all but one.
+    for (label, with) in [
+        (
+            "but-glass-sun",
+            Revised {
+                glass_sun: false,
+                ..all
+            },
+        ),
+        (
+            "but-glass-u",
+            Revised {
+                glass_u: false,
+                ..all
+            },
+        ),
+        ("but-air", Revised { air: false, ..all }),
+        (
+            "but-convect",
+            Revised {
+                convection: false,
+                ..all
+            },
+        ),
+    ] {
+        println!("{label}: {:?}", outside_newer(label, with));
+    }
+}
+
+/// With the four revised inputs, none.
+const OUTSIDE_REVISED: [&str; 0] = [];
 
 /// Figures outside the newer ranges today.
 const OUTSIDE_NEWER: [&str; 4] = [

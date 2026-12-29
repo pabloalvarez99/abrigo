@@ -21,7 +21,7 @@ fn hot() -> Climate {
 
 #[test]
 fn shade_and_night_air_cool_a_hot_house() {
-    let s = summer(&hot(), &house(Fuel::Electricity, false));
+    let s = summer(&hot(), &house(Fuel::Electricity, false)).unwrap();
     assert!(s.shut.hot_hours.mid > 200.0, "{:?}", s.shut);
     let of = |wanted: &[Relief]| s.relief.iter().find(|r| r.0 == wanted).unwrap().1;
     use Relief::{CurtainsByDay, NightAir, OutsideShade};
@@ -42,7 +42,15 @@ fn shade_and_night_air_cool_a_hot_house() {
 /// Shade belongs to summer: left up, winter pays for it.
 #[test]
 fn shade_left_up_costs_heating() {
-    let s = summer(&winter(), &house(Fuel::Electricity, false));
+    let s = summer(&winter(), &house(Fuel::Electricity, false)).unwrap();
     assert!(s.shade_left_up > 0.01, "{}", s.shade_left_up);
     assert_eq!(s.shut.hot_hours.hi, 0.0);
+}
+
+#[test]
+fn nothing_is_said_about_the_summer_of_a_flat() {
+    let mut flat = house(Fuel::Electricity, false);
+    flat.roof_exposed = false;
+    flat.floor_exposed = false;
+    assert_eq!(summer(&hot(), &flat), None);
 }

@@ -76,6 +76,7 @@ fn steady_loss_is_the_u_value() {
         Options {
             substeps: 1,
             warmup_days: 0,
+            ..Options::default()
         },
         24 * 60,
         |_, h| fill(h),
@@ -108,6 +109,7 @@ fn a_room_without_mass_in_its_walls_cools_exponentially() {
         Options {
             substeps: 60,
             warmup_days: 0,
+            ..Options::default()
         },
         48,
         |_, h| fill(h),
@@ -194,6 +196,7 @@ fn periodic_conduction_matches_the_harmonic_solution() {
         let step = Options {
             substeps: 12,
             warmup_days: 0,
+            ..Options::default()
         };
         let out = simulate::<f64>(&building, &Tune::default(), step, 24 * 30, |i, hour| {
             // The hour's value is the sinusoid at its middle.
@@ -372,6 +375,7 @@ fn air_between_rooms_behaves_as_conductances_in_series() {
         Options {
             substeps: 1,
             warmup_days: 0,
+            ..Options::default()
         },
         200,
         |_, hour| {

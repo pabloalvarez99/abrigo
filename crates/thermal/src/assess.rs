@@ -675,6 +675,7 @@ fn run<S: Scalar>(
     let options = Options {
         substeps: 2,
         warmup_days: 0,
+        ..Options::default()
     };
     simulate(b, tune, options, span.hours, |i, hour: &mut Hour| {
         let r = span.row(i);

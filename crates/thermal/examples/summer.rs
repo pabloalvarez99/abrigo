@@ -11,7 +11,9 @@ fn main() {
         let text = std::fs::read_to_string(&path).expect(&path);
         let climate = Climate::parse(&text).expect(&path);
         for house in houses() {
-            let s = summer(&climate, &house.spec);
+            let Some(s) = summer(&climate, &house.spec) else {
+                continue;
+            };
             println!(
                 "{} {}: shut {:.0} h ({:.0}-{:.0}), peak {:.1} C, shade left up +{:.0} % July",
                 city.slug,

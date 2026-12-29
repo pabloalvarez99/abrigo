@@ -107,6 +107,18 @@ pub struct Options {
     pub substeps: u32,
     /// Days simulated before the first hour, taken from the end of the series.
     pub warmup_days: usize,
+    pub inside: Inside,
+}
+
+/// How heat passes between room air and a face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Inside {
+    /// Fixed ASHRAE coefficients by direction of the heat flow.
+    #[default]
+    Fixed,
+    /// Natural convection that grows with the temperature difference (the
+    /// TARP algorithm, after Walton 1983).
+    Natural,
 }
 
 impl Default for Options {
@@ -114,6 +126,7 @@ impl Default for Options {
         Self {
             substeps: 4,
             warmup_days: 14,
+            inside: Inside::Fixed,
         }
     }
 }
@@ -302,7 +315,21 @@ fn sun_share(building: &Building, zone: usize, lost: &[f64]) -> SunShare {
 /// Convective coefficient between room air and a face, W/m²K: ASHRAE combined
 /// values minus their 5.13 W/m²K radiative part, chosen by heat flow direction.
 /// `up` is the vertical component of the face's normal pointing out of the room.
-fn inside_convection(up: f64, air: f64, face: f64) -> f64 {
+fn inside_convection(model: Inside, up: f64, air: f64, face: f64) -> f64 {
+    if model == Inside::Natural {
+        let third = libm::cbrt((air - face).abs());
+        // Heat moving upward (warm air under a cold ceiling, a warm floor
+        // under cool air) is buoyant and mixes; the other way it lies still.
+        let upward = (up > 0.0) == (air > face);
+        let h = if up.abs() < 0.5 {
+            1.31 * third
+        } else if upward {
+            9.482 * third / (7.238 - up.abs())
+        } else {
+            1.810 * third / (1.382 + up.abs())
+        };
+        return h.max(0.1);
+    }
     if up.abs() < 0.5 {
         return 3.16;
     }
@@ -533,8 +560,9 @@ pub fn simulate<S: Scalar>(
             // Which way heat moved last step decides the indoor coefficients.
             for (f, face) in faces.iter().enumerate() {
                 let t = chains[face.surface].temperature[face.node].value();
-                convection[f] = inside_convection(face_up[f], air[face.zone].value(), t)
-                    * building.surfaces[face.surface].area;
+                convection[f] =
+                    inside_convection(options.inside, face_up[f], air[face.zone].value(), t)
+                        * building.surfaces[face.surface].area;
             }
 
             // Factor each chain: the right-hand side and the response to a

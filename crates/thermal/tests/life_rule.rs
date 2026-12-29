@@ -391,6 +391,12 @@ fn the_subsidy_extractor_is_warned_about_beside_any_fire() {
             assert_eq!(subsidy_caution(main, flames).is_none(), clean);
         }
     }
-    let w = Warning::SubsidyExtractor;
-    assert!(w.is_danger() && w.text_es().contains("extractor"));
+    for w in [Warning::SubsidyExtractor, Warning::SubsidyExtractorCooker] {
+        assert!(w.is_danger() && w.text_es().contains("extractor"));
+    }
+    assert!(
+        !Warning::SubsidyExtractorCooker
+            .text_es()
+            .contains("saca o resuelve")
+    );
 }
