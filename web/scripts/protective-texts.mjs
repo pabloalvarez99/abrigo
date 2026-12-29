@@ -81,6 +81,10 @@ export const texts = [
   { id: "unknown-heater-paper", scene: "unknownHeater", sheet: true, es: "Si no sabes qué estufa tienes, trátala como fuego", en: "If you do not know which heater you have, treat it as a fire" },
   { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
 
+  // Free, for any house with any stove: all that is said before a question is answered.
+  step("asArrived", "air-thrice", "Ventila toda la casa tres veces al día", "Air the whole home"),
+  step("asArrived", "no-drying", "No seques ropa dentro de la casa", "Do not dry clothes indoors"),
+
   // Why a measure is refused: read before its box.
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
   { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },

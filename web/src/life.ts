@@ -60,13 +60,16 @@ const heating = (heater: string, rest: string): string => (heater === NONE ? res
 /** Ticked boxes that would make the engine take a fire as solved. */
 const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"];
 
+/** What was answered about the things the free advice speaks of. */
+export interface Said { heater: string; otherStove?: FlameAnswer | undefined; waterHeater?: FlameAnswer | undefined }
+
 /**
  * What the engine is told. No guess may leave anyone less protected than «I do not know»: while a
  * question about fire is unanswered nothing gets sealed or insulated (no vent or alarm is taken as
  * confirmed, no ticked box solves anything), and a heater nobody has named is a flued one nobody
  * has checked. `usual` is the city's most common heater, which the figures assume meanwhile.
  */
-export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
+export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T & { said: Said } {
   const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
   if (missing) flames["vents"] = flames["coAlarm"] = "unknown";
@@ -95,7 +98,9 @@ export function forEngine<T extends { heater: string; rest: string; woodStove?: 
     delete flames["flueChecked"];
     woodStove = null;
   } else if (scenario.heater === NONE && scenario.rest === "electric" && !scenario.flames["flueChecked"]) delete flames["flueChecked"];
-  return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove };
+  // What was answered, for the advice: the guesses above are only for the figures and refusals.
+  const said = { heater: scenario.heater, otherStove: scenario.flames["otherStove"], waterHeater: scenario.flames["waterHeater"] };
+  return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove, said };
 }
 
 /** Whether some question about fire indoors still has no answer. */

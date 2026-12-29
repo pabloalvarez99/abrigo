@@ -663,6 +663,46 @@ const ROOM_MOULD: Step = Step {
     source_url: CONDENSATION,
 };
 
+/// The main heater as the family named it. What the figures assume meanwhile
+/// is not something they said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Named {
+    /// Not answered, or an answer that names nothing with its fumes inside.
+    Nothing,
+    /// «I do not know which»: a stove, of no known kind.
+    UnknownStove,
+    Paraffin,
+    Gas,
+}
+
+/// The free steps the page may show. Before any answer: only what helps in any
+/// house with any stove, and adds air. Advice about a stove or a water heater
+/// comes once the family says there is one. `None`: not answered yet.
+#[must_use]
+pub fn declared_steps(
+    main: Named,
+    other_stove: Option<Answer>,
+    water_heater: Option<Answer>,
+) -> Vec<Step> {
+    let other = other_stove.is_some_and(Answer::assumed);
+    let stove = main != Named::Nothing || other;
+    [
+        (main == Named::Paraffin, PARAFFIN_OUTSIDE),
+        (main == Named::Paraffin, PARAFFIN_REFILL),
+        (main != Named::Paraffin && other, OTHER_PARAFFIN),
+        (stove, NO_BEDROOM),
+        (stove, AIR_WHILE_ON),
+        (main == Named::Gas, BLUE_FLAME),
+        (stove, YEARLY_SERVICE),
+        (water_heater.is_some_and(Answer::assumed), WATER_HEATER_ROOM),
+        (true, ROOM_AIR_OTHERS),
+        (true, ROOM_NO_DRYING),
+    ]
+    .into_iter()
+    .filter_map(|(on, step)| on.then_some(step))
+    .collect()
+}
+
 /// For keeping only the room one sleeps in warm: what to do against the fires,
 /// then against the damp of the rooms left cold. The 131 is SAMU.
 #[must_use]

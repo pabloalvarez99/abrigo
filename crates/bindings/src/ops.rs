@@ -8,7 +8,7 @@ use abrigo_catalog::{
     measure_cost, usual_heated_fraction, usual_heater,
 };
 use abrigo_economics::appraise_with;
-use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, first_steps};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Named, Reason, declared_steps, first_steps};
 use abrigo_thermal::{Variant, assess_with, set_wood_stove};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
@@ -357,11 +357,27 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
             }
         }
         // What to do tonight, before anything is bought: official words, each with its page.
-        answer["steps"] = first_steps(
-            main.heater.fuel,
-            main.heater.vents_indoors(),
-            home.flames,
-        )
+        // `said` is what the family answered, without the guesses the figures need.
+        // Without it, the steps follow the home as it is assumed to be.
+        let steps = match &request["said"] {
+            Value::Null => first_steps(main.heater.fuel, main.heater.vents_indoors(), home.flames),
+            said => {
+                let named = match said["heater"].as_str() {
+                    Some("kerosene") => Named::Paraffin,
+                    Some("lpg") => Named::Gas,
+                    Some("unknown") => Named::UnknownStove,
+                    _ => Named::Nothing,
+                };
+                let answered = |key: &str| match said[key].as_str() {
+                    Some("yes") => Some(Answer::Yes),
+                    Some("no") => Some(Answer::No),
+                    Some("unknown") => Some(Answer::Unknown),
+                    _ => None,
+                };
+                declared_steps(named, answered("otherStove"), answered("waterHeater"))
+            }
+        };
+        answer["steps"] = steps
         .iter()
         .map(|s| json!({"id": s.id, "url": s.source_url, "text": {"es": s.text_es, "en": s.text_en}}))
         .collect();
