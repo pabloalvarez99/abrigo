@@ -57,6 +57,57 @@ fn base(walls: Vec<Layer>, ach50: f64, ach50_range: (f64, f64), heater: Heater) 
     }
 }
 
+const SEMI_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 5; UBB/DECON UC air leakage; assumed shape and build-ups",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+const FLAT_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 7; assumed shape, build-ups and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+/// Plastered brick, the same wall in every masonry home here.
+fn brick_walls() -> Vec<Layer> {
+    vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)]
+}
+
+/// "Tipología 5", p. 300: 67.7 m2, 51.0 m2 of outside wall, one long side
+/// shared. The window areas face north and south.
+fn semi_detached(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 67.7,
+        // Front, shared side and back give the surveyed outside wall.
+        width_m: 7.8,
+        front_azimuth_deg: 0.0,
+        window_area_m2: [3.95, 0.0, 1.44, 0.0],
+        shared_sides: [false, true, false, false],
+        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
+    }
+}
+
+/// "Tipología 7", p. 302: 64.4 m2, between other flats, one facade with 16.3 m2
+/// of window facing north and 5.7 m2 of wall. The door opens indoors.
+fn flat(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 64.4,
+        ceiling_height_m: 2.6,
+        // (16.3 + 5.7) m2 of facade over the height.
+        width_m: 8.46,
+        front_azimuth_deg: 0.0,
+        window_area_m2: [16.3, 0.0, 0.0, 0.0],
+        door_area_m2: 0.0,
+        shared_sides: [false, true, true, true],
+        roof_exposed: false,
+        floor_exposed: false,
+        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
+    }
+}
+
 pub fn houses() -> Vec<HouseKind> {
     let heater = usual_heater("concepcion").heater;
     vec![
@@ -66,12 +117,7 @@ pub fn houses() -> Vec<HouseKind> {
             name_en: "One-storey brick house",
             note_es: "56 m², sin aislación, ventanas de un vidrio.",
             note_en: "56 m², no insulation, single glazing.",
-            spec: base(
-                vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)],
-                11.8,
-                (8.0, 16.0),
-                heater,
-            ),
+            spec: base(brick_walls(), 11.8, (8.0, 16.0), heater),
             source: SOURCE,
         },
         HouseKind {
@@ -92,6 +138,24 @@ pub fn houses() -> Vec<HouseKind> {
                 heater,
             ),
             source: SOURCE,
+        },
+        HouseKind {
+            id: "semi",
+            name_es: "Casa pareada de ladrillo",
+            name_en: "Semi-detached brick house",
+            note_es: "68 m², un muro compartido con el vecino.",
+            note_en: "68 m², one wall shared with the neighbour.",
+            spec: semi_detached(heater),
+            source: SEMI_SOURCE,
+        },
+        HouseKind {
+            id: "flat",
+            name_es: "Departamento con vecinos arriba y abajo",
+            name_en: "Flat with neighbours above and below",
+            note_es: "64 m², una sola fachada, ventanas al norte.",
+            note_en: "64 m², one facade, windows facing north.",
+            spec: flat(heater),
+            source: FLAT_SOURCE,
         },
     ]
 }

@@ -50,8 +50,20 @@ fn times(quantity: f64, lo: f64, mid: f64, hi: f64, source: Source) -> Cost {
 pub fn measure_cost(id: &str, spec: &HouseSpec) -> Option<Cost> {
     let area = spec.floor_area_m2;
     let windows: f64 = spec.window_area_m2.iter().sum();
-    let perimeter = 2.0 * (spec.width_m + area / spec.width_m);
-    let walls = (perimeter * spec.ceiling_height_m - windows - spec.door_area_m2).max(0.0);
+    // Front, right, back, left: party walls are not insulated.
+    let sides = [
+        spec.width_m,
+        area / spec.width_m,
+        spec.width_m,
+        area / spec.width_m,
+    ];
+    let exposed: f64 = sides
+        .iter()
+        .zip(spec.shared_sides)
+        .filter(|&(_, shared)| !shared)
+        .map(|(length, _)| length)
+        .sum();
+    let walls = (exposed * spec.ceiling_height_m - windows - spec.door_area_m2).max(0.0);
     // Metres of seal around windows and door, at 3 m of joint per m2 of window.
     let joints = 3.0 * windows + 6.0;
     Some(match id {

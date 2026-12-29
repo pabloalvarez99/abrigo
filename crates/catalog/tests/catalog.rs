@@ -45,3 +45,20 @@ fn every_fuel_has_a_price_in_every_city() {
     }
     assert_eq!(fuel_price(Fuel::Lpg, "atlantis"), None);
 }
+
+#[test]
+fn the_outside_wall_is_the_surveyed_one() {
+    // CDT/In-Data 2019, "área muros envolvente", p. 300 and 302.
+    for (id, surveyed) in [("semi", 51.0), ("flat", 5.7)] {
+        let spec = houses().into_iter().find(|h| h.id == id).expect(id).spec;
+        let sides = [spec.width_m, spec.floor_area_m2 / spec.width_m];
+        let exposed: f64 = (0..4)
+            .filter(|&i| !spec.shared_sides[i])
+            .map(|i| sides[i % 2])
+            .sum();
+        let wall = exposed * spec.ceiling_height_m
+            - spec.window_area_m2.iter().sum::<f64>()
+            - spec.door_area_m2;
+        assert!((wall / surveyed - 1.0).abs() < 0.03, "{id} {wall}");
+    }
+}
