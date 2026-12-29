@@ -110,3 +110,14 @@ Ryzen 7 7700X that was already busy (load 32 on 16 threads) it did 17 houses a
 second on one thread and 150 on sixteen, about 11 minutes for 100,000 houses,
 in under 70 MiB. The mean is identical for every thread count. An idle machine
 should do better; it has not been measured with this version.
+
+## Summer heat: simulated, not measured
+
+`cargo run --release -p abrigo-thermal --example summer`: hours above 27 °C in
+December to February, house running free. Shade outside the windows removes
+most of them; opening at night helps much less, least of all in the light timber
+house. Nothing here has been compared with a measured house. The figures assume
+windows shut by day and no shade from neighbours or trees, so they lean high,
+and the strength of each habit (sun let through, air changes) is assumed.
+Shade left up in winter adds heating, 5 to 20 % of July in the examples read:
+it must come down.
