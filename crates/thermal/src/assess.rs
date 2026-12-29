@@ -10,7 +10,9 @@ use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{Combustion, Measure, Reason, Warning, review};
 use crate::scalar::Scalar;
-use crate::sim::{Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate};
+use crate::sim::{
+    AIR_HEAT_CAPACITY, Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate,
+};
 use abrigo_catalog::{Climate, Fuel, Heater, HouseSpec, Material, materials};
 use abrigo_solar::{Irradiance, Plane, Sun, Utc, perez, sun_position};
 use std::f64::consts::PI;
@@ -599,6 +601,10 @@ fn figures(
             release / 3600.0,
             air_mass,
             3600.0,
+            (hour.glass_w_per_k[0] > 0.0).then(|| moisture::ColdFace {
+                saturation_w: moisture::humidity_ratio(hour.glass_c[0], 1.0, weather.pressure_pa),
+                exchange_kg_s: hour.glass_w_per_k[0] / AIR_HEAT_CAPACITY,
+            }),
         );
         // Vapour beyond saturation condenses on the walls and windows.
         w = w.min(moisture::humidity_ratio(
