@@ -142,6 +142,8 @@ fn case(heavy: bool) -> Building {
         zones: vec![Zone {
             volume: 129.6,
             furniture: 0.0,
+            // 0.5 and not 0.414: the model lowers the air density with the
+            // elevation below, and TP-472-6231 §1.4.3 keeps the rate then.
             leakage: Leakage::Constant(0.5),
             buffer: false,
         }],

@@ -5,7 +5,10 @@ Reproduce: `cargo test -p abrigo-thermal --test bestest -- --nocapture`
 
 ## BESTEST 1995 (NREL/TP-472-6231), eight reference programs
 
-All fourteen figures fall inside the published ranges, with no tuning.
+All fourteen figures fall inside the published ranges, with no tuning. The
+altitude is counted once: 0.5 air changes with the air density of 1609 m, as
+TP-472-6231 §1.4.3 and table 1-4 ask of a program that corrects density (0.41 is
+for one that assumes sea level).
 
 | | case 600 | range | case 900 | range |
 |---|---|---|---|---|
@@ -22,10 +25,20 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: an approximation, under review
+## Revised ASHRAE 140, an approximation: 11 of 14 within the example results
 
-The claim on the page and in the README stays **BESTEST 1995**. No count for the
-newer version is published until a second reader has redone it from this table.
+Eleven of the fourteen figures fall within the range of the reference programs'
+example results. Outside:
+
+| figure | ours | limit | by | side |
+|---|---|---|---|---|
+| 600 annual heating | 4.528 MWh | 4.504 | 0.5 % | above |
+| 900 annual heating | 1.863 MWh | 1.814 | 2.7 % | above |
+| 900FF hourly minimum | 0.47 °C | 0.6 | 0.13 K | below |
+
+Those examples are **not a pass criterion**. The criteria that exist are for the
+four annual loads, and all four are within them. The claim on the page stays
+BESTEST 1995. A second reader (`datos`) redid the count from the table below.
 
 Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
 Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
@@ -164,7 +177,8 @@ a whole house against one appliance, where many homes run two. What is left is
 within what hours, temperature and weather move it, so it cannot be narrowed
 further with these data.
 
-**Puerto Montt: not explainable with public data. Closed.** No single change
+**Puerto Montt: not explained with public data** (the likeliest cause, stove
+efficiency, is in [GAP.md](GAP.md)). No single change
 closes it. A second, independent survey agrees with the first (INFOR, *Bosques,
 Energía, Sociedad* 15, 2022: about 19,500 kWh per wood-burning home in 2019,
 against 21,400 in CDT 2019), so the figure is unlikely to be a fluke. Three
