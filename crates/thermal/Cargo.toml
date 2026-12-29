@@ -10,7 +10,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-libm.workspace = true
-
-[dev-dependencies]
+abrigo-catalog = { path = "../catalog" }
 abrigo-solar = { path = "../solar" }
+libm.workspace = true

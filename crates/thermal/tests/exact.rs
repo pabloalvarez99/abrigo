@@ -37,6 +37,7 @@ fn one_wall(layers: Vec<Layer>, ach: f64, furniture: f64) -> Building {
             volume: 50.0,
             furniture,
             leakage: Leakage::Constant(ach),
+            buffer: false,
         }],
         surfaces: vec![wall],
         elevation: 0.0,
@@ -86,6 +87,7 @@ fn steady_loss_is_the_u_value() {
         "{}",
         last.loss_w[0]
     );
+    assert!((last.inner_w[0] - wall).abs() < 1e-6 * wall);
     assert!((last.air_loss_w - air).abs() < 1e-9);
     assert!((last.heating_w - wall - air).abs() < 1e-6 * wall);
     assert!((last.air_c[0] - 20.0).abs() < 1e-12);
@@ -203,8 +205,8 @@ fn periodic_conduction_matches_the_harmonic_solution() {
         let (mut s, mut c) = (0.0, 0.0);
         for (i, hour) in day.iter().enumerate() {
             let phase = w * (i as f64 + 0.5) * 3600.0;
-            s += hour.loss_w[0] * phase.sin() / 12.0;
-            c += hour.loss_w[0] * phase.cos() / 12.0;
+            s += hour.inner_w[0] * phase.sin() / 12.0;
+            c += hour.inner_w[0] * phase.cos() / 12.0;
         }
         // Holding each hour constant and averaging over it both scale a
         // sinusoid by sinc(ω·1h/2).

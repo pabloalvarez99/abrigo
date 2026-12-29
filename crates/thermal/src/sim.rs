@@ -133,7 +133,11 @@ pub struct HourResult<S> {
     pub coldest_surface_c: Vec<f64>,
     pub heating_w: S,
     pub cooling_w: S,
-    /// Heat flowing from the rooms into each kind of element, W.
+    /// Heat flowing from the rooms into the inner face of each kind of
+    /// element, W. Negative while stored heat comes back out.
+    pub inner_w: [S; 6],
+    /// Heat leaving each kind of element on its far side, to the outdoors, the
+    /// ground or a buffer space, W.
     pub loss_w: [S; 6],
     /// Heat carried out by air leakage and ventilation, W.
     pub air_loss_w: S,
@@ -410,6 +414,7 @@ pub fn simulate<S: Scalar>(
             coldest_surface_c: vec![f64::INFINITY; zones],
             heating_w: S::zero(),
             cooling_w: S::zero(),
+            inner_w: [S::zero(); 6],
             loss_w: [S::zero(); 6],
             air_loss_w: S::zero(),
             air_flow_kg_s: vec![0.0; zones],
@@ -622,6 +627,8 @@ pub fn simulate<S: Scalar>(
                 }
                 balance -= absorbed_out[i] + absorbed_in[i];
                 let outer = c.temperature[0].value();
+                // Outward through the far side, for reporting.
+                let mut escaping = S::zero();
                 match s.outside {
                     Outside::Air => {
                         let g = (outside_convection(s.finish, hour.wind_ms)
@@ -633,9 +640,28 @@ pub fn simulate<S: Scalar>(
                         let sky_view = 0.5 * (1.0 + libm::cos(s.tilt));
                         let sky = s.emissivity_out * s.area * sky_view * (hour.sky_ir - black);
                         balance -= g * (outdoor - outer) + sky;
+                        escaping = S::from_f64(g) * (c.temperature[0] - S::from_f64(outdoor))
+                            - S::from_f64(sky);
                     }
-                    Outside::Fixed(t) => balance -= 1e4 * s.area * (t - outer),
-                    Outside::Zone(_) | Outside::Adiabatic => {}
+                    Outside::Fixed(t) => {
+                        balance -= 1e4 * s.area * (t - outer);
+                        escaping = S::from_f64(1e4 * s.area) * (c.temperature[0] - S::from_f64(t));
+                    }
+                    Outside::Zone(_) => {
+                        for (f, face) in faces.iter().enumerate() {
+                            if face.surface == i && face.node == 0 {
+                                let t = c.temperature[0];
+                                escaping = S::from_f64(convection[f])
+                                    * (t - solution[2 * face.zone])
+                                    + S::from_f64(face.radiant) * (t - solution[2 * face.zone + 1]);
+                            }
+                        }
+                    }
+                    Outside::Adiabatic => {}
+                }
+                if !building.zones[s.zone].buffer {
+                    let k = element_index(s.element);
+                    result.loss_w[k] = result.loss_w[k] + escaping;
                 }
             }
             for (f, face) in faces.iter().enumerate() {
@@ -644,8 +670,10 @@ pub fn simulate<S: Scalar>(
                 let s = &building.surfaces[face.surface];
                 let into = S::from_f64(convection[f]) * (solution[2 * face.zone] - t)
                     + S::from_f64(face.radiant) * (solution[2 * face.zone + 1] - t);
-                let k = element_index(s.element);
-                result.loss_w[k] = result.loss_w[k] + into;
+                if !building.zones[face.zone].buffer {
+                    let k = element_index(s.element);
+                    result.inner_w[k] = result.inner_w[k] + into;
+                }
                 if s.glazing.is_none() {
                     let coldest = &mut result.coldest_surface_c[face.zone];
                     *coldest = coldest.min(t.value());
@@ -661,7 +689,9 @@ pub fn simulate<S: Scalar>(
                 balance -= power[z].value();
                 air[z] = new;
                 result.air_c[z] = result.air_c[z] + new;
-                result.air_loss_w = result.air_loss_w + lost_air;
+                if !zone.buffer {
+                    result.air_loss_w = result.air_loss_w + lost_air;
+                }
                 result.air_flow_kg_s[z] +=
                     leak[z].value() / AIR_HEAT_CAPACITY / f64::from(substeps);
                 if power[z].value() >= 0.0 {
@@ -679,7 +709,7 @@ pub fn simulate<S: Scalar>(
             for t in result.air_c.iter_mut() {
                 *t = *t * per;
             }
-            for x in result.loss_w.iter_mut() {
+            for x in result.loss_w.iter_mut().chain(result.inner_w.iter_mut()) {
                 *x = *x * per;
             }
             result.air_loss_w = result.air_loss_w * per;

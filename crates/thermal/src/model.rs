@@ -144,6 +144,9 @@ pub struct Zone {
     /// Heat capacity of furniture and contents, J/K.
     pub furniture: f64,
     pub leakage: Leakage,
+    /// An unused space such as an attic: its heat flows are not reported as
+    /// losses of the house.
+    pub buffer: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

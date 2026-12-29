@@ -130,6 +130,7 @@ fn case(heavy: bool) -> Building {
             volume: 129.6,
             furniture: 0.0,
             leakage: Leakage::Constant(0.5),
+            buffer: false,
         }],
         surfaces,
         elevation: 1609.0,
