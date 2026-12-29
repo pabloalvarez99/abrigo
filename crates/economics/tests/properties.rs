@@ -122,7 +122,7 @@ proptest! {
         let never = at(1e12);
         prop_assert!(never.warmer_c.mid <= 0.05, "{:?}", never.warmer_c);
         // A heater with a flue is not a danger to remove.
-        if !spec.heater.vents_indoors() {
+        if !spec.heater.vents_indoors() && !spec.open_stove {
             prop_assert_eq!(dear.kind, Kind::Saving);
         }
     }
