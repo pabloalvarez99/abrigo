@@ -1,5 +1,5 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, type Lang, type Result, type Scenario } from "./contract";
+import { ELEMENTS, type Catalog, type Lang, type Range, type Result, type Scenario } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
@@ -116,6 +116,8 @@ ${mock ? `<p class="mock" role="alert">${t("mock")}</p>` : ""}
   draw();
 }
 
+const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
+
 function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): void {
   const $ = (selector: string) => app.querySelector<HTMLElement>(selector)!;
   const scale = Math.max(...ELEMENTS.map((e) => base.lossW[e].mid));
@@ -137,7 +139,9 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
     why.textContent = block ? `${t("blocked")}. ${block.reason[lang]}` : "";
     why.closest("label")!.classList.toggle("refused", !!block);
   }
-  $("#warnings").innerHTML = r.warnings.map((w) => `<p class="${w.severity}">${esc(w.text[lang])}</p>`).join("");
+  // Warnings for the house as it is stay up: ticking a new heater has not installed it.
+  const warnings = new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w]));
+  $("#warnings").innerHTML = [...warnings.values()].map((w) => `<p class="${w.severity}">${esc(w.text[lang])}</p>`).join("");
 
   const money = r.validated && r.monthlyClp;
   $("#money").innerHTML = `${
@@ -149,7 +153,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   }<dl>${applied.length ? `<dt>${t("warmer")}</dt><dd>${range(r.warmerC, lang, 1)} °C</dd>` : ""}
 <dt>${t("humidity")}</dt><dd>${t(r.humidity.mouldRisk)} <small>${t("rh")}: ${range(r.humidity.indoorRh, lang)} %</small></dd></dl>`;
 
-  $("#table").innerHTML = ELEMENTS.map((e) => `<tr><th scope="row">${t(e)}</th><td>${range(r.lossW[e], lang, 0, 10)} W</td></tr>`).join("");
+  $("#table").innerHTML = ELEMENTS.map((e) => `<tr><th scope="row">${t(e)}</th><td>${range(atLeastZero(r.lossW[e]), lang, 0, 10)} W</td></tr>`).join("");
   $("#when").textContent = t("approx").replace("{time}", new Date().toLocaleTimeString(lang === "es" ? "es-CL" : "en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 }
 

@@ -8,3 +8,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+abrigo-catalog = { path = "../catalog" }
+abrigo-solar = { path = "../solar" }
+libm.workspace = true
