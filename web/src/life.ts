@@ -50,7 +50,7 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
  * whoever has one of these would read that it is not about theirs.
  */
 export const OPEN_STOVE: { url: string; text: Text } = {
-  url: AIR,
+  url: "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html",
   text: {
     es: "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
     en: "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131.",
