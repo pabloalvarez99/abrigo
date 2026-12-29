@@ -1,0 +1,516 @@
+city,comuna_code,dwelling,wall,fuel,house,heater,households
+concepcion,8101,flat,concrete,undeclared,concrete-flat,,1
+concepcion,8101,flat,concrete,gas,concrete-flat,lpg,5741
+concepcion,8101,flat,concrete,paraffin,concrete-flat,kerosene,3795
+concepcion,8101,flat,concrete,firewood,concrete-flat,wood,113
+concepcion,8101,flat,concrete,pellet,concrete-flat,pellet,118
+concepcion,8101,flat,concrete,charcoal,concrete-flat,brazier,6
+concepcion,8101,flat,concrete,electricity,concrete-flat,electric,19642
+concepcion,8101,flat,concrete,other,concrete-flat,,174
+concepcion,8101,flat,concrete,does not heat,concrete-flat,,3842
+concepcion,8101,flat,masonry,gas,flat,lpg,1390
+concepcion,8101,flat,masonry,paraffin,flat,kerosene,767
+concepcion,8101,flat,masonry,firewood,flat,wood,67
+concepcion,8101,flat,masonry,pellet,flat,pellet,40
+concepcion,8101,flat,masonry,charcoal,flat,brazier,1
+concepcion,8101,flat,masonry,electricity,flat,electric,2466
+concepcion,8101,flat,masonry,other,flat,,15
+concepcion,8101,flat,masonry,does not heat,flat,,632
+concepcion,8101,flat,undeclared,undeclared,,,1
+concepcion,8101,flat,undeclared,gas,,lpg,3
+concepcion,8101,flat,undeclared,paraffin,,kerosene,1
+concepcion,8101,flat,undeclared,electricity,,electric,3
+concepcion,8101,flat,undeclared,does not heat,,,1
+concepcion,8101,house,concrete,gas,,lpg,2163
+concepcion,8101,house,concrete,paraffin,,kerosene,1219
+concepcion,8101,house,concrete,firewood,,wood,3756
+concepcion,8101,house,concrete,pellet,,pellet,1446
+concepcion,8101,house,concrete,charcoal,,brazier,6
+concepcion,8101,house,concrete,electricity,,electric,1456
+concepcion,8101,house,concrete,other,,,28
+concepcion,8101,house,concrete,does not heat,,,360
+concepcion,8101,house,earth,gas,adobe,lpg,8
+concepcion,8101,house,earth,paraffin,adobe,kerosene,9
+concepcion,8101,house,earth,firewood,adobe,wood,26
+concepcion,8101,house,earth,pellet,adobe,pellet,3
+concepcion,8101,house,earth,electricity,adobe,electric,7
+concepcion,8101,house,earth,does not heat,adobe,,4
+concepcion,8101,house,masonry,undeclared,brick,,2
+concepcion,8101,house,masonry,gas,brick,lpg,4430
+concepcion,8101,house,masonry,paraffin,brick,kerosene,2531
+concepcion,8101,house,masonry,firewood,brick,wood,10126
+concepcion,8101,house,masonry,pellet,brick,pellet,2055
+concepcion,8101,house,masonry,charcoal,brick,brazier,16
+concepcion,8101,house,masonry,electricity,brick,electric,2612
+concepcion,8101,house,masonry,other,brick,,44
+concepcion,8101,house,masonry,does not heat,brick,,989
+concepcion,8101,house,precarious,gas,,lpg,15
+concepcion,8101,house,precarious,paraffin,,kerosene,9
+concepcion,8101,house,precarious,firewood,,wood,51
+concepcion,8101,house,precarious,charcoal,,brazier,2
+concepcion,8101,house,precarious,electricity,,electric,12
+concepcion,8101,house,precarious,does not heat,,,31
+concepcion,8101,house,stud-lined,undeclared,timber,,1
+concepcion,8101,house,stud-lined,gas,timber,lpg,3295
+concepcion,8101,house,stud-lined,paraffin,timber,kerosene,2168
+concepcion,8101,house,stud-lined,firewood,timber,wood,7651
+concepcion,8101,house,stud-lined,pellet,timber,pellet,539
+concepcion,8101,house,stud-lined,charcoal,timber,brazier,59
+concepcion,8101,house,stud-lined,electricity,timber,electric,2081
+concepcion,8101,house,stud-lined,other,timber,,19
+concepcion,8101,house,stud-lined,does not heat,timber,,1306
+concepcion,8101,house,stud-unlined,gas,timber,lpg,183
+concepcion,8101,house,stud-unlined,paraffin,timber,kerosene,158
+concepcion,8101,house,stud-unlined,firewood,timber,wood,506
+concepcion,8101,house,stud-unlined,pellet,timber,pellet,22
+concepcion,8101,house,stud-unlined,charcoal,timber,brazier,13
+concepcion,8101,house,stud-unlined,electricity,timber,electric,119
+concepcion,8101,house,stud-unlined,other,timber,,5
+concepcion,8101,house,stud-unlined,does not heat,timber,,164
+concepcion,8101,house,undeclared,undeclared,,,1
+concepcion,8101,house,undeclared,firewood,,wood,2
+concepcion,8101,other,concrete,gas,,lpg,12
+concepcion,8101,other,concrete,paraffin,,kerosene,6
+concepcion,8101,other,concrete,firewood,,wood,21
+concepcion,8101,other,concrete,pellet,,pellet,3
+concepcion,8101,other,concrete,electricity,,electric,11
+concepcion,8101,other,concrete,does not heat,,,4
+concepcion,8101,other,earth,gas,,lpg,3
+concepcion,8101,other,earth,does not heat,,,2
+concepcion,8101,other,masonry,gas,,lpg,63
+concepcion,8101,other,masonry,paraffin,,kerosene,25
+concepcion,8101,other,masonry,firewood,,wood,47
+concepcion,8101,other,masonry,pellet,,pellet,8
+concepcion,8101,other,masonry,electricity,,electric,62
+concepcion,8101,other,masonry,does not heat,,,116
+concepcion,8101,other,precarious,gas,,lpg,1
+concepcion,8101,other,precarious,paraffin,,kerosene,2
+concepcion,8101,other,precarious,firewood,,wood,8
+concepcion,8101,other,precarious,pellet,,pellet,1
+concepcion,8101,other,precarious,charcoal,,brazier,1
+concepcion,8101,other,precarious,electricity,,electric,11
+concepcion,8101,other,precarious,does not heat,,,7
+concepcion,8101,other,stud-lined,gas,,lpg,110
+concepcion,8101,other,stud-lined,paraffin,,kerosene,63
+concepcion,8101,other,stud-lined,firewood,,wood,117
+concepcion,8101,other,stud-lined,pellet,,pellet,8
+concepcion,8101,other,stud-lined,charcoal,,brazier,2
+concepcion,8101,other,stud-lined,electricity,,electric,170
+concepcion,8101,other,stud-lined,other,,,4
+concepcion,8101,other,stud-lined,does not heat,,,185
+concepcion,8101,other,stud-unlined,gas,,lpg,15
+concepcion,8101,other,stud-unlined,paraffin,,kerosene,9
+concepcion,8101,other,stud-unlined,firewood,,wood,21
+concepcion,8101,other,stud-unlined,pellet,,pellet,1
+concepcion,8101,other,stud-unlined,charcoal,,brazier,2
+concepcion,8101,other,stud-unlined,electricity,,electric,25
+concepcion,8101,other,stud-unlined,does not heat,,,43
+concepcion,8101,other,undeclared,electricity,,electric,1
+concepcion,8101,other,undeclared,does not heat,,,1
+temuco,9101,flat,concrete,undeclared,concrete-flat,,1
+temuco,9101,flat,concrete,gas,concrete-flat,lpg,3332
+temuco,9101,flat,concrete,paraffin,concrete-flat,kerosene,3779
+temuco,9101,flat,concrete,firewood,concrete-flat,wood,144
+temuco,9101,flat,concrete,pellet,concrete-flat,pellet,239
+temuco,9101,flat,concrete,charcoal,concrete-flat,brazier,6
+temuco,9101,flat,concrete,electricity,concrete-flat,electric,9130
+temuco,9101,flat,concrete,other,concrete-flat,,157
+temuco,9101,flat,concrete,does not heat,concrete-flat,,757
+temuco,9101,flat,masonry,gas,flat,lpg,623
+temuco,9101,flat,masonry,paraffin,flat,kerosene,795
+temuco,9101,flat,masonry,firewood,flat,wood,53
+temuco,9101,flat,masonry,pellet,flat,pellet,49
+temuco,9101,flat,masonry,electricity,flat,electric,1220
+temuco,9101,flat,masonry,other,flat,,35
+temuco,9101,flat,masonry,does not heat,flat,,191
+temuco,9101,flat,undeclared,undeclared,,,1
+temuco,9101,flat,undeclared,gas,,lpg,1
+temuco,9101,flat,undeclared,paraffin,,kerosene,1
+temuco,9101,flat,undeclared,electricity,,electric,1
+temuco,9101,house,concrete,gas,,lpg,1349
+temuco,9101,house,concrete,paraffin,,kerosene,1253
+temuco,9101,house,concrete,firewood,,wood,3152
+temuco,9101,house,concrete,pellet,,pellet,3164
+temuco,9101,house,concrete,charcoal,,brazier,3
+temuco,9101,house,concrete,electricity,,electric,1268
+temuco,9101,house,concrete,other,,,44
+temuco,9101,house,concrete,does not heat,,,118
+temuco,9101,house,earth,gas,adobe,lpg,8
+temuco,9101,house,earth,paraffin,adobe,kerosene,5
+temuco,9101,house,earth,firewood,adobe,wood,50
+temuco,9101,house,earth,pellet,adobe,pellet,4
+temuco,9101,house,earth,charcoal,adobe,brazier,1
+temuco,9101,house,earth,electricity,adobe,electric,5
+temuco,9101,house,earth,does not heat,adobe,,2
+temuco,9101,house,masonry,undeclared,brick,,1
+temuco,9101,house,masonry,gas,brick,lpg,2250
+temuco,9101,house,masonry,paraffin,brick,kerosene,2559
+temuco,9101,house,masonry,firewood,brick,wood,11901
+temuco,9101,house,masonry,pellet,brick,pellet,6934
+temuco,9101,house,masonry,charcoal,brick,brazier,15
+temuco,9101,house,masonry,electricity,brick,electric,2251
+temuco,9101,house,masonry,other,brick,,77
+temuco,9101,house,masonry,does not heat,brick,,363
+temuco,9101,house,precarious,gas,,lpg,20
+temuco,9101,house,precarious,paraffin,,kerosene,18
+temuco,9101,house,precarious,firewood,,wood,181
+temuco,9101,house,precarious,pellet,,pellet,2
+temuco,9101,house,precarious,charcoal,,brazier,3
+temuco,9101,house,precarious,electricity,,electric,16
+temuco,9101,house,precarious,other,,,1
+temuco,9101,house,precarious,does not heat,,,34
+temuco,9101,house,stud-lined,undeclared,timber,,2
+temuco,9101,house,stud-lined,gas,timber,lpg,4183
+temuco,9101,house,stud-lined,paraffin,timber,kerosene,4638
+temuco,9101,house,stud-lined,firewood,timber,wood,29087
+temuco,9101,house,stud-lined,pellet,timber,pellet,6270
+temuco,9101,house,stud-lined,charcoal,timber,brazier,77
+temuco,9101,house,stud-lined,electricity,timber,electric,3712
+temuco,9101,house,stud-lined,other,timber,,83
+temuco,9101,house,stud-lined,does not heat,timber,,1340
+temuco,9101,house,stud-unlined,undeclared,timber,,1
+temuco,9101,house,stud-unlined,gas,timber,lpg,218
+temuco,9101,house,stud-unlined,paraffin,timber,kerosene,196
+temuco,9101,house,stud-unlined,firewood,timber,wood,1568
+temuco,9101,house,stud-unlined,pellet,timber,pellet,216
+temuco,9101,house,stud-unlined,charcoal,timber,brazier,7
+temuco,9101,house,stud-unlined,electricity,timber,electric,191
+temuco,9101,house,stud-unlined,other,timber,,7
+temuco,9101,house,stud-unlined,does not heat,timber,,152
+temuco,9101,house,undeclared,undeclared,,,1
+temuco,9101,house,undeclared,gas,,lpg,3
+temuco,9101,house,undeclared,paraffin,,kerosene,3
+temuco,9101,house,undeclared,firewood,,wood,3
+temuco,9101,house,undeclared,pellet,,pellet,2
+temuco,9101,house,undeclared,charcoal,,brazier,1
+temuco,9101,other,concrete,gas,,lpg,6
+temuco,9101,other,concrete,paraffin,,kerosene,4
+temuco,9101,other,concrete,firewood,,wood,5
+temuco,9101,other,concrete,pellet,,pellet,5
+temuco,9101,other,concrete,electricity,,electric,7
+temuco,9101,other,concrete,does not heat,,,2
+temuco,9101,other,earth,gas,,lpg,1
+temuco,9101,other,earth,firewood,,wood,1
+temuco,9101,other,earth,charcoal,,brazier,1
+temuco,9101,other,earth,does not heat,,,2
+temuco,9101,other,masonry,gas,,lpg,28
+temuco,9101,other,masonry,paraffin,,kerosene,12
+temuco,9101,other,masonry,firewood,,wood,41
+temuco,9101,other,masonry,pellet,,pellet,5
+temuco,9101,other,masonry,electricity,,electric,22
+temuco,9101,other,masonry,other,,,1
+temuco,9101,other,masonry,does not heat,,,11
+temuco,9101,other,precarious,gas,,lpg,7
+temuco,9101,other,precarious,paraffin,,kerosene,7
+temuco,9101,other,precarious,firewood,,wood,46
+temuco,9101,other,precarious,charcoal,,brazier,1
+temuco,9101,other,precarious,electricity,,electric,20
+temuco,9101,other,precarious,other,,,1
+temuco,9101,other,precarious,does not heat,,,16
+temuco,9101,other,stud-lined,gas,,lpg,93
+temuco,9101,other,stud-lined,paraffin,,kerosene,66
+temuco,9101,other,stud-lined,firewood,,wood,200
+temuco,9101,other,stud-lined,pellet,,pellet,3
+temuco,9101,other,stud-lined,electricity,,electric,123
+temuco,9101,other,stud-lined,other,,,4
+temuco,9101,other,stud-lined,does not heat,,,64
+temuco,9101,other,stud-unlined,gas,,lpg,17
+temuco,9101,other,stud-unlined,paraffin,,kerosene,15
+temuco,9101,other,stud-unlined,firewood,,wood,66
+temuco,9101,other,stud-unlined,pellet,,pellet,2
+temuco,9101,other,stud-unlined,charcoal,,brazier,2
+temuco,9101,other,stud-unlined,electricity,,electric,29
+temuco,9101,other,stud-unlined,other,,,1
+temuco,9101,other,stud-unlined,does not heat,,,27
+temuco,9101,other,undeclared,gas,,lpg,1
+temuco,9101,other,undeclared,firewood,,wood,1
+temuco,9101,other,undeclared,electricity,,electric,1
+temuco,9101,other,undeclared,does not heat,,,1
+puerto-montt,10101,flat,concrete,gas,concrete-flat,lpg,1162
+puerto-montt,10101,flat,concrete,paraffin,concrete-flat,kerosene,1690
+puerto-montt,10101,flat,concrete,firewood,concrete-flat,wood,85
+puerto-montt,10101,flat,concrete,pellet,concrete-flat,pellet,150
+puerto-montt,10101,flat,concrete,charcoal,concrete-flat,brazier,3
+puerto-montt,10101,flat,concrete,electricity,concrete-flat,electric,2776
+puerto-montt,10101,flat,concrete,other,concrete-flat,,30
+puerto-montt,10101,flat,concrete,does not heat,concrete-flat,,360
+puerto-montt,10101,flat,masonry,undeclared,flat,,1
+puerto-montt,10101,flat,masonry,gas,flat,lpg,316
+puerto-montt,10101,flat,masonry,paraffin,flat,kerosene,405
+puerto-montt,10101,flat,masonry,firewood,flat,wood,35
+puerto-montt,10101,flat,masonry,pellet,flat,pellet,59
+puerto-montt,10101,flat,masonry,electricity,flat,electric,493
+puerto-montt,10101,flat,masonry,other,flat,,1
+puerto-montt,10101,flat,masonry,does not heat,flat,,103
+puerto-montt,10101,flat,undeclared,electricity,,electric,3
+puerto-montt,10101,house,concrete,gas,,lpg,307
+puerto-montt,10101,house,concrete,paraffin,,kerosene,295
+puerto-montt,10101,house,concrete,firewood,,wood,1605
+puerto-montt,10101,house,concrete,pellet,,pellet,774
+puerto-montt,10101,house,concrete,charcoal,,brazier,1
+puerto-montt,10101,house,concrete,electricity,,electric,356
+puerto-montt,10101,house,concrete,other,,,8
+puerto-montt,10101,house,concrete,does not heat,,,39
+puerto-montt,10101,house,earth,gas,adobe,lpg,2
+puerto-montt,10101,house,earth,paraffin,adobe,kerosene,2
+puerto-montt,10101,house,earth,firewood,adobe,wood,36
+puerto-montt,10101,house,earth,pellet,adobe,pellet,3
+puerto-montt,10101,house,earth,electricity,adobe,electric,1
+puerto-montt,10101,house,masonry,undeclared,brick,,1
+puerto-montt,10101,house,masonry,gas,brick,lpg,315
+puerto-montt,10101,house,masonry,paraffin,brick,kerosene,409
+puerto-montt,10101,house,masonry,firewood,brick,wood,2431
+puerto-montt,10101,house,masonry,pellet,brick,pellet,1171
+puerto-montt,10101,house,masonry,electricity,brick,electric,434
+puerto-montt,10101,house,masonry,other,brick,,13
+puerto-montt,10101,house,masonry,does not heat,brick,,56
+puerto-montt,10101,house,precarious,gas,,lpg,29
+puerto-montt,10101,house,precarious,paraffin,,kerosene,20
+puerto-montt,10101,house,precarious,firewood,,wood,225
+puerto-montt,10101,house,precarious,pellet,,pellet,7
+puerto-montt,10101,house,precarious,charcoal,,brazier,1
+puerto-montt,10101,house,precarious,electricity,,electric,22
+puerto-montt,10101,house,precarious,does not heat,,,25
+puerto-montt,10101,house,stud-lined,undeclared,timber,,4
+puerto-montt,10101,house,stud-lined,gas,timber,lpg,5053
+puerto-montt,10101,house,stud-lined,paraffin,timber,kerosene,5507
+puerto-montt,10101,house,stud-lined,firewood,timber,wood,52851
+puerto-montt,10101,house,stud-lined,pellet,timber,pellet,9867
+puerto-montt,10101,house,stud-lined,charcoal,timber,brazier,36
+puerto-montt,10101,house,stud-lined,electricity,timber,electric,5414
+puerto-montt,10101,house,stud-lined,other,timber,,136
+puerto-montt,10101,house,stud-lined,does not heat,timber,,1225
+puerto-montt,10101,house,stud-unlined,undeclared,timber,,1
+puerto-montt,10101,house,stud-unlined,gas,timber,lpg,184
+puerto-montt,10101,house,stud-unlined,paraffin,timber,kerosene,230
+puerto-montt,10101,house,stud-unlined,firewood,timber,wood,2125
+puerto-montt,10101,house,stud-unlined,pellet,timber,pellet,232
+puerto-montt,10101,house,stud-unlined,charcoal,timber,brazier,3
+puerto-montt,10101,house,stud-unlined,electricity,timber,electric,181
+puerto-montt,10101,house,stud-unlined,other,timber,,6
+puerto-montt,10101,house,stud-unlined,does not heat,timber,,89
+puerto-montt,10101,house,undeclared,undeclared,,,5
+puerto-montt,10101,house,undeclared,gas,,lpg,1
+puerto-montt,10101,house,undeclared,paraffin,,kerosene,3
+puerto-montt,10101,house,undeclared,firewood,,wood,8
+puerto-montt,10101,house,undeclared,electricity,,electric,1
+puerto-montt,10101,house,undeclared,does not heat,,,1
+puerto-montt,10101,other,concrete,gas,,lpg,2
+puerto-montt,10101,other,concrete,paraffin,,kerosene,2
+puerto-montt,10101,other,concrete,firewood,,wood,2
+puerto-montt,10101,other,concrete,pellet,,pellet,2
+puerto-montt,10101,other,concrete,electricity,,electric,2
+puerto-montt,10101,other,masonry,paraffin,,kerosene,4
+puerto-montt,10101,other,masonry,firewood,,wood,4
+puerto-montt,10101,other,masonry,pellet,,pellet,2
+puerto-montt,10101,other,masonry,electricity,,electric,1
+puerto-montt,10101,other,precarious,gas,,lpg,3
+puerto-montt,10101,other,precarious,paraffin,,kerosene,4
+puerto-montt,10101,other,precarious,firewood,,wood,33
+puerto-montt,10101,other,precarious,charcoal,,brazier,1
+puerto-montt,10101,other,precarious,electricity,,electric,6
+puerto-montt,10101,other,precarious,other,,,1
+puerto-montt,10101,other,precarious,does not heat,,,12
+puerto-montt,10101,other,stud-lined,gas,,lpg,76
+puerto-montt,10101,other,stud-lined,paraffin,,kerosene,69
+puerto-montt,10101,other,stud-lined,firewood,,wood,279
+puerto-montt,10101,other,stud-lined,pellet,,pellet,35
+puerto-montt,10101,other,stud-lined,electricity,,electric,63
+puerto-montt,10101,other,stud-lined,other,,,2
+puerto-montt,10101,other,stud-lined,does not heat,,,53
+puerto-montt,10101,other,stud-unlined,gas,,lpg,11
+puerto-montt,10101,other,stud-unlined,paraffin,,kerosene,9
+puerto-montt,10101,other,stud-unlined,firewood,,wood,43
+puerto-montt,10101,other,stud-unlined,electricity,,electric,10
+puerto-montt,10101,other,stud-unlined,does not heat,,,9
+coyhaique,11101,flat,concrete,gas,concrete-flat,lpg,78
+coyhaique,11101,flat,concrete,paraffin,concrete-flat,kerosene,200
+coyhaique,11101,flat,concrete,firewood,concrete-flat,wood,2
+coyhaique,11101,flat,concrete,pellet,concrete-flat,pellet,14
+coyhaique,11101,flat,concrete,electricity,concrete-flat,electric,92
+coyhaique,11101,flat,concrete,does not heat,concrete-flat,,8
+coyhaique,11101,flat,masonry,gas,flat,lpg,11
+coyhaique,11101,flat,masonry,paraffin,flat,kerosene,33
+coyhaique,11101,flat,masonry,firewood,flat,wood,5
+coyhaique,11101,flat,masonry,pellet,flat,pellet,3
+coyhaique,11101,flat,masonry,electricity,flat,electric,7
+coyhaique,11101,flat,masonry,does not heat,flat,,1
+coyhaique,11101,house,concrete,gas,,lpg,26
+coyhaique,11101,house,concrete,paraffin,,kerosene,111
+coyhaique,11101,house,concrete,firewood,,wood,401
+coyhaique,11101,house,concrete,pellet,,pellet,136
+coyhaique,11101,house,concrete,electricity,,electric,34
+coyhaique,11101,house,concrete,does not heat,,,1
+coyhaique,11101,house,earth,gas,adobe,lpg,1
+coyhaique,11101,house,earth,paraffin,adobe,kerosene,5
+coyhaique,11101,house,earth,firewood,adobe,wood,21
+coyhaique,11101,house,earth,pellet,adobe,pellet,4
+coyhaique,11101,house,earth,other,adobe,,1
+coyhaique,11101,house,earth,does not heat,adobe,,1
+coyhaique,11101,house,masonry,gas,brick,lpg,47
+coyhaique,11101,house,masonry,paraffin,brick,kerosene,189
+coyhaique,11101,house,masonry,firewood,brick,wood,820
+coyhaique,11101,house,masonry,pellet,brick,pellet,244
+coyhaique,11101,house,masonry,charcoal,brick,brazier,1
+coyhaique,11101,house,masonry,electricity,brick,electric,50
+coyhaique,11101,house,masonry,other,brick,,1
+coyhaique,11101,house,masonry,does not heat,brick,,2
+coyhaique,11101,house,precarious,gas,,lpg,4
+coyhaique,11101,house,precarious,paraffin,,kerosene,6
+coyhaique,11101,house,precarious,firewood,,wood,66
+coyhaique,11101,house,precarious,pellet,,pellet,4
+coyhaique,11101,house,precarious,electricity,,electric,4
+coyhaique,11101,house,precarious,does not heat,,,5
+coyhaique,11101,house,stud-lined,undeclared,timber,,1
+coyhaique,11101,house,stud-lined,gas,timber,lpg,558
+coyhaique,11101,house,stud-lined,paraffin,timber,kerosene,1924
+coyhaique,11101,house,stud-lined,firewood,timber,wood,12362
+coyhaique,11101,house,stud-lined,pellet,timber,pellet,2958
+coyhaique,11101,house,stud-lined,charcoal,timber,brazier,6
+coyhaique,11101,house,stud-lined,electricity,timber,electric,633
+coyhaique,11101,house,stud-lined,other,timber,,12
+coyhaique,11101,house,stud-lined,does not heat,timber,,17
+coyhaique,11101,house,stud-unlined,gas,timber,lpg,18
+coyhaique,11101,house,stud-unlined,paraffin,timber,kerosene,92
+coyhaique,11101,house,stud-unlined,firewood,timber,wood,846
+coyhaique,11101,house,stud-unlined,pellet,timber,pellet,131
+coyhaique,11101,house,stud-unlined,charcoal,timber,brazier,1
+coyhaique,11101,house,stud-unlined,electricity,timber,electric,25
+coyhaique,11101,house,stud-unlined,other,timber,,1
+coyhaique,11101,house,stud-unlined,does not heat,timber,,3
+coyhaique,11101,house,undeclared,firewood,,wood,4
+coyhaique,11101,house,undeclared,pellet,,pellet,1
+coyhaique,11101,other,concrete,gas,,lpg,2
+coyhaique,11101,other,concrete,paraffin,,kerosene,1
+coyhaique,11101,other,concrete,firewood,,wood,5
+coyhaique,11101,other,concrete,pellet,,pellet,1
+coyhaique,11101,other,masonry,gas,,lpg,1
+coyhaique,11101,other,masonry,paraffin,,kerosene,1
+coyhaique,11101,other,masonry,firewood,,wood,6
+coyhaique,11101,other,masonry,pellet,,pellet,2
+coyhaique,11101,other,masonry,electricity,,electric,1
+coyhaique,11101,other,precarious,paraffin,,kerosene,2
+coyhaique,11101,other,precarious,firewood,,wood,9
+coyhaique,11101,other,stud-lined,gas,,lpg,9
+coyhaique,11101,other,stud-lined,paraffin,,kerosene,12
+coyhaique,11101,other,stud-lined,firewood,,wood,87
+coyhaique,11101,other,stud-lined,pellet,,pellet,6
+coyhaique,11101,other,stud-lined,electricity,,electric,5
+coyhaique,11101,other,stud-unlined,gas,,lpg,2
+coyhaique,11101,other,stud-unlined,paraffin,,kerosene,2
+coyhaique,11101,other,stud-unlined,firewood,,wood,35
+coyhaique,11101,other,stud-unlined,pellet,,pellet,1
+coyhaique,11101,other,stud-unlined,does not heat,,,1
+santiago,13101,flat,concrete,undeclared,concrete-flat,,22
+santiago,13101,flat,concrete,gas,concrete-flat,lpg,15276
+santiago,13101,flat,concrete,paraffin,concrete-flat,kerosene,4071
+santiago,13101,flat,concrete,firewood,concrete-flat,wood,9
+santiago,13101,flat,concrete,pellet,concrete-flat,pellet,14
+santiago,13101,flat,concrete,charcoal,concrete-flat,brazier,27
+santiago,13101,flat,concrete,electricity,concrete-flat,electric,94423
+santiago,13101,flat,concrete,other,concrete-flat,,1448
+santiago,13101,flat,concrete,does not heat,concrete-flat,,37674
+santiago,13101,flat,masonry,undeclared,flat,,3
+santiago,13101,flat,masonry,gas,flat,lpg,2728
+santiago,13101,flat,masonry,paraffin,flat,kerosene,710
+santiago,13101,flat,masonry,firewood,flat,wood,4
+santiago,13101,flat,masonry,pellet,flat,pellet,2
+santiago,13101,flat,masonry,electricity,flat,electric,6572
+santiago,13101,flat,masonry,other,flat,,119
+santiago,13101,flat,masonry,does not heat,flat,,2986
+santiago,13101,flat,undeclared,undeclared,,,5
+santiago,13101,flat,undeclared,gas,,lpg,3
+santiago,13101,flat,undeclared,paraffin,,kerosene,1
+santiago,13101,flat,undeclared,electricity,,electric,19
+santiago,13101,flat,undeclared,other,,,1
+santiago,13101,flat,undeclared,does not heat,,,10
+santiago,13101,house,concrete,undeclared,,,2
+santiago,13101,house,concrete,gas,,lpg,1629
+santiago,13101,house,concrete,paraffin,,kerosene,516
+santiago,13101,house,concrete,firewood,,wood,6
+santiago,13101,house,concrete,pellet,,pellet,1
+santiago,13101,house,concrete,charcoal,,brazier,2
+santiago,13101,house,concrete,electricity,,electric,1177
+santiago,13101,house,concrete,other,,,16
+santiago,13101,house,concrete,does not heat,,,813
+santiago,13101,house,earth,undeclared,adobe,,3
+santiago,13101,house,earth,gas,adobe,lpg,3541
+santiago,13101,house,earth,paraffin,adobe,kerosene,1546
+santiago,13101,house,earth,firewood,adobe,wood,11
+santiago,13101,house,earth,pellet,adobe,pellet,3
+santiago,13101,house,earth,charcoal,adobe,brazier,3
+santiago,13101,house,earth,electricity,adobe,electric,1584
+santiago,13101,house,earth,other,adobe,,14
+santiago,13101,house,earth,does not heat,adobe,,2362
+santiago,13101,house,masonry,undeclared,brick,,3
+santiago,13101,house,masonry,gas,brick,lpg,4948
+santiago,13101,house,masonry,paraffin,brick,kerosene,1977
+santiago,13101,house,masonry,firewood,brick,wood,25
+santiago,13101,house,masonry,pellet,brick,pellet,8
+santiago,13101,house,masonry,charcoal,brick,brazier,3
+santiago,13101,house,masonry,electricity,brick,electric,2761
+santiago,13101,house,masonry,other,brick,,29
+santiago,13101,house,masonry,does not heat,brick,,2894
+santiago,13101,house,precarious,gas,,lpg,8
+santiago,13101,house,precarious,paraffin,,kerosene,3
+santiago,13101,house,precarious,firewood,,wood,1
+santiago,13101,house,precarious,electricity,,electric,8
+santiago,13101,house,precarious,does not heat,,,14
+santiago,13101,house,stud-lined,gas,timber,lpg,460
+santiago,13101,house,stud-lined,paraffin,timber,kerosene,136
+santiago,13101,house,stud-lined,firewood,timber,wood,27
+santiago,13101,house,stud-lined,pellet,timber,pellet,2
+santiago,13101,house,stud-lined,charcoal,timber,brazier,1
+santiago,13101,house,stud-lined,electricity,timber,electric,340
+santiago,13101,house,stud-lined,other,timber,,6
+santiago,13101,house,stud-lined,does not heat,timber,,519
+santiago,13101,house,stud-unlined,gas,timber,lpg,78
+santiago,13101,house,stud-unlined,paraffin,timber,kerosene,24
+santiago,13101,house,stud-unlined,firewood,timber,wood,5
+santiago,13101,house,stud-unlined,electricity,timber,electric,51
+santiago,13101,house,stud-unlined,other,timber,,2
+santiago,13101,house,stud-unlined,does not heat,timber,,139
+santiago,13101,house,undeclared,undeclared,,,34
+santiago,13101,house,undeclared,gas,,lpg,17
+santiago,13101,house,undeclared,paraffin,,kerosene,4
+santiago,13101,house,undeclared,electricity,,electric,7
+santiago,13101,house,undeclared,does not heat,,,8
+santiago,13101,other,concrete,gas,,lpg,20
+santiago,13101,other,concrete,paraffin,,kerosene,3
+santiago,13101,other,concrete,electricity,,electric,34
+santiago,13101,other,concrete,other,,,1
+santiago,13101,other,concrete,does not heat,,,22
+santiago,13101,other,earth,gas,,lpg,1057
+santiago,13101,other,earth,paraffin,,kerosene,204
+santiago,13101,other,earth,firewood,,wood,2
+santiago,13101,other,earth,electricity,,electric,923
+santiago,13101,other,earth,other,,,14
+santiago,13101,other,earth,does not heat,,,2976
+santiago,13101,other,masonry,gas,,lpg,958
+santiago,13101,other,masonry,paraffin,,kerosene,148
+santiago,13101,other,masonry,firewood,,wood,1
+santiago,13101,other,masonry,pellet,,pellet,1
+santiago,13101,other,masonry,charcoal,,brazier,2
+santiago,13101,other,masonry,electricity,,electric,1066
+santiago,13101,other,masonry,other,,,19
+santiago,13101,other,masonry,does not heat,,,2545
+santiago,13101,other,precarious,undeclared,,,2
+santiago,13101,other,precarious,gas,,lpg,2
+santiago,13101,other,precarious,firewood,,wood,6
+santiago,13101,other,precarious,electricity,,electric,7
+santiago,13101,other,precarious,does not heat,,,68
+santiago,13101,other,stud-lined,gas,,lpg,361
+santiago,13101,other,stud-lined,paraffin,,kerosene,39
+santiago,13101,other,stud-lined,firewood,,wood,6
+santiago,13101,other,stud-lined,electricity,,electric,413
+santiago,13101,other,stud-lined,other,,,6
+santiago,13101,other,stud-lined,does not heat,,,1175
+santiago,13101,other,stud-unlined,gas,,lpg,82
+santiago,13101,other,stud-unlined,paraffin,,kerosene,13
+santiago,13101,other,stud-unlined,firewood,,wood,1
+santiago,13101,other,stud-unlined,charcoal,,brazier,1
+santiago,13101,other,stud-unlined,electricity,,electric,79
+santiago,13101,other,stud-unlined,other,,,1
+santiago,13101,other,stud-unlined,does not heat,,,299
+santiago,13101,other,undeclared,undeclared,,,2
+santiago,13101,other,undeclared,does not heat,,,1

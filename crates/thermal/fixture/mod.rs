@@ -65,5 +65,7 @@ pub fn house(fuel: Fuel, flued: bool) -> HouseSpec {
         shared_sides: [false; 4],
         roof_exposed: true,
         floor_exposed: true,
+        side_walls: [None, None, None, None],
+        storeys: 1,
     }
 }

@@ -110,9 +110,16 @@ fn heat(climate: &Climate, spec: &HouseSpec, actions: &[Relief]) -> Heat {
     }
 }
 
+/// `None` for a home between others, with neither roof nor floor of its own:
+/// with windows shut all summer the model has it hot every hour, which says
+/// more about that assumption than about the home.
+///
 /// # Panics
 /// If the climate does not hold a full year.
-pub fn summer(climate: &Climate, spec: &HouseSpec) -> Summer {
+pub fn summer(climate: &Climate, spec: &HouseSpec) -> Option<Summer> {
+    if !spec.roof_exposed && !spec.floor_exposed {
+        return None;
+    }
     use Relief::{CurtainsByDay, NightAir, OutsideShade};
     let tried: [&[Relief]; 5] = [
         &[CurtainsByDay],
@@ -123,12 +130,12 @@ pub fn summer(climate: &Climate, spec: &HouseSpec) -> Summer {
     ];
     let bare = july_heating_shaded(climate, spec, 1.0);
     let shaded = july_heating_shaded(climate, spec, SHADE_PASS[1]);
-    Summer {
+    Some(Summer {
         shut: heat(climate, spec, &[]),
         relief: tried
             .into_iter()
             .map(|a| (a.to_vec(), heat(climate, spec, a)))
             .collect(),
         shade_left_up: if bare > 0.0 { shaded / bare - 1.0 } else { 0.0 },
-    }
+    })
 }

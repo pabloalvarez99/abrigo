@@ -107,6 +107,18 @@ pub struct Options {
     pub substeps: u32,
     /// Days simulated before the first hour, taken from the end of the series.
     pub warmup_days: usize,
+    pub inside: Inside,
+}
+
+/// How heat passes between room air and a face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Inside {
+    /// Fixed ASHRAE coefficients by direction of the heat flow.
+    #[default]
+    Fixed,
+    /// Natural convection that grows with the temperature difference (the
+    /// TARP algorithm, after Walton 1983).
+    Natural,
 }
 
 impl Default for Options {
@@ -114,6 +126,7 @@ impl Default for Options {
         Self {
             substeps: 4,
             warmup_days: 14,
+            inside: Inside::Fixed,
         }
     }
 }
@@ -302,7 +315,21 @@ fn sun_share(building: &Building, zone: usize, lost: &[f64]) -> SunShare {
 /// Convective coefficient between room air and a face, W/m²K: ASHRAE combined
 /// values minus their 5.13 W/m²K radiative part, chosen by heat flow direction.
 /// `up` is the vertical component of the face's normal pointing out of the room.
-fn inside_convection(up: f64, air: f64, face: f64) -> f64 {
+fn inside_convection(model: Inside, up: f64, air: f64, face: f64) -> f64 {
+    if model == Inside::Natural {
+        let third = libm::cbrt((air - face).abs());
+        // Heat moving upward (warm air under a cold ceiling, a warm floor
+        // under cool air) is buoyant and mixes; the other way it lies still.
+        let upward = (up > 0.0) == (air > face);
+        let h = if up.abs() < 0.5 {
+            1.31 * third
+        } else if upward {
+            9.482 * third / (7.238 - up.abs())
+        } else {
+            1.810 * third / (1.382 + up.abs())
+        };
+        return h.max(0.1);
+    }
     if up.abs() < 0.5 {
         return 3.16;
     }
@@ -533,8 +560,9 @@ pub fn simulate<S: Scalar>(
             // Which way heat moved last step decides the indoor coefficients.
             for (f, face) in faces.iter().enumerate() {
                 let t = chains[face.surface].temperature[face.node].value();
-                convection[f] = inside_convection(face_up[f], air[face.zone].value(), t)
-                    * building.surfaces[face.surface].area;
+                convection[f] =
+                    inside_convection(options.inside, face_up[f], air[face.zone].value(), t)
+                        * building.surfaces[face.surface].area;
             }
 
             // Factor each chain: the right-hand side and the response to a
@@ -822,91 +850,125 @@ fn thermostat<S: Scalar>(
     power: &mut [S],
 ) -> Vec<S> {
     let n = rhs.len();
-    let solve = |matrix: &[S], rhs: &[S]| {
+    // What each zone's equipment is doing. Every change in one zone moves the
+    // others, so the states are revised until all of them hold together: at its
+    // setpoint and within its power, flat out and still short of it, or off and
+    // not needed.
+    let mut states = vec![State::Off; zones.len()];
+    // Each pass moves at least one zone; three states a side bound the walk.
+    let passes = 4 * zones.len() + 4;
+    for pass in 1..=passes {
         let mut a = matrix.to_vec();
         let mut b = rhs.to_vec();
-        solve_dense(&mut a, &mut b);
-        b
-    };
-    for p in power.iter_mut() {
-        *p = S::zero();
-    }
-    let free = solve(matrix, rhs);
-
-    // (zone, setpoint, radiant share, limit) for every zone outside its band.
-    let mut active = Vec::new();
-    for (z, use_) in zones.iter().enumerate() {
-        let air = free[2 * z].value();
-        if let Some(set) = use_.heat_setpoint {
-            let set = S::from_f64(set) + offset;
-            if air < set.value() && use_.heat_max_w > 0.0 {
-                active.push((z, set, use_.heat_radiant_fraction, use_.heat_max_w));
-                continue;
+        for (z, (use_, state)) in zones.iter().zip(&states).enumerate() {
+            let column = 2 * z;
+            let radiant = use_.heat_radiant_fraction;
+            match *state {
+                State::Off => {}
+                State::HeatFull => {
+                    let q = S::from_f64(use_.heat_max_w);
+                    b[column] = b[column] + q * S::from_f64(1.0 - radiant);
+                    b[column + 1] = b[column + 1] + q * S::from_f64(radiant);
+                }
+                State::CoolFull => b[column] = b[column] - S::from_f64(use_.cool_max_w),
+                State::Heating(set) | State::Cooling(set) => {
+                    let radiant = if matches!(state, State::Heating(_)) {
+                        radiant
+                    } else {
+                        0.0
+                    };
+                    let set = S::from_f64(set)
+                        + if matches!(state, State::Heating(_)) {
+                            offset
+                        } else {
+                            S::zero()
+                        };
+                    for row in 0..n {
+                        b[row] = b[row] - a[row * n + column] * set;
+                        a[row * n + column] = S::zero();
+                    }
+                    a[column * n + column] = S::from_f64(-(1.0 - radiant));
+                    a[(column + 1) * n + column] = S::from_f64(-radiant);
+                }
             }
         }
-        if let Some(set) = use_.cool_setpoint
-            && air > set
-            && use_.cool_max_w > 0.0
-        {
-            active.push((z, S::from_f64(set), 0.0, -use_.cool_max_w));
-        }
-    }
-    if active.is_empty() {
-        return free;
-    }
+        solve_dense(&mut a, &mut b);
 
-    let mut a = matrix.to_vec();
-    let mut b = rhs.to_vec();
-    for &(z, set, radiant, _) in &active {
-        let column = 2 * z;
-        for row in 0..n {
-            b[row] = b[row] - a[row * n + column] * set;
-            a[row * n + column] = S::zero();
+        let mut changed = false;
+        for (z, (use_, state)) in zones.iter().zip(&mut states).enumerate() {
+            let x = b[2 * z].value();
+            let heat = use_.heat_setpoint.filter(|_| use_.heat_max_w > 0.0);
+            let cool = use_.cool_setpoint.filter(|_| use_.cool_max_w > 0.0);
+            let next = match *state {
+                State::Off => match (heat, cool) {
+                    (Some(set), _) if x < set + offset.value() - SLACK => State::Heating(set),
+                    (_, Some(set)) if x > set + SLACK => State::Cooling(set),
+                    _ => State::Off,
+                },
+                State::Heating(_) if x < -SLACK => State::Off,
+                State::Heating(_) if x > use_.heat_max_w + SLACK => State::HeatFull,
+                State::Cooling(_) if x > SLACK => State::Off,
+                State::Cooling(_) if x < -use_.cool_max_w - SLACK => State::CoolFull,
+                State::HeatFull => match heat {
+                    Some(set) if x > set + offset.value() + SLACK => State::Heating(set),
+                    _ => State::HeatFull,
+                },
+                State::CoolFull => match cool {
+                    Some(set) if x < set - SLACK => State::Cooling(set),
+                    _ => State::CoolFull,
+                },
+                held => held,
+            };
+            changed |= next != *state;
+            *state = next;
         }
-        a[column * n + column] = S::from_f64(-(1.0 - radiant));
-        a[(column + 1) * n + column] = S::from_f64(-radiant);
-    }
-    solve_dense(&mut a, &mut b);
+        if changed && pass < passes {
+            continue;
+        }
+        // Never seen; a page must not die of it, so the last pass is taken and
+        // held within the equipment.
+        debug_assert!(!changed, "thermostats did not settle");
 
-    // Zones that would need more than the equipment gives run flat out.
-    let mut saturated = false;
-    for &(z, _, _, limit) in &active {
-        let wanted = b[2 * z].value();
-        if (limit > 0.0 && wanted > limit) || (limit < 0.0 && wanted < limit) {
-            saturated = true;
-            power[z] = S::from_f64(limit);
-        }
-    }
-    if !saturated {
-        for &(z, set, _, _) in &active {
-            power[z] = b[2 * z];
-            b[2 * z] = set;
+        for (z, (use_, state)) in zones.iter().zip(&states).enumerate() {
+            match *state {
+                State::Off => power[z] = S::zero(),
+                State::HeatFull => power[z] = S::from_f64(use_.heat_max_w),
+                State::CoolFull => power[z] = S::from_f64(-use_.cool_max_w),
+                State::Heating(set) => {
+                    power[z] = held_within(b[2 * z], 0.0, use_.heat_max_w);
+                    b[2 * z] = S::from_f64(set) + offset;
+                }
+                State::Cooling(set) => {
+                    power[z] = held_within(b[2 * z], -use_.cool_max_w, 0.0);
+                    b[2 * z] = S::from_f64(set);
+                }
+            }
         }
         return b;
     }
+    unreachable!("the last pass returns");
+}
 
-    let mut a = matrix.to_vec();
-    let mut b = rhs.to_vec();
-    for &(z, set, radiant, limit) in &active {
-        let column = 2 * z;
-        if power[z].value() == limit {
-            b[column] = b[column] + power[z] * S::from_f64(1.0 - radiant);
-            b[column + 1] = b[column + 1] + power[z] * S::from_f64(radiant);
-        } else {
-            for row in 0..n {
-                b[row] = b[row] - a[row * n + column] * set;
-                a[row * n + column] = S::zero();
-            }
-            a[column * n + column] = S::from_f64(-(1.0 - radiant));
-            a[(column + 1) * n + column] = S::from_f64(-radiant);
-        }
+/// `q` unless it is beyond what the equipment gives.
+fn held_within<S: Scalar>(q: S, least: f64, most: f64) -> S {
+    if q.value() < least - SLACK {
+        S::from_f64(least)
+    } else if q.value() > most + SLACK {
+        S::from_f64(most)
+    } else {
+        q
     }
-    solve_dense(&mut a, &mut b);
-    for &(z, set, _, limit) in &active {
-        if power[z].value() != limit {
-            power[z] = b[2 * z];
-            b[2 * z] = set;
-        }
-    }
-    b
+}
+
+/// Rounding allowed before a thermostat changes its mind, K or W.
+const SLACK: f64 = 1e-9;
+
+#[derive(Clone, Copy, PartialEq)]
+enum State {
+    Off,
+    /// Holding this setpoint.
+    Heating(f64),
+    HeatFull,
+    Cooling(f64),
+    CoolFull,
 }

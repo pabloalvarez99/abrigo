@@ -6,8 +6,9 @@ Reproduce: `cargo test -p abrigo-thermal --test bestest -- --nocapture`
 ## BESTEST 1995 (NREL/TP-472-6231), eight reference programs
 
 All fourteen figures fall inside the published ranges, with no tuning. The
-altitude is counted once: 0.5 air changes an hour, as TP-472-6231 §1.4.3 asks,
-with the air density of the site.
+altitude is counted once: 0.5 air changes with the air density of 1609 m, as
+TP-472-6231 §1.4.3 and table 1-4 ask of a program that corrects density (0.41 is
+for one that assumes sea level).
 
 | | case 600 | range | case 900 | range |
 |---|---|---|---|---|
@@ -24,13 +25,20 @@ with the air density of the site.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: an approximation, 11 of 14
+## Revised ASHRAE 140, an approximation: 11 of 14 within the example results
 
-11 of 14 values fall inside the range of the reference programs' example
-results, which are not a pass criterion. The four annual loads, which have an
-acceptance range, fall inside it. Outside the example ranges: row 1 by 0.024 MWh
-above, row 8 by 0.049 MWh above, row 12 by 0.13 °C below. Recounted from the
-table by a second reader. The revised inputs are not yet in this branch's tests.
+Eleven of the fourteen figures fall within the range of the reference programs'
+example results. Outside:
+
+| figure | ours | limit | by | side |
+|---|---|---|---|---|
+| 600 annual heating | 4.528 MWh | 4.504 | 0.5 % | above |
+| 900 annual heating | 1.863 MWh | 1.814 | 2.7 % | above |
+| 900FF hourly minimum | 0.47 °C | 0.6 | 0.13 K | below |
+
+Those examples are **not a pass criterion**. The criteria that exist are for the
+four annual loads, and all four are within them. The claim of validation stays
+BESTEST 1995. A second reader (`datos`) redid the count from the table below.
 
 Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
 Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
@@ -62,11 +70,14 @@ acceptance criteria**. "A3" is the normative acceptance range in
 | 13 | 900FF hourly maximum, °C | 44.27 | 43.3 | 46.0 | B8-5 | yes | none | |
 | 14 | 900FF annual mean, °C | 24.55 | 24.5 | 25.7 | B8-5 | yes | none | |
 
-Two inputs matter to the count. The floor faces outdoor air, as §5.2.1.5.1 of the
-[specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
-asks; over ground at 10 °C only row 8 is outside. Air changes are 0.5: the 0.414
-of §5.2.1.6.1 is for programs assuming sea-level density, and using it here would
-count the altitude twice.
+**Why `sol` and `motor` got different counts.** One input: the floor. `sol`'s run
+(0.5 air changes) kept the 1995 floor over ground held at 10 °C; there only row
+8 is outside (1.823). `motor` then put outdoor air under the floor, as
+§5.2.1.5.1 of the [specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
+asks; rows 1, 8 and 12 are outside. The first "all inside" of `motor` also used
+0.414 air changes, which §5.2.1.6.1 and Annex B3.1 give only to programs
+assuming sea-level density: ours already lowers it, so it counted the altitude
+twice.
 
 **Not covered.** Only cases 600, 900 and their free-float runs of the many the
 standard asks for, including the case-difference ranges, so this is no statement
@@ -93,6 +104,37 @@ Read it for what it is: five survey means, not houses; wide ranges (the top is
 may be cooking on the stove (not modelled) but that is not shown. It rules out a
 gross error and does not establish accuracy. National CDT figures by zone had
 been read earlier in the project.
+
+## Which questions narrow the answer
+
+`cargo run --release -p abrigo-thermal --example questions`: everything a
+household might not have said varies at once; the width is the 5th to 95th
+percentile of annual heating as a share of the median, averaged over five
+cities.
+
+| asked | width |
+|---|---|
+| nothing | 255 % |
+| 1. how much of the home do you heat | 186 % |
+| 2. and how warm do you keep it | 138 % |
+| 3. and is there insulation above the ceiling | 101 % |
+
+Alone, these change the width by less than a tenth and can go: draughts, how
+good walls and roof are, brick or timber, single or double glass, how many
+live there, size of the home. The hours of heating are worth little by
+themselves (241 %). The kind of house is still needed to know which works
+apply.
+
+Limits: the levels of each answer are our assumptions (size 0.7/1/1.4 of the
+reference, heated share 0.2/0.6/1, temperature ±2 K, leakage 0.7/1/1.4,
+conduction 0.8/1/1.25), and a different spread would reorder close ones. A
+person may not know the answer, above all the third. Whether the narrower
+range still covers measured homes is **not shown**: the five blind cases have
+been seen.
+
+The range the page prints today holds only hours, temperature, draughts and
+conduction fixed around the reference house; it is narrower than the first row
+because it takes size, heated share and insulation as known.
 
 ## Real consumption
 
@@ -135,13 +177,37 @@ a whole house against one appliance, where many homes run two. What is left is
 within what hours, temperature and weather move it, so it cannot be narrowed
 further with these data.
 
-**Puerto Montt: unexplained, published as it is.** No single change closes it.
-The survey's own figures mean a wood stove at its nominal 8.5 kW for 2,518 hours
-a year, about nine hours a day at full power over nine months: far more than the
-seven assumed hours. That points to stoves that are not let go out, in larger
-homes, with wet wood, but we have no measurement of hours, indoor temperature or
-wood moisture there, and we did not tune anything to match. Firewood gathered
-outside the market would raise real use, not lower it, so it cannot close the gap.
+**Puerto Montt: not explained with public data** (the likeliest cause, stove
+efficiency, is in [GAP.md](GAP.md)). No single change
+closes it. A second, independent survey agrees with the first (INFOR, *Bosques,
+Energía, Sociedad* 15, 2022: about 19,500 kWh per wood-burning home in 2019,
+against 21,400 in CDT 2019), so the figure is unlikely to be a fluke. Three
+explanations, one at a time:
+
+- **Wood bought without records: no.** Both yardsticks are household surveys;
+  what a family burns is counted however it was bought. The informality is real
+  (INFOR 15, regional: 35 % through untraceable resellers, 18 % gathered) and
+  does not enter this comparison.
+- **Wet wood: at most in part, and unmeasured.** Bought by volume, the dry wood
+  in a cubic metre is the same, and boiling off more water costs about 5 % going
+  from 25 % to 60 % moisture, dry basis (19 MJ/kg dry wood, assumed; 2.44 MJ/kg
+  of water). A worse fire could cost much more: a stove 25 % less efficient
+  takes the ratio from 0.64 to 0.85. We found no measured moisture or efficiency
+  for Puerto Montt homes.
+- **Hours of use: at most in part, and unmeasured.** Heating 07-23 gives 0.89.
+  The survey's consumption equals about nine hours a day at the stove's full
+  power for nine months, which points to fires kept burning, but no public
+  figure for hours was found (INFOR 15 and the 2024 draft air plan for Los Lagos
+  do not give one).
+
+Another lead, not tested: 31 % of the urban wood and pellet appliances in Puerto
+Montt are cook stoves (INFOR 15, table of appliances by commune), which also
+cook and are less efficient than a heater. Measuring moisture, hours and indoor
+temperature in real homes would settle it. Nothing was tuned to match.
+
+Sources: <https://observatoriobes.infor.cl/wp-content/uploads/2023/12/revista-bes-15.pdf>,
+<https://consultasciudadanas.mma.gob.cl/storage/act/160/PDA%20Macrozona%20Los%20lagos%2019-04-2024%20webinar_.pdf>
+(read 2026-12-29).
 
 ## Damp and mould: not validated
 
@@ -166,5 +232,7 @@ most of them; opening at night helps much less, least of all in the light timber
 house. Nothing here has been compared with a measured house. The figures assume
 windows shut by day and no shade from neighbours or trees, so they lean high,
 and the strength of each habit (sun let through, air changes) is assumed.
-Shade left up in winter adds heating, 5 to 20 % of July in the examples read:
-it must come down.
+Shade left up in winter adds heating: 5 to 28 % of July in the brick and timber
+houses over the five cities, 3 to 12 % in the semi-detached one. It must come
+down. Flats are left out: with windows always shut the model has them hot every
+hour.

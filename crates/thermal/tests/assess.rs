@@ -6,7 +6,7 @@ mod fixture;
 
 use abrigo_catalog::{Fuel, HouseSpec};
 use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, Warning};
-use abrigo_thermal::{Assessment, Benefit, Reach, assess};
+use abrigo_thermal::{Assessment, Benefit, Habit, Reach, Variant, assess, assess_with};
 use fixture::{house, winter};
 
 /// A household that has answered: only a gas cooker besides the heater.
@@ -326,4 +326,63 @@ fn turning_down_is_offered_only_above_eighteen() {
         }
     }
     assert!(offered > 0 && refused > 0, "{offered} {refused}");
+}
+
+/// Saying when the heating is on narrows the answer around the same middle.
+#[test]
+fn knowing_the_hours_narrows_the_range() {
+    let spec = house(Fuel::Electricity, false);
+    let prior = Variant::prior(&spec);
+    let told = Variant::heating_at(prior, Habit::Usual);
+    let run =
+        |v| assess_with(&winter(), &spec, ONLY_A_COOKER, &[], &|_| Some(200.0), v).monthly_kwh;
+    let (a, b) = (run(prior), run(told));
+    assert!(b.hi - b.lo < a.hi - a.lo, "{a:?} {b:?}");
+    assert!(a.lo <= b.lo && b.hi <= a.hi, "{a:?} {b:?}");
+    assert!((a.mid - b.mid).abs() < 1e-9);
+}
+
+/// Two storeys share the roof and floor; an extension built differently counts
+/// by its own wall.
+#[test]
+fn storeys_and_a_different_side_wall_count() {
+    let one = house(Fuel::Electricity, false);
+    let mut two = one.clone();
+    two.storeys = 2;
+    let (a, b) = (run(&one, &[]), run(&two, &[]));
+    let per_degree = |o: &Assessment, w: f64| w / (o.indoor_c.mid - o.outdoor_c);
+    assert!(per_degree(&b, b.loss_w.roof.mid) < 0.7 * per_degree(&a, a.loss_w.roof.mid));
+    assert!(per_degree(&b, b.loss_w.floor.mid) < 0.7 * per_degree(&a, a.loss_w.floor.mid));
+
+    let mut same = one.clone();
+    same.side_walls = [(); 4].map(|()| Some(one.walls.clone()));
+    assert_eq!(run(&same, &[]), a);
+    let mut thin = one.clone();
+    thin.side_walls[2] = Some(vec![one.walls[0]]);
+    let c = run(&thin, &[]);
+    assert!(
+        per_degree(&c, c.loss_w.walls.mid) > 1.05 * per_degree(&a, a.loss_w.walls.mid),
+        "{:?} {:?}",
+        c.loss_w.walls,
+        a.loss_w.walls
+    );
+}
+
+/// A shaded flat can burn much more: its costly end says so, its middle and a
+/// house with its own roof do not move.
+#[test]
+fn a_flats_range_covers_something_standing_in_front_of_it() {
+    let house_spec = house(Fuel::Electricity, false);
+    assert!(Variant::prior(&house_spec).iter().all(|v| v.sun == 1.0));
+    let mut flat = house_spec.clone();
+    flat.roof_exposed = false;
+    flat.floor_exposed = false;
+    flat.heater.max_w = 1e4;
+    let shaded = Variant::prior(&flat);
+    let mut open = shaded;
+    open[2].sun = 1.0;
+    let run = |v| assess_with(&winter(), &flat, ONLY_A_COOKER, &[], &|_| None, v).monthly_kwh;
+    let (a, b) = (run(open), run(shaded));
+    assert!(b.hi > 1.02 * a.hi, "{a:?} {b:?}");
+    assert_eq!(a.mid, b.mid);
 }

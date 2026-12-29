@@ -8,7 +8,8 @@
 //! the UBB / DECON UC measured mean by wall material.
 
 use crate::materials::{
-    AIR_GAP, BRICK, CEMENT_PLASTER, CONCRETE, FIBRE_CEMENT, GYPSUM_BOARD, METAL_SHEET, PLYWOOD_OSB,
+    ADOBE, AIR_GAP, BRICK, CEMENT_PLASTER, CONCRETE, FIBRE_CEMENT, GYPSUM_BOARD, METAL_SHEET,
+    PLYWOOD_OSB,
 };
 use crate::{Glazing, Heater, HouseSpec, Layer, Source, usual_heater};
 
@@ -54,6 +55,8 @@ fn base(walls: Vec<Layer>, ach50: f64, ach50_range: (f64, f64), heater: Heater) 
         shared_sides: [false; 4],
         roof_exposed: true,
         floor_exposed: true,
+        side_walls: [None, None, None, None],
+        storeys: 1,
     }
 }
 
@@ -70,6 +73,79 @@ const FLAT_SOURCE: Source = Source {
     date: "2026-12-29",
     assumed: true,
 };
+
+const ADOBE_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, adobe wall U 1.4; CTE catalogue conductivity; assumed thickness and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+const TWO_STOREY_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 2; assumed shape, build-ups and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+const EXTENDED_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019 areas and wall types; which side is extended is assumed",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+/// "Tipología 2", p. 297: two storeys of brick, 221.2 m2 in all, 199.8 m2 of
+/// outside wall, windows to the north, south and east.
+fn two_storey(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 221.2,
+        ceiling_height_m: 2.85,
+        storeys: 2,
+        // The front that, at this floor area, gives the surveyed outside wall.
+        width_m: 14.9,
+        front_azimuth_deg: 0.0,
+        window_area_m2: [28.7, 7.3, 16.4, 0.0],
+        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
+    }
+}
+
+/// Stud wall with no insulation, the same as the timber house.
+fn stud_walls() -> Vec<Layer> {
+    vec![
+        Layer::new(FIBRE_CEMENT, 6.0),
+        Layer::new(PLYWOOD_OSB, 11.0),
+        Layer::new(AIR_GAP, 90.0),
+        Layer::new(GYPSUM_BOARD, 12.5),
+    ]
+}
+
+const CONCRETE_FLAT_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 8; assumed air leakage and which sides are shared",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+/// "Tipología 8", p. 303: a concrete corner flat of 109.7 m2 between floors,
+/// 33.2 m2 of outside wall, windows north (9.8 m2) and west (12 m2). Those
+/// areas at 2.6 m high give facades of 12.0 and 9.1 m.
+fn concrete_flat(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 109.7,
+        ceiling_height_m: 2.6,
+        width_m: 12.03,
+        front_azimuth_deg: 0.0,
+        // 150 mm of concrete gives the survey's U of 3.8 W/m2K.
+        ceiling: vec![Layer::new(CONCRETE, 150.0)],
+        window_area_m2: [9.8, 0.0, 0.0, 12.0],
+        door_area_m2: 0.0,
+        shared_sides: [false, true, true, false],
+        roof_exposed: false,
+        floor_exposed: false,
+        ..base(vec![Layer::new(CONCRETE, 150.0)], 11.8, (8.0, 16.0), heater)
+    }
+}
 
 /// Plastered brick, the same wall in every masonry home here.
 fn brick_walls() -> Vec<Layer> {
@@ -132,18 +208,49 @@ pub fn houses() -> Vec<HouseKind> {
             name_en: "One-storey timber-frame house",
             note_es: "56 m², sin aislación, se cuela más aire.",
             note_en: "56 m², no insulation, leakier.",
-            spec: base(
-                vec![
-                    Layer::new(FIBRE_CEMENT, 6.0),
-                    Layer::new(PLYWOOD_OSB, 11.0),
-                    Layer::new(AIR_GAP, 90.0),
-                    Layer::new(GYPSUM_BOARD, 12.5),
-                ],
-                24.6,
-                (18.0, 30.0),
-                heater,
-            ),
+            spec: base(stud_walls(), 24.6, (18.0, 30.0), heater),
             source: SOURCE,
+        },
+        HouseKind {
+            id: "adobe",
+            name_es: "Casa de adobe de un piso",
+            name_en: "One-storey adobe house",
+            note_es: "56 m², muros de unos 60 cm, sin aislación.",
+            note_en: "56 m², walls about 60 cm thick, no insulation.",
+            // 60 cm is what gives the survey's U of 1.4 W/m2K with that earth.
+            spec: base(vec![Layer::new(ADOBE, 600.0)], 11.8, (8.0, 25.0), heater),
+            source: ADOBE_SOURCE,
+        },
+        HouseKind {
+            id: "extended",
+            name_es: "Casa de ladrillo ampliada con tabique",
+            name_en: "Brick house extended in timber frame",
+            note_es: "56 m², el lado de atrás es de tabique sin aislación.",
+            note_en: "56 m², the back side is uninsulated stud wall.",
+            spec: HouseSpec {
+                side_walls: [None, None, Some(stud_walls()), None],
+                // Between the brick and the timber house; the join is unknown.
+                ..base(brick_walls(), 15.0, (8.0, 30.0), heater)
+            },
+            source: EXTENDED_SOURCE,
+        },
+        HouseKind {
+            id: "two-storey",
+            name_es: "Casa de ladrillo de dos pisos",
+            name_en: "Two-storey brick house",
+            note_es: "221 m² en dos pisos, muchas ventanas al norte.",
+            note_en: "221 m² on two floors, large north windows.",
+            spec: two_storey(heater),
+            source: TWO_STOREY_SOURCE,
+        },
+        HouseKind {
+            id: "concrete-flat",
+            name_es: "Departamento de hormigón, en esquina",
+            name_en: "Concrete corner flat",
+            note_es: "110 m², ventanas al norte y al poniente, vecinos arriba y abajo.",
+            note_en: "110 m², windows north and west, neighbours above and below.",
+            spec: concrete_flat(heater),
+            source: CONCRETE_FLAT_SOURCE,
         },
         HouseKind {
             id: "semi",

@@ -4,13 +4,23 @@ Where your home loses its heat, and what to fix first.
 
 Early development.
 
-The thermal engine puts 14 of 14 values inside the 1995 test (BESTEST). In the
-newer version (ASHRAE 140) 11 of 14 values fall
-inside the range of the reference programs. Outside: case 600 annual heating,
-0.024 MWh above; case 900 annual heating, 0.049 MWh above; case 900 free-float
-minimum, 0.13 °C below. Those example ranges are not a pass criterion; the four
-annual loads that are one fall inside. See
-[docs/VALIDATION.md](docs/VALIDATION.md).
+## How far to trust it
+
+- **BESTEST 1995** (NREL), cases 600 and 900: the 14 figures fall inside the
+  published ranges. In an approximation of the newer version (ASHRAE 140), 11
+  of 14 are within the reference programs' example results; outside are annual
+  heating of case 600 (0.5 % above) and of case 900 (2.7 % above) and the
+  coldest hour of 900FF (0.13 K below). The examples are not a pass criterion;
+  the four annual loads that have one are within it.
+  [docs/VALIDATION.md](docs/VALIDATION.md).
+- **Blind check against consumption:** the range was fixed before the measured
+  figures were seen, and 4 of 5 fell inside. That proves little: the ranges are
+  wide (the top is 2 to 3 times the bottom), the five figures are survey means
+  and not houses, and the middle runs low for wood.
+- Summer heat and damp have not been compared with any measurement.
+
+Figures, scripts and limits: [docs/VALIDATION.md](docs/VALIDATION.md). The rule
+that stops unsafe advice: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## License
 

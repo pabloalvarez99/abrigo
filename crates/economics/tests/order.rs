@@ -4,6 +4,7 @@
 mod fixture;
 
 use abrigo_catalog::Fuel;
+use abrigo_economics::district::{Stock, district};
 use abrigo_economics::{Appraisal, Group, appraise, appraise_all, order, surely_ahead};
 use abrigo_thermal::safety::{Answer, Flames, Kind, Measure, Reason};
 use abrigo_thermal::{Benefit, Range};
@@ -226,5 +227,84 @@ fn a_cooker_without_confirmed_vents_refuses_the_works() {
         let price = |_| Some(200.0);
         let a = appraise(&winter(), &spec, flames, Measure::CeilingInsulation, &price);
         assert_eq!(a.refused, Some(Reason::NoVentilation));
+    }
+}
+
+/// A neighbourhood's figures add up home by home, and unflued homes wait.
+#[test]
+fn a_neighbourhood_adds_up_and_leaves_unflued_homes_waiting() {
+    let price = |_| Some(150.0);
+    let clean = Stock {
+        spec: house(Fuel::Electricity, false),
+        homes: 100.0,
+    };
+    let unflued = Stock {
+        spec: house(Fuel::Kerosene, false),
+        homes: 40.0,
+    };
+    let of = |stock: &[Stock], m| {
+        district(&winter(), stock, &price)
+            .into_iter()
+            .find(|w| w.measure == m)
+            .unwrap()
+    };
+    let m = Measure::CeilingInsulation;
+    let alone = of(std::slice::from_ref(&clean), m);
+    let both = of(&[clean.clone(), unflued], m);
+    assert_eq!(both.homes, 100.0);
+    assert_eq!(both.homes_blocked, 40.0);
+    assert_eq!(both.cost, alone.cost);
+    let twice = Stock {
+        homes: 200.0,
+        ..clean.clone()
+    };
+    let double = of(&[twice], m);
+    assert!((double.cost.mid - 2.0 * alone.cost.mid).abs() < 1e-6 * alone.cost.mid);
+    assert!((double.per_peso.mid - alone.per_peso.mid).abs() < 1e-12);
+    assert!(alone.per_peso.lo <= alone.per_peso.mid && alone.per_peso.mid <= alone.per_peso.hi);
+    let all = district(&winter(), &[clean], &price);
+    assert!(
+        all.windows(2)
+            .all(|w| w[0].per_peso.mid >= w[1].per_peso.mid)
+    );
+}
+
+/// The vents a programme fits cost heat as well as money.
+#[test]
+fn a_neighbourhood_pays_for_the_heat_its_new_vents_let_out() {
+    let price = |_| Some(150.0);
+    let mut spec = house(Fuel::Electricity, false);
+    // With room to spare: a heater flat out saves nothing either way.
+    spec.heater.max_w = 1e4;
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::Yes,
+        water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
+    };
+    let saving = |plan: &[Measure]| {
+        abrigo_thermal::assess(&winter(), &spec, flames, plan, &price)
+            .saving_clp
+            .unwrap()
+            .mid
+    };
+    for m in [Measure::Draughtproofing, Measure::CeilingInsulation] {
+        let stock = [Stock {
+            spec: spec.clone(),
+            homes: 1.0,
+        }];
+        let work = district(&winter(), &stock, &price)
+            .into_iter()
+            .find(|w| w.measure == m)
+            .unwrap();
+        let with_vents = saving(&[Measure::Ventilation, Measure::CoAlarm, m]);
+        assert!(
+            (work.july_saving_clp.mid - with_vents).abs() < 1e-6,
+            "{m:?}"
+        );
+        assert!(with_vents < saving(&[m]), "{m:?} {with_vents}");
+        assert!(work.per_peso.lo <= work.per_peso.mid && work.per_peso.mid <= work.per_peso.hi);
     }
 }
