@@ -5,8 +5,9 @@ Reproduce: `cargo test -p abrigo-thermal --test bestest -- --nocapture`
 
 ## BESTEST 1995 (NREL/TP-472-6231), eight reference programs
 
-All fourteen figures fell inside the published ranges, with no tuning. **Under
-review:** whether this run counted the altitude twice in its air changes.
+All fourteen figures fall inside the published ranges, with no tuning. The
+altitude is counted once: 0.5 air changes an hour, as TP-472-6231 §1.4.3 asks,
+with the air density of the site.
 
 | | case 600 | range | case 900 | range |
 |---|---|---|---|---|
