@@ -16,7 +16,7 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
     url: AIR,
     text: {
       es: "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-      en: "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call emergency services (131 in Chile).",
+      en: "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
     },
   },
   "co-brazier": {
@@ -66,6 +66,13 @@ export function forEngine<T extends { heater: string; woodStove?: string; flames
   const measures = missing ? scenario.measures.filter((m) => !SOLVES.includes(m)) : scenario.measures;
   // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
   const woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
+  // Someone who names an electric heater is not asked about stoves or flues: what was answered
+  // for another heater is not sent. Electric deduced from «none of those» keeps both, and the
+  // engine then closes nothing.
+  if (scenario.heater === "electric") {
+    delete flames["flueChecked"];
+    return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove: null };
+  }
   return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove };
 }
 

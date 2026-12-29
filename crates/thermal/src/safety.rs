@@ -506,7 +506,7 @@ impl Warning {
                 "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131."
             }
             Warning::BurnsIndoors => {
-                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call emergency services (131 in Chile)."
+                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
             }
             Warning::Brazier => {
                 "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
@@ -779,6 +779,19 @@ pub fn around_open_stove(mut reviewed: Review) -> Review {
             !m.may_seal()
         });
     }
+    reviewed
+}
+
+/// Refuses whatever is left of a review that would close the house, whatever
+/// heater the plan installs: for an answer that contradicts itself.
+#[must_use]
+pub fn close_nothing(mut reviewed: Review, why: Reason) -> Review {
+    reviewed.plan.measures.retain(|&m| {
+        if m.may_seal() {
+            reviewed.blocked.push((m, why));
+        }
+        !m.may_seal()
+    });
     reviewed
 }
 

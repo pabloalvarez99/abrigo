@@ -94,6 +94,9 @@ pub struct HouseSpec {
     /// A wood stove that may send smoke back into a closed room, or one nobody
     /// has identified: nothing seals around it.
     pub open_stove: bool,
+    /// The heater named has no flue, yet something said of this home points to
+    /// one nobody has cleared: nothing seals.
+    pub doubtful_flue: bool,
     /// Share of the floor that is kept warm, `0.0..=1.0` (1.0 is all of it).
     pub heated_fraction: f64,
     /// Walls shared with a heated neighbour, so no heat crosses them. Same

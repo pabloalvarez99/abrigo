@@ -1,0 +1,390 @@
+//! What no warning, refusal or step may stop saying, in either language.
+//!
+//! Every sentence of every text must hold a phrase of the table, and every
+//! phrase of the table must be in its text: cutting an instruction, adding a
+//! sentence or adding a text without writing it down here fails. The tables are
+//! matches without a wildcard, so a new warning or reason does not compile
+//! until it has its row.
+
+use abrigo_catalog::Fuel;
+use abrigo_thermal::safety::{Answer, Flames, Reason, Step, Warning, first_steps, room_steps};
+
+/// What a phrase asks for.
+#[derive(Clone, Copy, Debug)]
+enum Say {
+    NoSleepWithHeater,
+    GetOut,
+    Call131,
+    NoBrazierIndoors,
+    Ventilate,
+    NoExtractor,
+    CheckFlue,
+    SweepFlue,
+    CoAlarm,
+    OpenWindow,
+    MoveWaterHeater,
+    NoFlameInBedroomOrBath,
+    NoHeatingWithCooker,
+    NeverSealKitchen,
+    ParaffinOutside,
+    WatchFlame,
+    Service,
+    Electric,
+    Damp,
+    ColdIsUnhealthy,
+    BeforeSubsidy,
+    StopAndReplace,
+    /// Why, or what to answer: no instruction of its own.
+    Explains,
+}
+
+/// The official page that says it (read 2026-12-29), or `None` where none read
+/// so far says so: those are ours and stand as assumed.
+fn source(say: Say) -> Option<&'static str> {
+    const SEC: &str = "https://www.sec.cl/consejos-calefaccion/";
+    const SEC_GAS: &str = "https://www.sec.cl/gas-y-parafina/";
+    const ENERGY: &str = "https://energia.gob.cl/node/22743";
+    const SENAPRED: &str = "https://www.senapred.gob.cl/invierno/";
+    const MINSAL: &str = "https://degreyd.minsal.cl/informacion-esencial/";
+    const WHO: &str = "https://www.who.int/publications/i/item/9789289041683";
+    const EPA: &str = "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html";
+    const MINVU: &str = "https://www.minvu.gob.cl/wp-content/uploads/2020/09/Guia-ventilacion.pdf";
+    match say {
+        // SEC: no gas or paraffin heater in bedrooms; it does not say «asleep».
+        Say::NoSleepWithHeater | Say::NoHeatingWithCooker => Some(SEC),
+        Say::Call131 => Some(MINSAL),
+        Say::NoBrazierIndoors => Some(SENAPRED),
+        Say::Ventilate | Say::WatchFlame | Say::Service | Say::StopAndReplace => Some(SEC),
+        Say::MoveWaterHeater | Say::NoFlameInBedroomOrBath => Some(SEC_GAS),
+        Say::ParaffinOutside | Say::Electric => Some(ENERGY),
+        Say::NoExtractor => Some(EPA),
+        Say::Damp => Some(MINVU),
+        Say::ColdIsUnhealthy => Some(WHO),
+        Say::GetOut
+        | Say::CheckFlue
+        | Say::SweepFlue
+        | Say::CoAlarm
+        | Say::OpenWindow
+        | Say::NeverSealKitchen
+        | Say::BeforeSubsidy
+        | Say::Explains => None,
+    }
+}
+
+type Row = (Say, &'static str, &'static str);
+use Say::*;
+
+macro_rules! table {
+    ($fn:ident, $all:ident, $ty:ty, $($variant:path => [$($row:expr),+ $(,)?]),+ $(,)?) => {
+        const $all: &[$ty] = &[$($variant),+];
+        fn $fn(item: $ty) -> &'static [Row] {
+            match item {
+                $($variant => &[$($row),+],)+
+            }
+        }
+    };
+}
+
+table! { warning_rows, WARNINGS, Warning,
+    Warning::OpenStove => [
+        (Explains, "puede devolver humo y monóxido a la pieza", "can send smoke and carbon monoxide back into the room"),
+        (NoSleepWithHeater, "no duermas con ella encendida", "do not sleep with it on"),
+        (GetOut, "sal al aire libre", "get outside"),
+        (Call131, "llama al 131", "call 131"),
+    ],
+    Warning::BurnsIndoors => [
+        (Explains, "bota los gases dentro de la casa", "vents its gases into the house"),
+        (NoSleepWithHeater, "No duermas con ella encendida", "Do not sleep with it on"),
+        (OpenWindow, "deja una ventana un poco abierta", "keep a window slightly open"),
+        (GetOut, "sal al aire libre", "get outside"),
+        (Call131, "llama al 131", "call 131"),
+    ],
+    Warning::Brazier => [
+        (NoBrazierIndoors, "Si usas brasero adentro: sácalo", "If you use a brazier indoors: take it out"),
+        (NoBrazierIndoors, "No uses braseros en lugares cerrados", "do not use braziers in closed places"),
+        (Explains, "podrían ser fatales", "can be fatal"),
+        (GetOut, "sal y llama", "get out and call"),
+        (Call131, "llama al 131", "call 131"),
+    ],
+    Warning::SecondStove => [
+        (NoSleepWithHeater, "no la dejes encendida al dormir", "never leave it on while asleep"),
+        (Ventilate, "y ventila", "air the room"),
+        (NoSleepWithHeater, "Lo mismo si la otra estufa es a leña", "The same if the other stove burns wood"),
+    ],
+    Warning::WaterHeater => [
+        (MoveWaterHeater, "un instalador autorizado lo revise y lo saque afuera", "have a licensed installer check it and move it outside"),
+        (NoFlameInBedroomOrBath, "Nunca en baño ni dormitorio", "Never in a bathroom or bedroom"),
+    ],
+    Warning::GasCooker => [
+        (NoHeatingWithCooker, "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven"),
+        (Ventilate, "ventila al cocinar", "air it when cooking"),
+        (NeverSealKitchen, "La cocina nunca se sella", "Never seal the kitchen"),
+        (NeverSealKitchen, "no tapes sus rejillas ni sus rendijas", "leave its vents and gaps open"),
+    ],
+    Warning::FluedFire => [
+        (SweepFlue, "Limpia el cañón cada año", "Sweep the flue every year"),
+        (Ventilate, "deja entrar aire", "let air in"),
+        (CoAlarm, "Pon un detector de monóxido de carbono", "Fit a carbon monoxide alarm"),
+        (CheckFlue, "un instalador debe revisar la estufa y el cañón", "have an installer check the stove and its flue"),
+    ],
+    Warning::NoExtractorFlue => [
+        (NoExtractor, "No uses extractor de aire ni campana de cocina mientras algo esté quemando", "Do not run an extractor fan or cooker hood while anything is burning"),
+        (Ventilate, "Ventila con rejillas permanentes", "Ventilate with permanent vents"),
+    ],
+    Warning::NoExtractor => [
+        (NoExtractor, "rejillas permanentes, no extractor", "permanent vents, not an extractor fan"),
+        (Explains, "no reemplaza la entrada de aire", "does not replace an air inlet"),
+    ],
+    Warning::MoreDamp => [
+        (Damp, "la casa queda más húmeda que hoy", "the house ends up damper than today"),
+        (Ventilate, "Ventila cada día", "Air it daily"),
+        (Damp, "seca lo que se moje", "dry what gets wet"),
+    ],
+    Warning::DampIfUnvented => [
+        (Damp, "sin poner rejillas", "without vents"),
+    ],
+    Warning::CurtainsDamp => [
+        (Damp, "el vidrio queda más frío y se moja", "the glass gets colder and wetter"),
+        (Damp, "Ábrelas en la mañana y seca el vidrio", "Open them in the morning and dry the glass"),
+    ],
+    Warning::SubsidyExtractor => [
+        (Explains, "exige extractor en cocina y baño", "requires extractor fans in kitchen and bathroom"),
+        (NoExtractor, "un extractor puede devolver los gases a la casa", "an extractor can pull its gases into the house"),
+        (BeforeSubsidy, "saca o resuelve lo que quema y díselo a la Entidad Patrocinante", "remove or solve what burns and tell the sponsoring entity"),
+    ],
+    Warning::SubsidyExtractorCooker => [
+        (Explains, "exige extractor en cocina y baño", "requires extractor fans in kitchen and bathroom"),
+        (BeforeSubsidy, "Dile a la Entidad Patrocinante que cocinas con gas", "Tell the sponsoring entity you cook with gas"),
+        (NoExtractor, "una entrada de aire permanente", "a permanent air inlet"),
+    ],
+    Warning::ColdHome => [
+        (ColdIsUnhealthy, "bajo los 18 °C", "below the 18 °C"),
+        (ColdIsUnhealthy, "Lo primero es abrigarla", "Warming it comes before spending less"),
+        (ColdIsUnhealthy, "puede hacer falta más", "may need more"),
+    ],
+}
+
+table! { reason_rows, REASONS, Reason,
+    Reason::BurnsIndoors => [
+        (Explains, "bota los gases dentro de la casa", "vents its gases into the house"),
+        (Explains, "se puede acumular y matar", "can build up and kill"),
+        (StopAndReplace, "Primero cambia la estufa", "Replace it first"),
+    ],
+    Reason::OpenStove => [
+        (Explains, "monóxido a una casa cerrada", "carbon monoxide back into a closed house"),
+        (Explains, "eligiendo su dibujo", "pick its drawing"),
+        (Explains, "no se sella ni se aísla", "nothing is sealed or insulated"),
+    ],
+    Reason::FlueUnchecked => [
+        (CheckFlue, "un instalador tiene que revisar tu estufa y su cañón", "have an installer check your stove and its flue"),
+        (Explains, "cuenta como que no", "counts as no"),
+    ],
+    Reason::Brazier => [
+        (Explains, "Un brasero adentro puede matar", "A brazier indoors can kill"),
+        (NoBrazierIndoors, "Primero sácalo", "Take it out first"),
+        (Explains, "respóndelo", "say so"),
+    ],
+    Reason::SecondStove => [
+        (Explains, "otra estufa botando gases adentro", "another stove venting indoors"),
+        (StopAndReplace, "Primero deja de usarla", "Stop using it first"),
+        (Explains, "respóndelo", "say so"),
+    ],
+    Reason::WaterHeater => [
+        (Explains, "un calefón dentro de la casa", "a gas water heater indoors"),
+        (MoveWaterHeater, "un instalador autorizado debe sacarlo afuera", "a licensed installer must move it outside"),
+        (Explains, "respóndelo", "say so"),
+    ],
+    Reason::NoVentilation => [
+        (Ventilate, "sin rejillas de ventilación permanentes (no extractor)", "without permanent air vents (not an extractor fan)"),
+        (Ventilate, "tienen que estar puestas antes", "must already be in place"),
+    ],
+    Reason::NoCoAlarm => [
+        (CoAlarm, "sin un detector de monóxido de carbono", "without a carbon monoxide alarm"),
+        (Explains, "cuenta como que no", "Not knowing counts as no"),
+    ],
+    Reason::OtherHeaterChosen => [
+        (Explains, "otro reemplazo para la estufa", "Another heater replacement"),
+    ],
+    Reason::NotThisHouse => [
+        (Explains, "hay otra casa", "there is another home"),
+    ],
+    Reason::TooCold => [
+        (ColdIsUnhealthy, "no llega a 18 °C", "does not reach 18 °C"),
+    ],
+}
+
+/// The rows of a free step, by id. `None`: a step nobody wrote down.
+fn step_rows(id: &str) -> Option<&'static [Row]> {
+    Some(match id {
+        "paraffin-light-outside" => &[(
+            ParaffinOutside,
+            "Enciende y apaga la estufa a parafina fuera de la casa",
+            "Light and put out the paraffin heater outside",
+        )],
+        "other-paraffin-outside" => &[(
+            ParaffinOutside,
+            "enciéndela, apágala y cárgala fuera de la casa",
+            "light, put out and refill it outside",
+        )],
+        "paraffin-refill-outside" => &[(
+            ParaffinOutside,
+            "Cárgala afuera, con calma, y nunca encendida",
+            "Refill it outside, slowly, and never while lit",
+        )],
+        "no-bedroom" => &[(
+            NoFlameInBedroomOrBath,
+            "en el dormitorio, el baño ni en piezas cerradas",
+            "in a bedroom, bathroom or closed room",
+        )],
+        "air-while-on" => &[(
+            Ventilate,
+            "Deja que entre aire mientras la estufa esté encendida",
+            "Let air in while the heater is on",
+        )],
+        "blue-flame" => &[(
+            WatchFlame,
+            "si no es azul o parpadea, apágala y no la uses",
+            "if it is not blue or it flickers, put it out",
+        )],
+        "yearly-service" => &[(
+            Service,
+            "mantención una vez al año en un servicio técnico autorizado",
+            "serviced once a year by an authorised technician",
+        )],
+        "water-heater-room" => &[(
+            NoFlameInBedroomOrBath,
+            "nunca va en un dormitorio ni en un baño",
+            "never goes in a bedroom or bathroom",
+        )],
+        "room-no-brazier" => &[(
+            NoBrazierIndoors,
+            "Nunca un brasero en una pieza cerrada",
+            "Never a brazier in a closed room",
+        )],
+        "room-symptoms" => &[
+            (Ventilate, "apaga, ventila", "put it out, air the place"),
+            (GetOut, "ventila, sal", "get out"),
+            (Call131, "llama al 131", "call 131"),
+        ],
+        "room-electric" => &[(
+            Electric,
+            "con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño",
+            "with the SEC seal, never on an overloaded extension lead, never in a bathroom",
+        )],
+        "room-no-drying" => &[(
+            Damp,
+            "No seques ropa dentro de la casa",
+            "Do not dry clothes indoors",
+        )],
+        "room-air-others" => &[(
+            Ventilate,
+            "Ventila toda la casa tres veces al día",
+            "Air the whole home three times a day",
+        )],
+        "room-mould" => &[(
+            Damp,
+            "Las piezas frías juntan condensación",
+            "Cold rooms collect condensation",
+        )],
+        _ => return None,
+    })
+}
+
+fn sentences(text: &str) -> impl Iterator<Item = &str> {
+    text.split_inclusive(['.', '!', '?'])
+        .map(str::trim)
+        .filter(|s| s.chars().any(char::is_alphabetic))
+}
+
+fn hold(name: &str, es: &str, en: &str, rows: &[Row], wrong: &mut Vec<String>) {
+    for &(say, phrase_es, phrase_en) in rows {
+        for (lang, text, phrase) in [("es", es, phrase_es), ("en", en, phrase_en)] {
+            if !text.contains(phrase) {
+                wrong.push(format!("{name} {lang}: no longer says {say:?}: «{phrase}»"));
+            }
+        }
+        if let Some(url) = source(say) {
+            assert!(url.starts_with("https://"), "{say:?}");
+        }
+    }
+    // A sentence nobody wrote down could be cut tomorrow without this noticing.
+    for (lang, text, at) in [("es", es, 1), ("en", en, 2)] {
+        for sentence in sentences(text) {
+            let known = rows
+                .iter()
+                .any(|r| sentence.contains(if at == 1 { r.1 } else { r.2 }));
+            if !known {
+                wrong.push(format!(
+                    "{name} {lang}: sentence not in the table: «{sentence}»"
+                ));
+            }
+        }
+    }
+}
+
+fn every_step() -> Vec<Step> {
+    let none = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+        ..Flames::default()
+    };
+    let mut steps = Vec::new();
+    for fuel in [
+        Fuel::Kerosene,
+        Fuel::Lpg,
+        Fuel::Firewood,
+        Fuel::Electricity,
+        Fuel::Pellet,
+        Fuel::Charcoal,
+    ] {
+        for unflued in [false, true] {
+            for flames in [none, Flames::default()] {
+                steps.extend(first_steps(fuel, unflued, flames));
+                steps.extend(room_steps(fuel, unflued, flames));
+            }
+        }
+    }
+    steps.sort_by_key(|s| s.id);
+    steps.dedup_by_key(|s| s.id);
+    steps
+}
+
+#[test]
+fn no_instruction_can_disappear() {
+    let mut wrong = Vec::new();
+    for &w in WARNINGS {
+        hold(
+            &format!("{w:?}"),
+            w.text_es(),
+            w.text_en(),
+            warning_rows(w),
+            &mut wrong,
+        );
+    }
+    for &r in REASONS {
+        hold(
+            &format!("{r:?}"),
+            r.text_es(),
+            r.text_en(),
+            reason_rows(r),
+            &mut wrong,
+        );
+    }
+    let steps = every_step();
+    // Fourteen today: one that stops being offered is noticed too.
+    assert_eq!(
+        steps.len(),
+        14,
+        "{:?}",
+        steps.iter().map(|s| s.id).collect::<Vec<_>>()
+    );
+    for s in steps {
+        match step_rows(s.id) {
+            Some(rows) => hold(s.id, s.text_es, s.text_en, rows, &mut wrong),
+            None => wrong.push(format!("step {} is not in the table", s.id)),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

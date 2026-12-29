@@ -232,6 +232,15 @@ fn with_home<T>(
         };
         let mut unused = Variant::prior(&spec);
         set_wood_stove(&mut spec, &mut unused, stove, city);
+        // «Electric» is sometimes deduced from «none of those», which rules out
+        // no flue. A named wood stove, or a flue answered «no» or «I do not
+        // know», says there may be one. A flue not asked about says nothing.
+        spec.doubtful_flue = main.heater.fuel == Fuel::Electricity
+            && (stove.is_some()
+                || matches!(
+                    request["flames"]["flueChecked"].as_str(),
+                    Some("no" | "unknown")
+                ));
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
         let fitted = if bills.is_empty() {
             None
