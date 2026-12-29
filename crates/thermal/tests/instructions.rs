@@ -178,6 +178,9 @@ table! { warning_rows, WARNINGS, Warning,
         (NeverSealKitchen, "La cocina nunca se sella", "Never seal the kitchen"),
         (NeverSealKitchen, "no tapes sus rejillas ni sus rendijas", "leave its vents and gaps open"),
     ],
+    Warning::FitCoAlarm => [
+        (CoAlarm, "Pon un detector de monóxido de carbono", "Fit a carbon monoxide alarm"),
+    ],
     Warning::FluedFire => [
         (SweepFlue, "Limpia el cañón cada año", "Sweep the flue every year"),
         (Ventilate, "deja entrar aire", "let air in"),
