@@ -81,3 +81,11 @@ fn a_flat_has_the_surveyed_facade_and_no_roof_or_floor() {
         assert!((wall - 5.7).abs() < 0.1, "{wall}");
     }
 }
+
+#[test]
+fn the_subsidy_covers_only_measures_we_know() {
+    for (id, condition) in abrigo_catalog::DS27_2026.covers {
+        assert!(MEASURES.contains(id), "{id}");
+        assert!(!condition.is_empty(), "{id}");
+    }
+}
