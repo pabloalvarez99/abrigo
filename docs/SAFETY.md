@@ -8,6 +8,10 @@ No plan seals **or insulates** unless nothing burns unvented or unchecked into
 the house, permanent air vents are part of the plan and, with a gas cooker or a
 flued fire, a CO alarm too. An unanswered question counts as "yes, there is one".
 
+Nothing seals or insulates around today's flued heater unless the household says
+that it and its flue were checked (`flueChecked`; not knowing counts as no), nor
+around a wood stove that is open or not named (`woodStove`).
+
 With a gas cooker, planning vents and alarm is not enough: the household must
 say both are already there. "No" or "I don't know" leaves the works refused, with
 the reason. The cooker itself is never sealed.

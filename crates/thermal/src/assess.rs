@@ -1288,6 +1288,12 @@ fn assess_in(
     let indoor_before_c = range(&|r| r.0.indoor_c);
     let short = range(&|r| r.1.short);
     let mut warnings = reviewed.plan.warnings();
+    // A brazier that is the main heater is a brazier in the house too, whatever
+    // was answered about another one.
+    let kept = !plan.iter().any(|m| m.replaces_heater_with().is_some());
+    if spec.heater.fuel == Fuel::Charcoal && kept && !warnings.contains(&Warning::Brazier) {
+        warnings.push(Warning::Brazier);
+    }
     if indoor_before_c.mid < MIN_HEALTHY_C {
         warnings.push(Warning::ColdHome);
     }
