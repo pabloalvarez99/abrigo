@@ -22,6 +22,11 @@ class Gate(unittest.TestCase):
     def test_ignored_tests_do_not_count(self):
         self.assertEqual(passed("test result: ok. 3 passed; 0 failed; 2 ignored\ntest result: ok. 1 passed; 0 failed\n"), 4)
 
+    def test_groups_of_a_part_are_added_up(self):
+        self.assertEqual(problems({"p": 4}, ["p/a\t2", "p/b\t2"]), [])
+        for lines in [["p/a\t2"], ["p/a\t2", "p/a\t2"], ["p/a\t4", "p/b\t0"]]:
+            self.assertTrue(problems({"p": 4}, lines), lines)
+
     def test_a_job_that_failed_or_was_skipped_is_not_green(self):
         self.assertEqual(not_green({"ci": {"result": "success"}}), [])
         for needs in [{}, {"ci": {"result": "failure"}}, {"ci": {"result": "skipped"}}, {"ci": {}}]:

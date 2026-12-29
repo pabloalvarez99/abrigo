@@ -1,8 +1,9 @@
 // node scripts/protective.mjs: every text in protective-texts.mjs, in Spanish and English, on a phone and on
 // a desktop, is on screen and no lower than what it warns about. `[phone|desktop] [es|en]` narrows the run.
-import { browser, serve, sleep } from "./cdp.mjs";
+import { browser, serve } from "./cdp.mjs";
 import { note } from "./gate.mjs";
 import { scenes, texts } from "./protective-texts.mjs";
+import { arrive, waiter } from "./scene.mjs";
 
 // Runs in the page. Positions are those of the page as it opens, unscrolled.
 const inspect = `(entry, say) => {
@@ -38,28 +39,10 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
   for (const lang of ["es", "en"].filter((l) => !onlyLang || l === onlyLang)) {
     const { send, run, close } = await browser();
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
-    const until = async (expression) => {
-      for (let i = 0; i < 150; i++) {
-        if (await run(expression)) return true;
-        await sleep(100);
-      }
-      return false;
-    };
+    const until = waiter(run);
     for (const [name, scene] of Object.entries(scenes)) {
       const here = texts.filter((t) => t.scene === name);
-      await send("Page.navigate", { url: "about:blank" });
-      await send("Page.navigate", { url });
-      await until("!!document.querySelector('.fires select')");
-      await run(`if (document.documentElement.lang !== "${lang}") document.querySelector("#lang").click()`);
-      await run(`{
-        const set = (selector, value) => { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event("change")); };
-        const scene = ${JSON.stringify(scene)};
-        if (scene.city) set("select[name=city]", scene.city);
-        if (scene.heater) set("select[name=heater]", scene.heater);
-        for (const [flame, answer] of Object.entries(scene.flames ?? {})) set("select[name=" + flame + "]", answer);
-        for (const id of scene.tick ?? []) document.querySelector("input[value=" + id + "]").click();
-        if (scene.bill) set("input[data-month='7']", scene.bill);
-      }`);
+      await arrive({ send, run }, url, lang, scene);
       // Wait for the answers and the ranking; what never shows up is then reported as missing.
       await until(`${JSON.stringify(here.map((t) => t[lang]))}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && !!document.querySelector("#top .measure")`);
       const look = async (entry, when) => {
@@ -76,6 +59,7 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
 await stop();
 // A filter that matches no screen or language must not read as a pass.
 if (!checked) failures.push("nothing was checked");
-note("web-protective", checked);
+// A narrowed run is one group of the whole: the gate adds the groups up.
+note(["web-protective", [onlyScreen, onlyLang].filter(Boolean).join("-")].filter(Boolean).join("/"), checked);
 console.log(failures.length ? `protective texts: FAILED\n${failures.join("\n")}` : `protective texts: ok (${texts.length} texts, ${checked} checks)`);
 process.exit(failures.length ? 1 : 0);

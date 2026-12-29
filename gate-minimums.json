@@ -13,5 +13,6 @@
   "web-a11y": 2,
   "web-storage": 1,
   "web-stale-advice": 1,
-  "web-offline": 1
+  "web-offline": 1,
+  "web-large-text": 24
 }

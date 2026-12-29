@@ -5,10 +5,26 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  CARGO_INCREMENTAL: 0
 jobs:
+  # The parts of ci.sh, side by side; none waits for another.
   ci:
+    name: ${{ matrix.id }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: rust, part: rust, cache: rust }
+          - { id: engine, part: engine, cache: engine }
+          - { id: web, part: web, cache: web }
+          - { id: protective-phone-es, part: protective phone es, cache: browser }
+          - { id: protective-phone-en, part: protective phone en, cache: browser }
+          - { id: protective-desktop-es, part: protective desktop es, cache: browser }
+          - { id: protective-desktop-en, part: protective desktop en, cache: browser }
+          - { id: pages, part: pages, cache: browser }
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -16,14 +32,23 @@ jobs:
           node-version: 22
       # The version, components and target come from rust-toolchain.toml.
       - run: rustup toolchain install
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            crates/terreno/target
+            tools/horizon/target
+          key: ${{ runner.os }}-${{ matrix.cache }}-${{ hashFiles('rust-toolchain.toml', '**/Cargo.lock') }}
       # The browser checks need it; fail here rather than halfway through.
       - run: |
           google-chrome --version
           echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - run: ./ci.sh
+      - run: ./ci.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: gate-report
+          name: gate-report-${{ matrix.id }}
           path: target/gate-report.txt
           if-no-files-found: error
   # The one check main asks for. It always runs: on GitHub a skipped check counts as green.
@@ -39,7 +64,8 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: gate-report
-      - run: ./scripts/gate.py check
+          pattern: gate-report-*
+          path: reports
+      - run: cat reports/*/gate-report.txt > reports/all.txt && ./scripts/gate.py check
         env:
-          GATE_REPORT: gate-report.txt
+          GATE_REPORT: reports/all.txt
