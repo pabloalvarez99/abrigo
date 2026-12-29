@@ -21,6 +21,9 @@ pub struct WoodStove {
     /// Smoke may come back into the room if the house is closed: treat as
     /// burning indoors until replaced (our conservative assumption).
     pub open: bool,
+    /// What the page must say beside this kind, if anything.
+    pub note_es: &'static str,
+    pub note_en: &'static str,
 }
 
 const fn stove(
@@ -36,12 +39,18 @@ const fn stove(
         name_en,
         efficiency,
         open,
+        note_es: "",
+        note_en: "",
     }
 }
 
 #[rustfmt::skip]
 pub const WOOD_STOVES: [WoodStove; 6] = [
-    stove("certified", "Estufa certificada (con sello SEC)", "Certified stove (SEC seal)", (0.60, 0.71), false),
+    WoodStove {
+        note_es: "El 71 % es un valor de laboratorio: en la casa suele rendir menos.",
+        note_en: "The 71 % is a laboratory figure: at home it usually gives less.",
+        ..stove("certified", "Estufa certificada (con sello SEC)", "Certified stove (SEC seal)", (0.60, 0.71), false)
+    },
     stove("double", "Combustión lenta con templador", "Slow combustion with damper plate", (0.60, 0.60), false),
     stove("single", "Combustión lenta sin templador", "Slow combustion without damper plate", (0.45, 0.45), false),
     stove("cooker", "Cocina a leña", "Wood cooker", (0.40, 0.40), false),
@@ -63,16 +72,13 @@ pub fn wood_stove_shares(city: &str) -> Option<[f64; 6]> {
     })
 }
 
-/// Efficiency of an unknown stove in a city: from the worst kind found there to
-/// the best.
+/// Efficiency of an unknown stove: from the worst kind to the best, whether or
+/// not the city's count found it.
 #[must_use]
-pub fn unknown_stove_efficiency(city: &str) -> (f64, f64) {
-    let shares = wood_stove_shares(city);
+pub fn unknown_stove_efficiency() -> (f64, f64) {
     WOOD_STOVES
         .iter()
-        .enumerate()
-        .filter(|(i, _)| shares.is_none_or(|s| s[*i] > 0.0))
-        .fold((f64::INFINITY, 0.0), |(lo, hi), (_, s)| {
+        .fold((f64::INFINITY, 0.0), |(lo, hi), s| {
             (lo.min(s.efficiency.0), f64::max(hi, s.efficiency.1))
         })
 }

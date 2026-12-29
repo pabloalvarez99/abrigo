@@ -22,7 +22,7 @@ pub fn set_wood_stove(
     let known = WOOD_STOVES.iter().find(|s| Some(s.id) == kind);
     let ((low, high), open) = match known {
         Some(s) => (s.efficiency, s.open),
-        None => (unknown_stove_efficiency(city), true),
+        None => (unknown_stove_efficiency(), true),
     };
     // Fuel goes as 1 / efficiency, so the middle is a harmonic mean: of the
     // city's own mix when nobody knows and it was counted.

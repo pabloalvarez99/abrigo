@@ -147,15 +147,18 @@ the heat of one home, so the second is the closer one.
 | city | simulated / surveyed home | / one appliance |
 |---|---|---|
 | Santiago | 0.87 | 1.52 |
-| Concepción | 1.29 | 0.91 |
-| Temuco | 0.90 | 0.83 |
-| Puerto Montt | 0.64 | 0.59 |
-| Coyhaique | 0.68 | 0.98 |
+| Concepción | 1.91 | 1.35 |
+| Temuco | 1.15 | 1.06 |
+| Puerto Montt | 0.88 | 0.81 |
+| Coyhaique | 1.00 | 1.43 |
 
-The test holds each city between the two yardsticks, within 25 %; Puerto Montt
-falls below both.
+Wood burns in each city's own mix of stoves (`STOVES.md`), which replaced an
+efficiency of 0.65 for every stove. **Concepción is outside, far above, and the
+cause is unknown.** The sensitivity table that follows was run before this, with
+0.65.
 
-Each row below changes **one** thing, ratio to the whole home:
+Each row below changes **one** thing, ratio to the whole home, run with 0.65
+for every wood stove:
 
 | change | Santiago | Puerto Montt |
 |---|---|---|
@@ -174,6 +177,9 @@ Each row below changes **one** thing, ratio to the whole home:
 a whole house against one appliance, where many homes run two. What is left is
 within what hours, temperature and weather move it, so it cannot be narrowed
 further with these data.
+
+With the city's own mix of stoves Puerto Montt is now at 0.88, inside the band
+(`STOVES.md`). What follows is the earlier search, with 0.65.
 
 **Puerto Montt: not explained with public data** (the likeliest cause, stove
 efficiency, is in [GAP.md](GAP.md)). No single change

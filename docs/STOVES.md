@@ -67,8 +67,21 @@ efficiencies (`GAP.md`), so agreement would not prove them.
 
 ## Run afterwards
 
-`tests/real_data.rs` with the wood efficiency of each city's mix (harmonic mean:
-0.457, 0.507, 0.475, 0.438), nothing else changed: Concepción 1.84, Temuco
-1.16, Puerto Montt 0.88, Coyhaique 1.01. As predicted. With these values that
-test would fail in Concepción (band 0.75 to 1.25): the model or the survey is
-wrong there, and we do not know which.
+With the wood efficiency of each city's mix (harmonic mean: 0.457, 0.507,
+0.475, 0.438) and nothing else changed: Concepción 1.84, Temuco 1.16, Puerto
+Montt 0.88, Coyhaique 1.01, as predicted.
+
+The engine's own mapping then went in (`set_wood_stove`; «other, fireplace» of
+Concepción counted as open fireplace): **Concepción 1.91**, Temuco 1.15, Puerto
+Montt 0.88, Coyhaique 1.00, Santiago 0.87. Against the nearer yardstick
+Concepción is 1.35, above the band of `tests/real_data.rs`. That is accepted and
+recorded there; neither the band nor any other figure was moved to fit. The
+cause is unknown.
+
+**None of this was blind.** The predictions are arithmetic on ratios that had
+already been run, the Puerto Montt ones had been computed before, and the
+efficiencies were known when they were written. What they show is that no value
+was picked after seeing the result.
+
+The certified stove's 0.71 is a laboratory figure; at home it usually does
+worse, and the page must say so.

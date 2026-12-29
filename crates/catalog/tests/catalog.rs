@@ -141,23 +141,14 @@ fn the_concrete_flat_has_the_surveyed_wall() {
 }
 
 #[test]
-fn an_unknown_stove_covers_every_kind_found_in_the_city() {
-    for city in ["concepcion", "temuco", "puerto-montt", "coyhaique"] {
-        let shares = abrigo_catalog::wood_stove_shares(city).expect(city);
-        let (lo, hi) = abrigo_catalog::unknown_stove_efficiency(city);
-        for (stove, share) in abrigo_catalog::WOOD_STOVES.iter().zip(shares) {
-            if share > 0.0 {
-                assert!(
-                    lo <= stove.efficiency.0 && stove.efficiency.1 <= hi,
-                    "{city} {}",
-                    stove.id
-                );
-            }
-        }
+fn an_unknown_stove_covers_every_kind() {
+    let (lo, hi) = abrigo_catalog::unknown_stove_efficiency();
+    for stove in abrigo_catalog::WOOD_STOVES {
+        assert!(
+            lo <= stove.efficiency.0 && stove.efficiency.1 <= hi,
+            "{}",
+            stove.id
+        );
     }
-    // Where wood is not the usual fuel, every kind counts.
-    assert_eq!(
-        abrigo_catalog::unknown_stove_efficiency("santiago"),
-        (0.12, 0.71)
-    );
+    assert_eq!((lo, hi), (0.12, 0.71));
 }
