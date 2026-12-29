@@ -38,36 +38,85 @@ enum Say {
     Explains,
 }
 
-/// The official page that says it (read 2026-12-29), or `None` where none read
-/// so far says so: those are ours and stand as assumed.
-fn source(say: Say) -> Option<&'static str> {
+/// Where an instruction comes from.
+enum Source {
+    /// A page read on 2026-12-29, and the sentence in it that says it.
+    Read(&'static str, &'static str),
+    /// A page the engine already cites that could not be read again that day.
+    Cited(&'static str),
+    /// Ours: no page read says it. Why, or what comes closest.
+    Own(&'static str),
+}
+
+fn source(say: Say) -> Source {
+    use Source::{Cited, Own, Read};
+    // The first two and the SEC pages are the State's; CITUC is the Universidad
+    // Católica's toxicology centre.
     const SEC: &str = "https://www.sec.cl/consejos-calefaccion/";
     const SEC_GAS: &str = "https://www.sec.cl/gas-y-parafina/";
     const ENERGY: &str = "https://energia.gob.cl/node/22743";
     const SENAPRED: &str = "https://www.senapred.gob.cl/invierno/";
     const MINSAL: &str = "https://degreyd.minsal.cl/informacion-esencial/";
-    const WHO: &str = "https://www.who.int/publications/i/item/9789289041683";
-    const EPA: &str = "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html";
+    const CITUC: &str = "https://cituc.uc.cl/wp-content/uploads/2022/09/Monoxido-4.0.pdf";
     const MINVU: &str = "https://www.minvu.gob.cl/wp-content/uploads/2020/09/Guia-ventilacion.pdf";
     match say {
-        // SEC: no gas or paraffin heater in bedrooms; it does not say «asleep».
-        Say::NoSleepWithHeater | Say::NoHeatingWithCooker => Some(SEC),
-        Say::Call131 => Some(MINSAL),
-        Say::NoBrazierIndoors => Some(SENAPRED),
-        Say::Ventilate | Say::WatchFlame | Say::Service | Say::StopAndReplace => Some(SEC),
-        Say::MoveWaterHeater | Say::NoFlameInBedroomOrBath => Some(SEC_GAS),
-        Say::ParaffinOutside | Say::Electric => Some(ENERGY),
-        Say::NoExtractor => Some(EPA),
-        Say::Damp => Some(MINVU),
-        Say::ColdIsUnhealthy => Some(WHO),
-        Say::GetOut
-        | Say::CheckFlue
-        | Say::SweepFlue
-        | Say::CoAlarm
-        | Say::OpenWindow
-        | Say::NeverSealKitchen
-        | Say::BeforeSubsidy
-        | Say::Explains => None,
+        Say::GetOut => Read(
+            CITUC,
+            "Salir rápidamente de la habitación contaminada hacia un lugar ventilado.",
+        ),
+        Say::Call131 => Read(
+            MINSAL,
+            "Servicio de Asistencia Médica de Urgencia (SAMU) : 131",
+        ),
+        Say::NoBrazierIndoors => Read(
+            SENAPRED,
+            "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.",
+        ),
+        Say::Ventilate => Read(
+            SENAPRED,
+            "Si utilizas calefacción a parafina, leña, gas natural, gas licuado o gas de ciudad, mantén ventilado tu hogar.",
+        ),
+        Say::NoFlameInBedroomOrBath => Read(
+            SEC_GAS,
+            "Nunca instale artefactos calefones u otros artefactos de llama abierta en dormitorios o baños.",
+        ),
+        Say::ParaffinOutside => Read(
+            ENERGY,
+            "los artefactos a parafina deben ser encendidos y apagados fuera de casa",
+        ),
+        Say::Electric => Read(
+            ENERGY,
+            "estas deben contar con SELLO SEC, no sobrecargar alargadores –o “zapatillas”– y no deben utilizarse en baños.",
+        ),
+        Say::WatchFlame => Read(
+            ENERGY,
+            "verificar durante su uso que el color de esta sea azul",
+        ),
+        Say::Service => Read(SEC, "al menos una vez al año, a mantenciones preventivas"),
+        Say::Damp => Read(
+            MINVU,
+            "ropa al interior del hogar; si es inevitable, hacerlo con una buena ventilación",
+        ),
+        Say::NoExtractor => Cited(
+            "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html",
+        ),
+        Say::ColdIsUnhealthy => Cited("https://www.ncbi.nlm.nih.gov/books/NBK535294/"),
+        Say::NoSleepWithHeater => {
+            Own("SEC: no gas or paraffin heater in bedrooms or closed rooms; no page says «asleep»")
+        }
+        Say::CheckFlue => {
+            Own("ENERGY: appliances are checked by authorised staff; nothing on the flue")
+        }
+        Say::CoAlarm => Own("no page read asks for an alarm, CITUC's included"),
+        Say::SweepFlue => Own("no page read speaks of the flue"),
+        Say::MoveWaterHeater => {
+            Own("CITUC and SEC: none in a bathroom; neither says to move it outdoors")
+        }
+        Say::StopAndReplace => Own("our reading of the life rule"),
+        Say::OpenWindow | Say::NoHeatingWithCooker | Say::NeverSealKitchen | Say::BeforeSubsidy => {
+            Own("no page read says it")
+        }
+        Say::Explains => Own("not an instruction"),
     }
 }
 
@@ -303,8 +352,10 @@ fn hold(name: &str, es: &str, en: &str, rows: &[Row], wrong: &mut Vec<String>) {
                 wrong.push(format!("{name} {lang}: no longer says {say:?}: «{phrase}»"));
             }
         }
-        if let Some(url) = source(say) {
-            assert!(url.starts_with("https://"), "{say:?}");
+        match source(say) {
+            Source::Read(url, quote) => assert!(url.starts_with("https://") && !quote.is_empty()),
+            Source::Cited(url) => assert!(url.starts_with("https://"), "{say:?}"),
+            Source::Own(why) => assert!(!why.is_empty(), "{say:?}"),
         }
     }
     // A sentence nobody wrote down could be cut tomorrow without this noticing.
