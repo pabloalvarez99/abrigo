@@ -8,7 +8,8 @@
 //! the UBB / DECON UC measured mean by wall material.
 
 use crate::materials::{
-    AIR_GAP, BRICK, CEMENT_PLASTER, CONCRETE, FIBRE_CEMENT, GYPSUM_BOARD, METAL_SHEET, PLYWOOD_OSB,
+    ADOBE, AIR_GAP, BRICK, CEMENT_PLASTER, CONCRETE, FIBRE_CEMENT, GYPSUM_BOARD, METAL_SHEET,
+    PLYWOOD_OSB,
 };
 use crate::{Glazing, Heater, HouseSpec, Layer, Source, usual_heater};
 
@@ -66,6 +67,13 @@ const SEMI_SOURCE: Source = Source {
 
 const FLAT_SOURCE: Source = Source {
     name: "CDT/In-Data 2019, tipología 7, turned; assumed shape, build-ups and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+const ADOBE_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, adobe wall U 1.4; CTE catalogue conductivity; assumed thickness and air leakage",
     url: SOURCE.url,
     date: "2026-12-29",
     assumed: true,
@@ -144,6 +152,16 @@ pub fn houses() -> Vec<HouseKind> {
                 heater,
             ),
             source: SOURCE,
+        },
+        HouseKind {
+            id: "adobe",
+            name_es: "Casa de adobe de un piso",
+            name_en: "One-storey adobe house",
+            note_es: "56 m², muros de unos 60 cm, sin aislación.",
+            note_en: "56 m², walls about 60 cm thick, no insulation.",
+            // 60 cm is what gives the survey's U of 1.4 W/m2K with that earth.
+            spec: base(vec![Layer::new(ADOBE, 600.0)], 11.8, (8.0, 25.0), heater),
+            source: ADOBE_SOURCE,
         },
         HouseKind {
             id: "semi",

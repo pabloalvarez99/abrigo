@@ -43,6 +43,9 @@ pub mod materials {
         }
     }
 
+    /// Conductivity from the Spanish Catálogo de Elementos Constructivos
+    /// (1770-2000 kg/m3); heat capacity and vapour resistance assumed.
+    pub const ADOBE: Material = m("adobe", 1.1, 1885.0, 1000.0, 10.0);
     pub const BRICK: Material = m("brick", 0.6, 1400.0, 840.0, 10.0);
     pub const CONCRETE: Material = m("concrete", 1.63, 2400.0, 1000.0, 80.0);
     pub const CEMENT_PLASTER: Material = m("cement plaster", 1.4, 2000.0, 1000.0, 25.0);

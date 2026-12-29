@@ -89,3 +89,21 @@ fn the_subsidy_covers_only_measures_we_know() {
         assert!(!condition.is_empty(), "{id}");
     }
 }
+
+#[test]
+fn the_adobe_wall_has_the_surveyed_transmittance() {
+    // CDT/In-Data 2019, p. 275: adobe without insulation, 1.4 W/m2K.
+    let house = houses()
+        .into_iter()
+        .find(|h| h.id == "adobe")
+        .expect("adobe");
+    let layers: f64 = house
+        .spec
+        .walls
+        .iter()
+        .map(|l| l.thickness_m / l.material.conductivity)
+        .sum();
+    // Surface resistances of a vertical wall, ISO 6946: 0.13 inside, 0.04 out.
+    let u = 1.0 / (0.17 + layers);
+    assert!((u - 1.4).abs() < 0.05, "{u}");
+}
