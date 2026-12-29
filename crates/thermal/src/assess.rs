@@ -74,6 +74,8 @@ pub struct Variant {
     pub habit: Habit,
     /// Share of the sun that reaches the windows.
     pub sun: f64,
+    /// On the efficiency of today's heater, when its kind is not sure.
+    pub efficiency: f64,
 }
 
 impl Variant {
@@ -93,6 +95,7 @@ impl Variant {
             setpoint_offset,
             habit,
             sun,
+            efficiency: 1.0,
         };
         // A flat between others lives on the sun through its one facade, and in
         // a dense block something often stands in front. The costly end assumes
@@ -1104,10 +1107,16 @@ fn assess_in(
     let before = building(spec, &[], 1.0, climate);
     let suns = suns(climate, july());
 
+    let today = |variant: Variant| Heater {
+        efficiency: spec.heater.efficiency * variant.efficiency,
+        ..spec.heater
+    };
+    let open = spec.open_stove && spec.heater.fuel == Fuel::Firewood;
+
     // The house as it is, today's heater and habits.
     let base = variants.map(|variant| {
         let live = Use {
-            heater: spec.heater,
+            heater: today(variant),
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
             floor_area: spec.floor_area_m2,
@@ -1121,7 +1130,7 @@ fn assess_in(
             &out,
             climate,
             &before,
-            spec.heater,
+            today(variant),
             spec.occupants,
             day,
             (variant.habit, set),
@@ -1142,8 +1151,8 @@ fn assess_in(
 
     let changed_by = |reviewed: &Review| {
         let plan = reviewed.plan.measures();
-        let heater = heater_after(spec.heater, plan);
-        debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());
+        let replaced = heater_after(spec.heater, plan);
+        debug_assert!(open || combustion(&replaced) == reviewed.plan.main_heater());
         let after = improved(
             spec,
             plan,
@@ -1164,6 +1173,11 @@ fn assess_in(
         [0, 1, 2].map(|i| {
             let variant = variants[i];
             let tune = variant.tune();
+            let heater = if replaced == spec.heater {
+                today(variant)
+            } else {
+                replaced
+            };
             let new_use = Use {
                 heater,
                 heating: Heating::Thermostat(SETPOINT - lowered),
@@ -1180,7 +1194,9 @@ fn assess_in(
                 .0
                 .iter()
                 .map(|h| {
-                    h.heating_w / spec.heater.efficiency * ratio.unwrap_or(0.0) * heater.efficiency
+                    h.heating_w / today(variant).efficiency
+                        * ratio.unwrap_or(0.0)
+                        * heater.efficiency
                 })
                 .collect();
             let fixed_use = Use {
@@ -1214,7 +1230,11 @@ fn assess_in(
     };
 
     // First as if the home were warm enough, then judged by what it would be.
-    let main = combustion(&spec.heater);
+    let main = if open {
+        Combustion::Indoors
+    } else {
+        combustion(&spec.heater)
+    };
     let mut reviewed = review(main, flames, Some(MIN_HEALTHY_C), measures);
     let mut after = changed_by(&reviewed);
     // The coldest hour of the night, not its average, in the least favourable case.
@@ -1227,6 +1247,13 @@ fn assess_in(
         after = changed_by(&judged);
     }
     reviewed = judged;
+    if open {
+        for (_, reason) in &mut reviewed.blocked {
+            if *reason == Reason::BurnsIndoors {
+                *reason = Reason::OpenStove;
+            }
+        }
+    }
     let plan = reviewed.plan.measures();
     let heater = heater_after(spec.heater, plan);
     let lowered = if plan.contains(&Measure::LowerThermostat) {
@@ -1284,7 +1311,7 @@ fn assess_in(
         let house = building(spec, &works, leakage, climate);
         let variant = variants[1];
         let live = Use {
-            heater: spec.heater,
+            heater: today(variant),
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
             floor_area: spec.floor_area_m2,
@@ -1297,7 +1324,7 @@ fn assess_in(
             &out,
             climate,
             &house,
-            spec.heater,
+            today(variant),
             spec.occupants,
             day,
             (variant.habit, SETPOINT + variant.setpoint_offset),
