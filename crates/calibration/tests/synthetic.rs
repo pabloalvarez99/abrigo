@@ -118,6 +118,31 @@ fn a_bigger_bill_never_means_less_heat() {
             if factor == 1.0 {
                 assert!(explains);
             }
+            // What it claims to explain, its range must contain.
+            if explains {
+                let range = calibrate(&winter(), &spec, &paid).variants();
+                for bill in &paid {
+                    let [lo, hi] = [range[0], range[2]].map(|v| {
+                        let tune = Tune {
+                            leakage: v.leakage,
+                            conduction: [v.conduction; 4],
+                            setpoint: v.setpoint_offset,
+                        };
+                        monthly_heating_kwh_with::<f64>(
+                            &winter(),
+                            &spec,
+                            &tune,
+                            v.habit,
+                            bill.month,
+                        )
+                    });
+                    assert!(
+                        lo * 0.97 - 1.0 <= bill.kwh && bill.kwh <= hi * 1.03 + 1.0,
+                        "factor {factor}: paid {} outside {lo}-{hi}",
+                        bill.kwh
+                    );
+                }
+            }
             if factor == 0.0 || factor >= 6.0 {
                 assert!(!explains, "factor {factor}");
             }

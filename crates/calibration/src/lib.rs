@@ -50,9 +50,12 @@ pub struct Fit {
     pub predicted: Vec<f64>,
     /// The hours that fit best.
     pub habit: Habit,
-    /// Whether every bill is within two standard deviations of the fit. When
-    /// false, do not say the estimate was adjusted to the bills.
+    /// Whether every bill falls inside what [`Fit::variants`] predicts for its
+    /// month. When false, do not say the estimate was adjusted to the bills.
     pub explains: bool,
+    /// How much the low and high guesses are pushed apart so that their range
+    /// carries the noise of a bill and not only the doubt about the house.
+    stretch: f64,
 }
 
 impl Fit {
@@ -81,7 +84,8 @@ impl Fit {
                 .sum::<f64>()
         });
         let variance: f64 = (0..3).map(|i| direction[i] * spread[i]).sum();
-        let step: [f64; 3] = std::array::from_fn(|i| spread[i] / libm::sqrt(variance));
+        let step: [f64; 3] =
+            std::array::from_fn(|i| self.stretch * spread[i] / libm::sqrt(variance));
         let at = |k: f64, habit| {
             Self::variant(std::array::from_fn(|i| self.mean[i] + k * step[i]), habit)
         };
@@ -268,6 +272,7 @@ pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
             predicted: Vec::new(),
             habit: Habit::Usual,
             explains: false,
+            stretch: 1.0,
         };
     }
     // Look cheaply at every habit from three starts, then descend only from the
@@ -298,22 +303,75 @@ pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
         }
     }
     let (mean, here, habit) = best;
-    let explains = here
+    let mut fit = Fit {
+        mean,
+        covariance: prior_covariance,
+        predicted: here.predicted,
+        habit,
+        explains: false,
+        stretch: 1.0,
+    };
+    let near = fit
         .predicted
         .iter()
         .zip(bills)
         .all(|(&p, &bill)| miss(p, bill).abs() <= 2.0 * BILL_SD);
-    Fit {
-        mean,
-        covariance: if explains {
-            invert(here.curvature)
-        } else {
-            prior_covariance
-        },
-        predicted: here.predicted,
-        habit,
-        explains,
+    if !near {
+        return fit;
     }
+    let adjusted = Fit {
+        covariance: invert(here.curvature),
+        stretch: stretch(climate, spec, bills, mean, habit, invert(here.curvature)),
+        explains: true,
+        ..fit.clone()
+    };
+    if covers(climate, spec, bills, &adjusted.variants()) {
+        adjusted
+    } else {
+        fit.predicted = adjusted.predicted;
+        fit
+    }
+}
+
+/// Makes the spread of the logarithm of demand carry the bill noise too.
+fn stretch(
+    climate: &Climate,
+    spec: &HouseSpec,
+    bills: &[Bill],
+    theta: [f64; 3],
+    habit: Habit,
+    covariance: [[f64; 3]; 3],
+) -> f64 {
+    let mut slope = [0.0; 3];
+    for &bill in bills {
+        let p = predict(climate, spec, theta, habit, bill.month);
+        for (total, d) in slope.iter_mut().zip(p.d) {
+            *total += d / (p.value() + FLOOR_KWH) / bills.len() as f64;
+        }
+    }
+    let variance: f64 = (0..3)
+        .flat_map(|i| (0..3).map(move |j| (i, j)))
+        .map(|(i, j)| slope[i] * covariance[i][j] * slope[j])
+        .sum();
+    // A flat-out heater leaves demand insensitive: no stretch can widen it.
+    if variance < 1e-6 {
+        1.0
+    } else {
+        libm::sqrt(1.0 + BILL_SD * BILL_SD / variance).min(4.0)
+    }
+}
+
+/// Whether every bill lies between the lowest and highest prediction.
+fn covers(climate: &Climate, spec: &HouseSpec, bills: &[Bill], variants: &[Variant; 3]) -> bool {
+    bills.iter().all(|&bill| {
+        let predicted = [variants[0], variants[2]].map(|v| {
+            let tune = tune(v.leakage, v.conduction, v.setpoint_offset);
+            monthly_heating_kwh_with(climate, spec, &tune, v.habit, bill.month)
+        });
+        let slack = 0.02 * bill.kwh + 1.0;
+        bill.kwh >= predicted[0].min(predicted[1]) - slack
+            && bill.kwh <= predicted[0].max(predicted[1]) + slack
+    })
 }
 
 #[cfg(test)]
