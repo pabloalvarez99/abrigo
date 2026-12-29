@@ -139,3 +139,25 @@ fn the_concrete_flat_has_the_surveyed_wall() {
     let u = 1.0 / (0.17 + s.walls[0].thickness_m / s.walls[0].material.conductivity);
     assert!((u - 3.8).abs() < 0.1, "{u}");
 }
+
+#[test]
+fn an_unknown_stove_covers_every_kind_found_in_the_city() {
+    for city in ["concepcion", "temuco", "puerto-montt", "coyhaique"] {
+        let shares = abrigo_catalog::wood_stove_shares(city).expect(city);
+        let (lo, hi) = abrigo_catalog::unknown_stove_efficiency(city);
+        for (stove, share) in abrigo_catalog::WOOD_STOVES.iter().zip(shares) {
+            if share > 0.0 {
+                assert!(
+                    lo <= stove.efficiency.0 && stove.efficiency.1 <= hi,
+                    "{city} {}",
+                    stove.id
+                );
+            }
+        }
+    }
+    // Where wood is not the usual fuel, every kind counts.
+    assert_eq!(
+        abrigo_catalog::unknown_stove_efficiency("santiago"),
+        (0.12, 0.71)
+    );
+}

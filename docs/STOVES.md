@@ -64,3 +64,11 @@ otherwise, the run or this arithmetic is wrong.
 
 The survey figure is not a meter: half of it is a model that used these same
 efficiencies (`GAP.md`), so agreement would not prove them.
+
+## Run afterwards
+
+`tests/real_data.rs` with the wood efficiency of each city's mix (harmonic mean:
+0.457, 0.507, 0.475, 0.438), nothing else changed: Concepción 1.84, Temuco
+1.16, Puerto Montt 0.88, Coyhaique 1.01. As predicted. With these values that
+test would fail in Concepción (band 0.75 to 1.25): the model or the survey is
+wrong there, and we do not know which.
