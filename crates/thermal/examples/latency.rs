@@ -12,7 +12,9 @@ use std::time::Instant;
 
 fn main() {
     let climate = winter();
-    let spec = house(Fuel::Lpg, false);
+    let mut spec = house(Fuel::Lpg, false);
+    // The slower case: a house heated only in part has one zone more.
+    spec.heated_fraction = 0.46;
     let mut times: Vec<f64> = (0..15)
         .map(|_| {
             let start = Instant::now();
