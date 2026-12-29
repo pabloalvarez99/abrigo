@@ -84,7 +84,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
       return [...document.querySelectorAll('#life p')].map((p)=>{const r=p.getBoundingClientRect();return {text:p.textContent,shown:r.height>0&&r.bottom>0&&r.top<innerHeight}})})()`);
     const all = seen.map((p) => p.text).join(" ");
     if (!words.test(all)) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
-    else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
+    else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater|flue/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
     if (name === "woodStove" || name === "flueChecked") await run(set(name, ""));
     else if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
