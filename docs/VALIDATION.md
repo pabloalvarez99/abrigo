@@ -22,40 +22,34 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: why four figures fell outside
+## Revised ASHRAE 140: an approximation, 11 of 14
 
 The claim on the page stays **BESTEST 1995** and no more.
 
-With the revised weather year (Denver TMY3) and every other input as in 1995,
-four of fourteen figures are above the ranges quoted in the LBNL Modelica
-Buildings library. Then each input that library's case files change was applied,
-alone and together, without choosing any value to fit
-(`cargo test -p abrigo-thermal --test bestest at_a_time -- --nocapture`):
+Ranges as quoted in the LBNL Modelica Buildings library
+(`ThermalZones/Detailed/Validation/BESTEST`), Denver TMY3 weather. Reproduce:
+`cargo test -p abrigo-thermal --test bestest -- --ignored --nocapture`.
 
-| change alone | 600 heating | 600 cooling | 900 heating | 900 peak heating |
+Revised inputs we apply: the glass (solar layers, U 2.82 by our calculation),
+convection from the temperature difference, and outdoor air under the raised
+floor. Air changes stay at 0.5: the 0.414 of `Case600.mo` is meant for programs
+that use sea-level density, and ours already lowers it with elevation (found by
+`sol`, `docs/PHYSICS-REVIEW.md` in that branch). We had applied both.
+
+| | 600 heating | 900 heating | 900FF minimum | inside |
 |---|---|---|---|---|
-| none (1995 inputs) | **5.01** | **6.35** | **2.04** | **2.87** |
-| revised glass, solar | **5.04** | 6.02 | **2.15** | **2.88** |
-| revised glass, U 2.82 (our calculation) | **4.87** | **6.42** | **1.93** | **2.81** |
-| 0.414 air changes | **4.78** | **6.42** | **1.86** | 2.76 |
-| convection from temperature difference | **4.59** | 6.04 | **1.84** | 2.78 |
-| all four | 4.26 | 5.86 | 1.64 | 2.62 |
-| newer range | 3.99–4.50 | 5.43–6.16 | 1.38–1.81 | 2.44–2.78 |
+| revised inputs | **4.528** | **1.863** | **0.47** | 11 of 14 |
+| the same, floor still on ground at 10 °C | 4.483 | **1.823** | inside | 13 of 14 |
+| range | 3.99–4.50 | 1.38–1.81 | 0.6–2.2 | |
 
-Bold is outside. With all four, **all fourteen figures are inside**.
+Bold is outside; heating in MWh, temperature in °C. The other figures are inside
+in both rows. The floor as specified is the right input, so **11 of 14** is the
+number to quote; the earlier "all fourteen" counted the altitude twice.
 
-Causes, by what the result cannot do without:
-
-- **Heating** (both cases): mostly our fixed room convection coefficients, then
-  the air change figure.
-- **600 cooling**: the old glass, which lets in more sun.
-- The glass U-value helps but is not needed.
-
-Open: these are a library's case files, not the text of the standard; outdoor
-convection is still our 1981 correlation; and 0.414 may take the altitude off
-twice, since we already use Denver's air density. It is what `Case600.mo` does.
-The house model still uses the fixed coefficients, the ones that pass 1995, so
-its heating may run high by about a tenth.
+Open: our inputs come from a library's case files and one summary, not the text
+of the standard, and outdoor convection is still our 1981 correlation. The house
+model uses the fixed indoor coefficients, the ones that pass 1995; with them
+heating may run high by about a tenth.
 
 ## Blind check against measured consumption: 4 of 5 inside
 
