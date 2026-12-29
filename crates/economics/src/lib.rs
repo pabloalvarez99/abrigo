@@ -38,6 +38,9 @@ pub struct Appraisal {
     pub needs: Vec<Measure>,
     /// Why it cannot be offered as things are.
     pub refused: Option<Reason>,
+    /// An earlier reason that also stands, such as the missing vents of a home
+    /// whose stove is not identified either.
+    pub refused_first: Option<Reason>,
     pub cost: Range,
     /// CLP saved in July at the same comfort, where the fuel has a price.
     pub saving_clp: Option<Range>,
@@ -76,6 +79,7 @@ pub fn appraise_with(
     variants: [Variant; 3],
 ) -> Appraisal {
     let mut plan = vec![measure];
+    let mut first = None;
     let (result, refused) = loop {
         let result = assess_with(climate, spec, flames, &plan, price, variants);
         let reason = result
@@ -83,6 +87,7 @@ pub fn appraise_with(
             .iter()
             .find(|(m, _)| *m == measure)
             .map(|&(_, r)| r);
+        first = first.or(reason);
         let add = match reason {
             Some(Reason::NoVentilation) => Measure::Ventilation,
             Some(Reason::NoCoAlarm) => Measure::CoAlarm,
@@ -132,6 +137,8 @@ pub fn appraise_with(
         needed,
         needs: plan,
         refused,
+        // What the home lacks as it is, when meeting it would not be enough.
+        refused_first: refused.and(first).filter(|&f| Some(f) != refused),
         cost,
         saving_clp: result.saving_clp,
         warmer_c: result.warmer_c,
