@@ -137,6 +137,8 @@ pub struct HourResult<S> {
     pub loss_w: [S; 6],
     /// Heat carried out by air leakage and ventilation, W.
     pub air_loss_w: S,
+    /// Outdoor air entering each zone, kg/s.
+    pub air_flow_kg_s: Vec<f64>,
     /// Sunlight entering through the windows, W.
     pub solar_w: f64,
     /// Energy not accounted for by the step balance, W. Rounding only.
@@ -410,6 +412,7 @@ pub fn simulate<S: Scalar>(
             cooling_w: S::zero(),
             loss_w: [S::zero(); 6],
             air_loss_w: S::zero(),
+            air_flow_kg_s: vec![0.0; zones],
             solar_w: 0.0,
             residual_w: 0.0,
         };
@@ -659,6 +662,8 @@ pub fn simulate<S: Scalar>(
                 air[z] = new;
                 result.air_c[z] = result.air_c[z] + new;
                 result.air_loss_w = result.air_loss_w + lost_air;
+                result.air_flow_kg_s[z] +=
+                    leak[z].value() / AIR_HEAT_CAPACITY / f64::from(substeps);
                 if power[z].value() >= 0.0 {
                     result.heating_w = result.heating_w + power[z] + S::from_f64(use_.heat_fixed_w);
                 } else {

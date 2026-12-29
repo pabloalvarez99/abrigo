@@ -4,6 +4,7 @@
 //! builds produce the same bits.
 
 pub mod model;
+pub mod moisture;
 pub mod optics;
 pub mod safety;
 pub mod scalar;
