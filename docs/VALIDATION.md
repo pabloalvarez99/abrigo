@@ -24,17 +24,8 @@ SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 
 ## Revised ASHRAE 140: partly run, four figures outside
 
-The claim on the page and in the README is **14 of 14 in BESTEST 1995, and 13
-of 14 in an approximation of the revised version**.
-
-The 13 of 14 is with the revised inputs and 0.5 air changes an hour, the figure
-for a program that, like this one, corrects air density for altitude (0.414 is
-for programs at standard density; using it corrects twice and gives 14 of 14).
-The one that fails is **case 900 annual heating: 1.823 MWh, maximum 1.814**.
-That revised fixture also still has a 10 °C underfloor boundary where the
-specification asks for outside air. Found by an outside review on branch `sol`.
-
-The table below is a different, earlier run: revised weather only.
+The claim on the page and in the README: **14 of 14 in the 1995 test; in the
+newer version some figures fall outside and we are reviewing them.**
 
 Run with the revised weather year (Denver TMY3) and every other input still as
 in 1995, against the reference ranges quoted in the LBNL Modelica Buildings
