@@ -45,3 +45,47 @@ fn every_fuel_has_a_price_in_every_city() {
     }
     assert_eq!(fuel_price(Fuel::Lpg, "atlantis"), None);
 }
+
+#[test]
+fn the_outside_wall_is_the_surveyed_one() {
+    // CDT/In-Data 2019, "área muros envolvente", p. 300.
+    let spec = houses()
+        .into_iter()
+        .find(|h| h.id == "semi")
+        .expect("semi")
+        .spec;
+    let sides = [spec.width_m, spec.floor_area_m2 / spec.width_m];
+    let exposed: f64 = (0..4)
+        .filter(|&i| !spec.shared_sides[i])
+        .map(|i| sides[i % 2])
+        .sum();
+    let wall = exposed * spec.ceiling_height_m
+        - spec.window_area_m2.iter().sum::<f64>()
+        - spec.door_area_m2;
+    assert!((wall / 51.0 - 1.0).abs() < 0.03, "{wall}");
+}
+
+#[test]
+fn a_flat_has_the_surveyed_facade_and_no_roof_or_floor() {
+    // CDT/In-Data 2019, p. 302: 5.7 m2 of wall beside 16.3 m2 of window.
+    let flats: Vec<_> = houses()
+        .into_iter()
+        .filter(|h| h.id.starts_with("flat-"))
+        .collect();
+    assert_eq!(flats.len(), 3);
+    for h in flats {
+        let s = h.spec;
+        assert!(!s.roof_exposed && !s.floor_exposed);
+        assert_eq!(s.shared_sides, [false, true, true, true]);
+        let wall = s.width_m * s.ceiling_height_m - s.window_area_m2.iter().sum::<f64>();
+        assert!((wall - 5.7).abs() < 0.1, "{wall}");
+    }
+}
+
+#[test]
+fn the_subsidy_covers_only_measures_we_know() {
+    for (id, condition) in abrigo_catalog::SUBSIDIES[0].covers {
+        assert!(MEASURES.contains(id), "{id}");
+        assert!(!condition.is_empty(), "{id}");
+    }
+}
