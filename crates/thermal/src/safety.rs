@@ -304,6 +304,12 @@ pub enum Warning {
     NoExtractor,
     /// The home is colder than is healthy.
     ColdHome,
+    /// The plan leaves the house damper than it is now.
+    MoreDamp,
+    /// The works asked for, done without vents, would leave it damper.
+    DampIfUnvented,
+    /// Closed curtains leave the glass behind them colder and wetter.
+    CurtainsDamp,
 }
 
 impl Warning {
@@ -318,6 +324,9 @@ impl Warning {
             Warning::NoExtractorFlue => "no-extractor-flue",
             Warning::NoExtractor => "no-extractor",
             Warning::ColdHome => "cold-home",
+            Warning::MoreDamp => "more-damp",
+            Warning::DampIfUnvented => "damp-if-unvented",
+            Warning::CurtainsDamp => "curtains-damp",
         }
     }
 
@@ -329,6 +338,9 @@ impl Warning {
                 "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html"
             }
             Warning::ColdHome => "https://www.ncbi.nlm.nih.gov/books/NBK535294/",
+            Warning::MoreDamp | Warning::DampIfUnvented | Warning::CurtainsDamp => {
+                "https://www.who.int/publications/i/item/9789289041683"
+            }
             _ => "https://energia.gob.cl/node/22743",
         }
     }
@@ -366,6 +378,15 @@ impl Warning {
             Warning::NoExtractor => {
                 "Para ventilar usa rejillas permanentes, no extractor. La campana de cocina saca vapor, pero no reemplaza la entrada de aire."
             }
+            Warning::MoreDamp => {
+                "Ojo: con estos cambios la casa queda más húmeda que hoy, y la humedad trae hongos. Ventila cada día y seca lo que se moje."
+            }
+            Warning::DampIfUnvented => {
+                "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda y pueden salir hongos."
+            }
+            Warning::CurtainsDamp => {
+                "Detrás de cortinas cerradas el vidrio queda más frío y se moja. Ábrelas en la mañana y seca el vidrio."
+            }
             Warning::ColdHome => {
                 "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano. Lo primero es abrigarla, no gastar menos. Con niños, personas mayores o enfermas puede hacer falta más."
             }
@@ -397,6 +418,15 @@ impl Warning {
             }
             Warning::NoExtractor => {
                 "Ventilate with permanent vents, not an extractor fan. A cooker hood removes steam but does not replace an air inlet."
+            }
+            Warning::MoreDamp => {
+                "Careful: with these changes the house ends up damper than today, and damp brings mould. Air it daily and dry what gets wet."
+            }
+            Warning::DampIfUnvented => {
+                "Sealing or insulating without vents will leave the house damper and mould can grow."
+            }
+            Warning::CurtainsDamp => {
+                "Behind closed curtains the glass gets colder and wetter. Open them in the morning and dry the glass."
             }
             Warning::ColdHome => {
                 "Your home is below the 18 °C the WHO proposes as a healthy minimum. Warming it comes before spending less. Children, older or ill people may need more."

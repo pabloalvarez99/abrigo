@@ -204,3 +204,43 @@ fn turning_down_is_judged_with_the_improvements_applied() {
     assert!(lowered && out.indoor_c.lo >= 18.0, "{:?}", out.indoor_c);
     assert!(out.indoor_coldest_c.mid <= out.indoor_c.mid);
 }
+
+/// Sealing without vents traps the household's vapour; the page is told even
+/// though the life rule already refuses to do it.
+#[test]
+fn works_that_would_make_the_house_damper_are_flagged() {
+    let mut spec = house(Fuel::Electricity, false);
+    // A leaky timber-like house has the most air to lose.
+    spec.ach50 = 24.0;
+    spec.ach50_range = (18.0, 30.0);
+    let out = run(&spec, &[Measure::Draughtproofing]);
+    assert!(out.applied.is_empty());
+    assert!(out.warnings.contains(&Warning::DampIfUnvented));
+    assert!(!out.warnings.contains(&Warning::MoreDamp));
+    // Nothing asked, nothing to warn about.
+    assert!(!run(&spec, &[]).warnings.contains(&Warning::DampIfUnvented));
+
+    let curtains = run(&spec, &[Measure::NightCurtains]);
+    assert!(curtains.warnings.contains(&Warning::CurtainsDamp));
+}
+
+/// A colder home on the same vapour is a damper home.
+#[test]
+fn turning_the_heating_down_is_flagged_as_damper() {
+    let mut mild = winter();
+    mild.hours.iter_mut().for_each(|h| h.temp_c += 10.0);
+    let mut spec = house(Fuel::Electricity, false);
+    // Draughty enough that its humidity is not already at the ceiling.
+    spec.ach50 = 40.0;
+    spec.ach50_range = (32.0, 48.0);
+    let out = assess(
+        &mild,
+        &spec,
+        ONLY_A_COOKER,
+        &[Measure::LowerThermostat],
+        &|_| None,
+    );
+    assert_eq!(out.applied, [Measure::LowerThermostat]);
+    assert!(out.humidity.indoor_rh.mid > out.humidity_before.indoor_rh.mid);
+    assert!(out.warnings.contains(&Warning::MoreDamp));
+}

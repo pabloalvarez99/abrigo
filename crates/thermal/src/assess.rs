@@ -174,6 +174,8 @@ pub struct Assessment {
     /// Against the house as it is, burning the same fuel.
     pub warmer_c: Range,
     pub humidity: Humidity,
+    /// The house as it is, central estimate.
+    pub humidity_before: Humidity,
     /// The measures that were applied, in the order to carry them out.
     pub applied: Vec<Measure>,
     pub blocked: Vec<(Measure, Reason)>,
@@ -186,6 +188,13 @@ const UTC_OFFSET_H: i64 = -4;
 const SETPOINT: f64 = 19.0;
 /// Extra air changes per hour of the ventilation measure (assumed).
 const VENTILATION_ACH: f64 = 0.2;
+/// Leakage left if works are done with no thought for air: insulating closes
+/// gaps too (assumed).
+const UNVENTED_LEAKAGE: f64 = 0.85;
+/// How much damper counts as damper: points of night humidity, and share of
+/// July with a mouldy corner (assumed).
+const DAMPER_RH: f64 = 2.0;
+const DAMPER_MOULD: f64 = 0.03;
 /// Indoor walls, furniture and contents per floor area, J/(K·m²) (assumed).
 const CONTENTS: f64 = 40_000.0;
 /// Air swapped between the heated and unheated rooms through the door between
@@ -974,12 +983,66 @@ pub fn assess_with(
     };
     let now = price(heater.fuel).filter(|_| VALIDATED);
     let was = price(spec.heater.fuel).filter(|_| VALIDATED);
-    let mouldy = results[1].1.mouldy_share;
+    let humidity_of = |f: &dyn Fn(usize) -> (f64, f64)| {
+        let rh = Range::of([f(0).0, f(1).0, f(2).0]);
+        let mouldy = f(1).1;
+        Humidity {
+            mould_risk: if mouldy < 0.1 {
+                MouldRisk::Low
+            } else if mouldy < 0.35 {
+                MouldRisk::Medium
+            } else {
+                MouldRisk::High
+            },
+            indoor_rh: rh,
+        }
+    };
+    let damper = |now: &Figures, then: &Figures| {
+        then.rh > now.rh + DAMPER_RH || then.mouldy_share > now.mouldy_share + DAMPER_MOULD
+    };
     let indoor_before_c = range(&|r| r.0.indoor_c);
     let short = range(&|r| r.1.short);
     let mut warnings = reviewed.plan.warnings();
     if indoor_before_c.mid < MIN_HEALTHY_C {
         warnings.push(Warning::ColdHome);
+    }
+    if damper(results[1].0, results[1].1) {
+        warnings.push(Warning::MoreDamp);
+    }
+    if plan.contains(&Measure::NightCurtains) {
+        warnings.push(Warning::CurtainsDamp);
+    }
+    // What would happen if the works asked for were done without the vents,
+    // refused here or not.
+    let works: Vec<Measure> = measures.iter().copied().filter(|m| m.may_seal()).collect();
+    if !works.is_empty() {
+        let leakage = works
+            .iter()
+            .map(|m| m.leakage_factor())
+            .product::<f64>()
+            .min(UNVENTED_LEAKAGE);
+        let house = building(spec, &works, leakage, climate);
+        let variant = variants[1];
+        let live = Use {
+            heater: spec.heater,
+            heating: Heating::Thermostat(SETPOINT),
+            occupants: spec.occupants,
+            ventilation: 0.0,
+            habit: variant.habit,
+        };
+        let out = run(&house, climate, july(), &suns, live, &variant.tune());
+        let then = figures(
+            &out,
+            climate,
+            &house,
+            spec.heater,
+            spec.occupants,
+            day,
+            (variant.habit, SETPOINT + variant.setpoint_offset),
+        );
+        if damper(results[1].0, &then) {
+            warnings.push(Warning::DampIfUnvented);
+        }
     }
 
     Assessment {
@@ -1017,16 +1080,8 @@ pub fn assess_with(
             .zip(was)
             .map(|(p, q)| range(&|r| r.0.kwh * q - r.1.kwh * p)),
         warmer_c: range(&|r| r.2.indoor_c - r.0.indoor_c),
-        humidity: Humidity {
-            mould_risk: if mouldy < 0.1 {
-                MouldRisk::Low
-            } else if mouldy < 0.35 {
-                MouldRisk::Medium
-            } else {
-                MouldRisk::High
-            },
-            indoor_rh: range(&|r| r.1.rh),
-        },
+        humidity: humidity_of(&|i| (results[i].1.rh, results[i].1.mouldy_share)),
+        humidity_before: humidity_of(&|i| (results[i].0.rh, results[i].0.mouldy_share)),
         applied: plan.to_vec(),
         blocked: reviewed.blocked,
         warnings,
