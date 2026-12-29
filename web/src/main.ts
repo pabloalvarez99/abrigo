@@ -111,7 +111,7 @@ function start(catalog: Catalog): void {
 <div class="stage">
 <div class="center">
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
-<section id="air" aria-live="assertive"></section>
+<section id="air" aria-live="polite"></section>
 </div>
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
   (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
@@ -149,7 +149,9 @@ function start(catalog: Catalog): void {
       const card = document.createElement("label");
       card.className = "measure";
       card.dataset.id = m.id;
-      card.innerHTML = `<input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain></small><small data-cost></small><strong data-why="${esc(m.id)}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
+      // A screen reader names the box by the measure; the figures are its description.
+      const id = esc(m.id);
+      card.innerHTML = `<input type="checkbox" value="${id}" aria-labelledby="name-${id}" aria-describedby="gain-${id} cost-${id} why-${id}"${scenario.measures.includes(m.id) ? " checked" : ""}><span id="name-${id}">${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain id="gain-${id}"></small><small data-cost id="cost-${id}"></small><strong data-why="${id}" id="why-${id}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
       app.querySelector(`[data-group="${m.free ? "free" : "works"}"]`)!.append(card);
     }
     bindLanguage(draw);
@@ -343,9 +345,16 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   const [worst, ...others] = warnings;
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
-  $("#air").innerHTML = worst
+  const air = worst
     ? `<h2>${t("airTitle")}</h2>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
+  // Rewriting the same text would make a screen reader read it all again on every tap.
+  const box = $("#air");
+  const said = warnings.map((w) => `${lang}:${w.code}`).join();
+  if (box.dataset.said !== said) {
+    box.dataset.said = said;
+    box.innerHTML = air;
+  }
 
   const money = r.validated && r.monthlyClp;
   // "The same fuel as today" can overshoot any comfortable room: past 22 °C, say that instead of a figure.
