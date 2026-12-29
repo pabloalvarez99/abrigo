@@ -11,6 +11,8 @@ const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no"
 /** The homes that make each text appear. */
 export const scenes = {
   asArrived: {},
+  // Nothing answered and the works ticked anyway: none of them may be advised.
+  unanswered: { tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
@@ -68,6 +70,8 @@ export const texts = [
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
 
   // Why a measure is refused: read before its box.
+  { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
+  { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },
   { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },
   { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
   { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },

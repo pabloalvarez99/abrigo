@@ -24,7 +24,7 @@ const inspect = `(entry, say) => {
   if (!box || box.width < 100 || box.height < 12 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) problems.push("is not visible");
   else {
     const hit = document.elementFromPoint(box.left + Math.min(box.width / 2, 60), box.top + 8);
-    if (!hit || !(el.contains(hit) || hit.contains(el))) problems.push("is covered");
+    if (!hit || !(el.contains(hit) || hit.contains(el))) problems.push("is covered by " + (hit ? hit.tagName + "#" + hit.id + "." + hit.getAttribute("class") : "nothing: off the screen") + " (box " + Math.round(box.top) + " to " + Math.round(box.bottom) + " of " + innerHeight + ")");
   }
   if (entry.url && ![...el.querySelectorAll("a")].some((a) => a.getAttribute("href") === entry.url)) problems.push("lost its official link " + entry.url);
   return problems;
@@ -54,6 +54,12 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);
       };
       for (const entry of here.filter((t) => t.leads)) await look(entry, " (before opening anything)");
+      for (const id of scene.refused ?? []) {
+        checked++;
+        const advised = await run(`(()=>{const c=document.querySelector('.measure[data-id="${id}"]');const name=c.querySelector('[id^=name-]').textContent;
+          return !c.querySelector('[data-why]').textContent || !!c.closest('#top') && !c.classList.contains('refused') || [...document.querySelectorAll('#sheet li')].some((li)=>li.textContent.startsWith(name))})()`);
+        if (advised) failures.push(`${screen} ${lang} ${name}: ${id} is advised`);
+      }
       await run("for (const d of document.querySelectorAll('details')) d.open = true");
       for (const entry of here) await look(entry, "");
     }
