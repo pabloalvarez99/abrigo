@@ -8,9 +8,11 @@ const seed = Number(process.env.PROPERTIES_SEED ?? Date.now() % 2 ** 31);
 const sequences = 6 * Number(process.env.PROPERTIES_TIMES ?? 1);
 const select = (name, values) => values.map((value) => ({ do: "set", name, value }));
 const flames = ["brazier", "otherStove", "gasCooker", "waterHeater"].flatMap((f) => select(f, ["no", "no", "no", "yes", "unknown"]));
+const more = [...select("flueChecked", ["yes", "yes", "no"]), ...select("rest", ["wood", "electric", "unknown"])];
 const boxes = ["ventilation", "co-alarm", "ceiling-insulation", "draughtproofing", "wall-insulation", "electric-heater", "remove-brazier", "double-glazing"];
 const action = fc.oneof(
   { weight: 4, arbitrary: fc.constantFrom(...flames) },
+  { weight: 2, arbitrary: fc.constantFrom(...more) },
   { weight: 2, arbitrary: fc.constantFrom(...select("vents", ["yes", "no"]), ...select("coAlarm", ["yes", "no"])) },
   { weight: 2, arbitrary: fc.constantFrom(...select("heater", ["electric", "wood", "kerosene", "pellet"]), ...select("city", ["concepcion", "santiago", "coyhaique", "temuco"]), ...select("house", ["timber", "brick"]), ...select("heats", ["part", "all"])) },
   { weight: 4, arbitrary: fc.constantFrom(...boxes.map((id) => ({ do: "tick", id }))) },
@@ -48,13 +50,14 @@ const look = `(()=>{
     ? (v('vents') === 'yes' || has('ventilation')) && (!flued || v('coAlarm') === 'yes' || has('co-alarm'))
     : v('vents') === 'yes' && v('coAlarm') === 'yes';
   const bad = [];
-  if (closes && (fire || !air)) bad.push('the sheet closes up a house the answers do not allow: ' + sheet.join(', '));
+  const unchecked = flued && !has('flued-heater') && v('flueChecked') !== 'yes';
+  if (closes && (fire || !air || unchecked)) bad.push('the sheet closes up a house the answers do not allow: ' + sheet.join(', '));
   const text = document.querySelector('#app').textContent;
   if (/-\\s?\\$|\\$\\s?-|NaN|Infinity|undefined/.test(text)) bad.push('a broken figure: ' + text.match(/.{0,40}(-\\s?\\$|\\$\\s?-|NaN|Infinity|undefined).{0,20}/)[0]);
   if (document.querySelector('#retry')) {
     const left = [...document.querySelectorAll('#top, #rest, #now .now')].filter((e) => e.offsetParent).length;
     if (sheet.length || left || !document.querySelector('#print').disabled) bad.push('advice left on screen after a failure');
-  } else if (v('brazier') === 'yes' && !/brazier|brasero/i.test(document.querySelector('#air').textContent)) bad.push('a brazier and no warning');
+  } else if (v('brazier') === 'yes' && !/brazier|brasero/i.test(document.querySelector('#air').textContent + (document.querySelector('#life')?.textContent ?? ''))) bad.push('a brazier and no warning');
   return { bad, closes, sheet: sheet.length, retry: !!document.querySelector('#retry') };
 })()`;
 const settled = "!!document.querySelector('#retry') || (!document.querySelector('.actions.stale') && !!document.querySelector('#money dl'))";

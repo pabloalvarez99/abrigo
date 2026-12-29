@@ -39,7 +39,11 @@ fn solved(main: Combustion, flames: Flames, second_in_spec: bool, plan: &[Measur
     let brazier = may(flames.brazier) && !has(Measure::RemoveBrazier);
     let second = (may(flames.other_stove) || second_in_spec) && !has(Measure::RemoveSecondStove);
     let water = may(flames.water_heater) && !has(Measure::WaterHeaterOutside);
-    if main == Combustion::Indoors || brazier || second || water {
+    // Today's flue must have been checked; one the plan installs is new.
+    let unchecked = main == Combustion::Flued
+        && !has(Measure::FluedHeater)
+        && flames.flue_checked != Answer::Yes;
+    if main == Combustion::Indoors || brazier || second || water || unchecked {
         return false;
     }
     let vented = flames.vents == Answer::Yes;
@@ -53,6 +57,9 @@ fn solved(main: Combustion, flames: Flames, second_in_spec: bool, plan: &[Measur
 }
 
 fn burns(spec: &HouseSpec) -> Combustion {
+    if spec.open_stove && spec.heater.fuel == Fuel::Firewood {
+        return Combustion::Indoors;
+    }
     match (spec.heater.fuel.is_combustion(), spec.heater.flued) {
         (false, _) => Combustion::None,
         (true, true) => Combustion::Flued,
@@ -149,6 +156,7 @@ proptest! {
             water_heater: Answer::No,
             vents: Answer::Yes,
             co_alarm: Answer::Yes,
+            flue_checked: Answer::Yes,
         }, &wanted, offset);
         if a.applied.contains(&Measure::LowerThermostat) {
             prop_assert_eq!(a.applied.last(), Some(&Measure::LowerThermostat));

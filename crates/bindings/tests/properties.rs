@@ -10,13 +10,14 @@ use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 use strategies::config;
 
-const KEYS: [&str; 6] = [
+const KEYS: [&str; 7] = [
     "brazier",
     "otherStove",
     "gasCooker",
     "waterHeater",
     "vents",
     "coAlarm",
+    "flueChecked",
 ];
 const CLOSING: [&str; 5] = [
     "ceiling-insulation",
@@ -91,7 +92,7 @@ fn said() -> BoxedStrategy<Option<Value>> {
 }
 
 fn flames() -> BoxedStrategy<Value> {
-    let object = [said(), said(), said(), said(), said(), said()].prop_map(|answers| {
+    let object = [said(), said(), said(), said(), said(), said(), said()].prop_map(|answers| {
         let map: Map<String, Value> = KEYS
             .iter()
             .zip(answers)
@@ -101,7 +102,7 @@ fn flames() -> BoxedStrategy<Value> {
     });
     // Now and then everything is answered well, so the allowed side is tried.
     let clear = json!({"brazier":"no","otherStove":"no","gasCooker":"no","waterHeater":"no",
-        "vents":"yes","coAlarm":"yes"});
+        "vents":"yes","coAlarm":"yes","flueChecked":"yes"});
     prop_oneof![8 => object, 2 => Just(clear), 1 => Just(Value::Null), 1 => junk()].boxed()
 }
 
@@ -156,7 +157,7 @@ fn sound(value: &Value) -> Result<(), String> {
 }
 
 /// Whether the request itself says in so many words that closing up is safe.
-fn says_safe(flames: &Value, heater: &str, plan: &[&str]) -> bool {
+fn says_safe(flames: &Value, heater: &str, stove: &Value, plan: &[&str]) -> bool {
     let has = |m| plan.contains(&m);
     let is = |key: &str, what: &str| flames[key].as_str() == Some(what);
     let gone = |key: &str, measure| is(key, "no") || has(measure);
@@ -177,7 +178,18 @@ fn says_safe(flames: &Value, heater: &str, plan: &[&str]) -> bool {
     } else {
         is("vents", "yes") && is("coAlarm", "yes")
     };
-    !unflued && fires && air
+    // Today's wood, pellet or flued gas heater: its flue checked, and a wood
+    // stove named as one of the closed kinds.
+    let todays = matches!(heater, "wood" | "pellet" | "lpg-flued")
+        && !has("electric-heater")
+        && !has("heat-pump")
+        && !has("flued-heater");
+    let closed = matches!(
+        stove.as_str(),
+        Some("certified" | "double" | "single" | "cooker")
+    );
+    let unchecked = todays && (!is("flueChecked", "yes") || (heater == "wood" && !closed));
+    !unflued && !unchecked && fires && air
 }
 
 proptest! {
@@ -190,11 +202,18 @@ proptest! {
         house in proptest::sample::select(HOUSES.to_vec()),
         wanted in proptest::sample::subsequence(MEASURES.to_vec(), 0..=15),
         bills in bills(),
+        stove in prop_oneof![
+            5 => proptest::sample::select(vec![
+                "certified", "double", "single", "cooker", "salamander", "fireplace",
+            ]).prop_map(Value::from),
+            2 => Just(Value::Null),
+            1 => junk(),
+        ],
         heats in prop_oneof![8 => Just(Value::Null), 1 => junk()],
     ) {
         load();
         let mut request = json!({"v":1,"op":"simulate","city":"concepcion","house":house,
-            "heater":heater,"measures":wanted,"bills":bills,"heats":heats});
+            "heater":heater,"measures":wanted,"bills":bills,"heats":heats,"woodStove":stove});
         if !flames.is_null() {
             request["flames"] = flames.clone();
         }
@@ -208,7 +227,7 @@ proptest! {
         let applied: Vec<&str> = out["applied"]
             .as_array().expect("applied").iter().filter_map(Value::as_str).collect();
         if applied.iter().any(|m| CLOSING.contains(m)) {
-            prop_assert!(says_safe(&flames, heater, &applied), "{flames} {heater} {applied:?}");
+            prop_assert!(says_safe(&flames, heater, &stove, &applied), "{flames} {heater} {stove} {applied:?}");
         }
     }
 
@@ -218,7 +237,7 @@ proptest! {
         fields in proptest::collection::vec(
             (proptest::sample::select(vec![
                 "city", "house", "heater", "heats", "flames", "bills", "measures", "measure",
-                "lead", "items", "csv", "v",
+                "lead", "items", "csv", "v", "woodStove",
             ]), junk()),
             0..6,
         ),

@@ -42,6 +42,7 @@ fn appraisal() -> impl Strategy<Value = Appraisal> {
                 kind: if safety { Kind::Safety } else { Kind::Saving },
                 needed,
                 needs: Vec::new(),
+                refused_first: None,
                 refused: refused.then_some(Reason::NoVentilation),
                 cost,
                 saving_clp,
@@ -139,6 +140,7 @@ proptest! {
             water_heater: Answer::No,
             vents: Answer::Yes,
             co_alarm: Answer::Yes,
+            flue_checked: Answer::Yes,
         };
         let stock = [Stock { spec: spec.clone(), homes }];
         for work in district(&climate, &stock, &price) {
