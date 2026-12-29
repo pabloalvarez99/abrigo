@@ -22,6 +22,7 @@ const catalog: Catalog = {
 
 export const mockAsk: Ask = async <T>(request: Parameters<Ask>[0]) => {
   if (request.op === "catalog") return { ok: true, ...(catalog as T) };
+  if (request.op === "climate") return { ok: true } as never;
   const unsafe = request.heater === "kerosene" && request.measures.includes("draughtproofing");
   const has = (m: string) => request.measures.includes(m) && !(unsafe && m === "draughtproofing");
   const roof = has("ceiling-insulation");
