@@ -272,8 +272,10 @@ fn homes_with_neighbours_lose_less_and_are_not_offered_what_they_lack() {
     assert!(a.blocked.is_empty());
     let (a, b) = (run(&alone, &[]), run(&flat, &[]));
     assert!(b.loss_w.roof.mid.abs() < 1e-6 && b.loss_w.floor.mid.abs() < 1e-6);
-    // The two party walls are 44 % of the perimeter.
-    assert!(b.loss_w.walls.mid < 0.8 * a.loss_w.walls.mid);
+    // The two party walls are 44 % of the perimeter. Compared per degree of
+    // difference with outdoors, since the flat is also warmer.
+    let per_degree = |o: &Assessment| o.loss_w.walls.mid / (o.indoor_c.mid - o.outdoor_c);
+    assert!(per_degree(&b) < 0.75 * per_degree(&a));
     assert!(b.monthly_kwh.mid < a.monthly_kwh.mid);
     assert!(b.indoor_c.mid > a.indoor_c.mid);
 }
