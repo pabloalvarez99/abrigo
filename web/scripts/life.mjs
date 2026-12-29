@@ -58,6 +58,9 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     for (let i = 0; i < 100 && !(await run("!!document.querySelector('#unasked p')")); i++) await sleep(100);
     if ((await run("document.querySelector('#unasked p')?.textContent")) === before) failures.push(`engine ${engine}: the note did not change language`);
   }
+  // What to do if someone feels unwell is on the first screen, with nothing to open.
+  const ill = await run("(()=>{scrollTo(0,0);const e=document.querySelector('.ill');const r=e?.getBoundingClientRect();return !!e&&/131/.test(e.textContent)&&e.checkVisibility()&&r.bottom<=innerHeight})()");
+  if (!ill) failures.push(`engine ${engine}: the line about feeling unwell is not on the first screen`);
   // Old answers kept by the browser, in storage or in the form itself, do not come back.
   await run("try{localStorage.setItem('abrigo',JSON.stringify({brazier:'no',heater:'electric'}))}catch{};document.querySelector('select[name=brazier]').value='no'");
   await send("Page.reload");

@@ -48,27 +48,25 @@ export const UNKNOWN = "unknown";
 /** «None of those»: not paraffin, unflued gas or a brazier. */
 export const NONE = "no";
 
-/**
- * What the engine is told. An unanswered question is a fire that has not been ruled out: nothing
- * gets sealed or insulated until it is answered. `usual` is the city's most common heater, which
- * the figures assume while the person has not named one.
- */
-const TAKES_A_FIRE_AWAY = ["remove-brazier", "remove-second-stove", "water-heater-outside"];
+/** Ticked boxes that would make the engine take a fire as solved. */
+const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"];
 
+/**
+ * What the engine is told. While a question about fire is unanswered, nothing gets sealed or
+ * insulated: no vent or alarm is taken as confirmed, and no ticked box solves anything. `usual`
+ * is the city's most common heater, which the figures assume while the person has not named one.
+ */
 export function forEngine<T extends { heater: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
-  const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as T["flames"];
-  let heater = scenario.heater;
+  const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater);
+  const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
+  if (missing) flames["vents"] = flames["coAlarm"] = "unknown";
+  let heater = scenario.heater || usual;
   if (heater === UNKNOWN) heater = "kerosene";
   else if (heater === NONE) heater = UNVENTED.includes(usual) ? "electric" : usual;
-  else if (!heater) {
-    heater = usual;
-    if (flames["otherStove"] === "no") (flames as Record<string, FlameAnswer>)["otherStove"] = "unknown";
-  }
-  // Nor can a ticked box clear a fire while the main one is unnamed.
-  const measures = scenario.heater ? scenario.measures : scenario.measures.filter((m) => !TAKES_A_FIRE_AWAY.includes(m));
+  const measures = missing ? scenario.measures.filter((m) => !SOLVES.includes(m)) : scenario.measures;
   // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
   const woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
-  return { ...scenario, heater, flames, measures, woodStove };
+  return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove };
 }
 
 /** Whether some question about fire indoors still has no answer. */
