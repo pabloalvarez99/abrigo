@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { forEngine, LIFE, lifeCodes, OPEN, unanswered, UNKNOWN, UNVENTED } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, unanswered, UNKNOWN, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
@@ -73,5 +73,11 @@ describe("warnings shown without the engine", () => {
   it("know every heater that vents indoors", () => {
     const { heaters } = ask<{ heaters: { id: string; combustion: boolean; vented: boolean }[] }>({ v: 1, op: "catalog" });
     expect(heaters.filter((h) => h.combustion && !h.vented).map((h) => h.id).sort()).toEqual([...UNVENTED].sort());
+  });
+
+  it("say at once that an unchecked flue closes nothing", () => {
+    for (const heater of ["", "no", "wood", "pellet", "lpg-flued", UNKNOWN]) for (const answer of ["no", "unknown"] as const) expect(flueBlocks(answer, heater), heater).toBe(true);
+    for (const heater of ["electric", "kerosene", "lpg", "brazier"]) expect(flueBlocks("no", heater), heater).toBe(false);
+    for (const answer of ["", "yes"] as const) expect(flueBlocks(answer, "wood")).toBe(false);
   });
 });

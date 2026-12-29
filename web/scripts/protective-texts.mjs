@@ -15,6 +15,8 @@ export const scenes = {
   unanswered: { tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   // Santiago, «none of those» and not yet «then what?»: nothing says the home has no flue.
   unnamed: { city: "santiago", heater: "no", rest: "", flames: { ...no, gasCooker: "no" }, tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
+  unknownHeater: { heater: "unknown", flames: no },
+  flueUnchecked: { heater: "wood", flames: { ...no, flueChecked: "no" }, tick: ["ceiling-insulation"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
@@ -70,6 +72,14 @@ export const texts = [
   step("kerosene", "air-while-on", "Deja que entre aire mientras la estufa esté encendida.", "Let air in while the heater is on."),
   step("kerosene", "yearly-service", "Haz la mantención una vez al año en un servicio técnico autorizado.", "Have it serviced once a year by an authorised technician."),
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
+
+  // A stove or a flue nobody has named or checked.
+  { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, trátala como fuego que bota los gases adentro.", en: "If you do not know which heater you have, treat it as a fire that vents its gases into the house." },
+  { id: "flue-first", scene: "flueUnchecked", about: LIST, leads: true, es: "No selles ni aísles hasta que un instalador revise la estufa y el cañón.", en: "Do not seal or insulate until an installer has checked the stove and its flue." },
+
+  // Only on the printed sheet (`sheet`), each in a paragraph of its own.
+  { id: "unknown-heater-paper", scene: "unknownHeater", sheet: true, es: "Si no sabes qué estufa tienes, trátala como fuego", en: "If you do not know which heater you have, treat it as a fire" },
+  { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
 
   // Why a measure is refused: read before its box.
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },

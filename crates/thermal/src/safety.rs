@@ -576,8 +576,8 @@ const PARAFFIN_OUTSIDE: Step = Step {
 };
 const OTHER_PARAFFIN: Step = Step {
     id: "other-paraffin-outside",
-    text_es: "Si la otra estufa es a parafina: enciéndela, apágala y cárgala fuera de la casa.",
-    text_en: "If the other stove burns paraffin: light, put out and refill it outside.",
+    text_es: "Si usas una estufa a parafina: enciéndela, apágala y cárgala fuera de la casa.",
+    text_en: "If you use a paraffin heater: light, put out and refill it outside.",
     source_url: ENERGY,
 };
 const PARAFFIN_REFILL: Step = Step {

@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED } from "./life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -65,11 +65,17 @@ const answerName = (id: FlameAnswer) => t(id || "unanswered");
 const linkName = (code: string) => t(OWN_SLEEP.includes(code) ? "relatedPage" : "guide");
 const restOptions = () => [{ id: "", name: t("unanswered") }, ...RESTS.map((id) => ({ id, name: t(`rest-${id}` as Key) }))];
 
+// The house stays in view only while improvements are being tried: over a question it hides the words.
+for (const type of ["focusin", "change"]) {
+  app.addEventListener(type, (event) => app.querySelector(".stage")?.classList.toggle("trying", !!(event.target as Element).closest(".actions")));
+}
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
   app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove, marked.rest).map(say).join("");
+  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
@@ -84,6 +90,7 @@ const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-s
 /** An answer that brings a warning brings it into view: the question may be a screen below it. */
 function reveal(question: string, answer: string): void {
   if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
+  else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
   else if (answer === "yes") app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
