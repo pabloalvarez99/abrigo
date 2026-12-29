@@ -146,3 +146,15 @@ fn the_houses_own_second_flame_is_never_overruled() {
         [(Measure::Draughtproofing, Reason::SecondStove)]
     );
 }
+
+#[test]
+fn heating_one_room_burns_less_and_keeps_the_rest_damp() {
+    let whole = house(Fuel::Electricity, false);
+    let mut part = whole.clone();
+    part.heated_fraction = 0.5;
+    let (a, b) = (run(&whole, &[]), run(&part, &[]));
+    assert!(b.monthly_kwh.mid < 0.85 * a.monthly_kwh.mid);
+    assert!(b.monthly_kwh.mid > 0.35 * a.monthly_kwh.mid);
+    // Cold rooms give mould its chance, though their wet glass dries the air.
+    assert!(b.humidity.mould_risk >= a.humidity.mould_risk);
+}

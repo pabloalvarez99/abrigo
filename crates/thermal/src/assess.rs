@@ -5,7 +5,7 @@
 //! the household keeps the house.
 
 use crate::VALIDATED;
-use crate::model::{Building, Element, Layer, Leakage, Outside, Surface, Zone};
+use crate::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, Zone};
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{Answer, Combustion, Flames, Measure, Reason, Warning, review};
@@ -82,7 +82,7 @@ pub struct Loss {
     pub air: Range,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MouldRisk {
     Low,
     Medium,
@@ -128,6 +128,11 @@ const SETPOINT: f64 = 19.0;
 const VENTILATION_ACH: f64 = 0.2;
 /// Indoor walls, furniture and contents per floor area, J/(K·m²) (assumed).
 const CONTENTS: f64 = 40_000.0;
+/// Air swapped between the heated and unheated rooms through the door between
+/// them, m³/s each way (assumed: mostly closed).
+const DOOR_FLOW: f64 = 0.03;
+/// The unheated rooms, when the house is only partly heated.
+const COLD: usize = 2;
 /// Soil under the floor, m²K/W (assumed).
 const SOIL_R: f64 = 1.5;
 /// Added window resistance of closed curtains, m²K/W (assumed).
@@ -223,8 +228,9 @@ fn glazing(u: f64, shgc: f64) -> Glazing {
     glass
 }
 
-/// The house as the solver sees it: the rooms (zone 0) and a ventilated attic
-/// (zone 1) between ceiling and roof.
+/// The house as the solver sees it: the heated rooms (zone 0), a ventilated
+/// attic (zone 1) between ceiling and roof and, if the household heats only
+/// part of the floor, the other rooms (zone 2) behind a partition.
 fn building(
     spec: &HouseSpec,
     plan: &[Measure],
@@ -305,24 +311,61 @@ fn building(
         },
         other => other,
     };
+    let rooms = |share: f64| Zone {
+        volume: volume * share,
+        furniture: CONTENTS * area * share,
+        leakage: match leakage {
+            Leakage::Ela { ela_cm2, cs, cw } => Leakage::Ela {
+                ela_cm2: ela_cm2 * share,
+                cs,
+                cw,
+            },
+            other => other,
+        },
+        buffer: false,
+    };
+    let attic = Zone {
+        volume: 0.6 * area,
+        furniture: 0.0,
+        leakage: Leakage::Constant(3.0),
+        buffer: true,
+    };
+    let heated = spec.heated_fraction.clamp(0.1, 1.0);
+    let mut zones = vec![rooms(heated), attic];
+    let mut mixing = Vec::new();
+    if heated < 0.999 {
+        zones.push(rooms(1.0 - heated));
+        // Each room keeps its share of every face of the house.
+        let mut others = Vec::new();
+        for s in surfaces.iter_mut().filter(|s| s.zone == 0) {
+            let mut other = s.clone();
+            other.zone = COLD;
+            other.area *= 1.0 - heated;
+            s.area *= heated;
+            others.push(other);
+        }
+        surfaces.append(&mut others);
+        let mut partition = Surface::opaque(
+            Element::Interior,
+            depth * spec.ceiling_height_m,
+            vec![
+                layer(materials::GYPSUM_BOARD, 0.0125),
+                layer(materials::AIR_GAP, 0.07),
+                layer(materials::GYPSUM_BOARD, 0.0125),
+            ],
+        );
+        partition.outside = Outside::Zone(COLD);
+        surfaces.push(partition);
+        mixing.push(Mixing {
+            zones: (0, COLD),
+            flow: DOOR_FLOW,
+        });
+    }
     Building {
-        zones: vec![
-            Zone {
-                volume,
-                furniture: CONTENTS * area,
-                leakage,
-                buffer: false,
-            },
-            Zone {
-                volume: 0.6 * area,
-                furniture: 0.0,
-                leakage: Leakage::Constant(3.0),
-                buffer: true,
-            },
-        ],
+        zones,
         surfaces,
         elevation: climate.site.elevation_m,
-        mixing: Vec::new(),
+        mixing,
     }
 }
 
@@ -452,8 +495,15 @@ fn run<S: Scalar>(
     let floor_area = b
         .surfaces
         .iter()
-        .find(|s| s.element == Element::Floor)
-        .map_or(0.0, |s| s.area);
+        .filter(|s| s.element == Element::Floor)
+        .map(|s| s.area)
+        .sum::<f64>();
+    let heated_share = b.zones[0].volume
+        / b.zones
+            .iter()
+            .filter(|z| !z.buffer)
+            .map(|z| z.volume)
+            .sum::<f64>();
     let options = Options {
         substeps: 2,
         warmup_days: 0,
@@ -479,7 +529,9 @@ fn run<S: Scalar>(
         }
         let h = local_hour(r);
         let at_home = if (8..18).contains(&h) { 0.4 } else { 1.0 };
-        let gains = live.occupants * at_home * PERSON_W + APPLIANCE_W_M2 * floor_area;
+        let appliances = APPLIANCE_W_M2 * floor_area;
+        // People gather where it is warm.
+        let gains = live.occupants * at_home * PERSON_W + appliances * heated_share;
         let mut room = ZoneHour {
             convective_w: 0.5 * gains,
             radiant_w: 0.5 * gains,
@@ -496,6 +548,15 @@ fn run<S: Scalar>(
         }
         hour.zones[0] = room;
         hour.zones[1] = ZoneHour::default();
+        if let Some(cold) = hour.zones.get_mut(COLD) {
+            let rest = appliances * (1.0 - heated_share);
+            *cold = ZoneHour {
+                convective_w: 0.5 * rest,
+                radiant_w: 0.5 * rest,
+                ventilation_ach: live.ventilation,
+                ..ZoneHour::default()
+            };
+        }
     })
 }
 
@@ -568,7 +629,11 @@ fn figures(
     ];
     let indoor_c = mean(&|h| h.air_c[0]);
 
-    let air_mass = b.zones[0].volume * b.air_density();
+    // One body of damp air for the whole house, judged against its coldest
+    // room. With every room heated that is simply the house.
+    let cold = if b.zones.len() > COLD { COLD } else { 0 };
+    let volume: f64 = b.zones.iter().filter(|z| !z.buffer).map(|z| z.volume).sum();
+    let air_mass = volume * b.air_density();
     let outdoor_w = |r: usize| {
         let w = climate.hours[r];
         moisture::humidity_ratio(w.temp_c, w.rh_pct / 100.0, w.pressure_pa)
@@ -585,24 +650,40 @@ fn figures(
         w = moisture::step(
             w,
             outdoor_w(r),
-            hour.air_flow_kg_s[0],
+            hour.air_flow_kg_s[0]
+                + if cold == 0 {
+                    0.0
+                } else {
+                    hour.air_flow_kg_s[cold]
+                },
             release / 3600.0,
             air_mass,
             3600.0,
-            (hour.glass_w_per_k[0] > 0.0).then(|| moisture::ColdFace {
-                saturation_w: moisture::humidity_ratio(hour.glass_c[0], 1.0, weather.pressure_pa),
-                exchange_kg_s: hour.glass_w_per_k[0] / AIR_HEAT_CAPACITY,
+            (hour.glass_w_per_k[cold] > 0.0).then(|| moisture::ColdFace {
+                saturation_w: moisture::humidity_ratio(
+                    hour.glass_c[cold],
+                    1.0,
+                    weather.pressure_pa,
+                ),
+                // Every window of the house, at the temperature of the coldest.
+                exchange_kg_s: (hour.glass_w_per_k[0]
+                    + if cold == 0 {
+                        0.0
+                    } else {
+                        hour.glass_w_per_k[cold]
+                    })
+                    / AIR_HEAT_CAPACITY,
             }),
         );
         // Vapour beyond saturation condenses on the walls and windows.
         w = w.min(moisture::humidity_ratio(
-            hour.air_c[0],
+            hour.air_c[cold],
             1.0,
             weather.pressure_pa,
         ));
         if JULY.contains(&r) {
             let corner =
-                moisture::corner_humidity(w, hour.air_c[0], weather.temp_c, weather.pressure_pa);
+                moisture::corner_humidity(w, hour.air_c[cold], weather.temp_c, weather.pressure_pa);
             if corner > 0.8 {
                 mouldy += 1.0;
             }

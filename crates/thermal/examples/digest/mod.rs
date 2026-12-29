@@ -26,7 +26,10 @@ pub fn digest() -> u64 {
     // FNV-1a over the debug text, which prints every f64 exactly.
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for (fuel, flued, measures) in cases {
-        let spec = fixture::house(fuel, flued);
+        let mut spec = fixture::house(fuel, flued);
+        if flued {
+            spec.heated_fraction = 0.46;
+        }
         let out = assess(&climate, &spec, Flames::default(), measures, &|_| {
             Some(100.0)
         });

@@ -4,7 +4,9 @@
 //! the model stands today, including two known gaps, so that a change which
 //! moves it is noticed.
 
-use abrigo_catalog::{CITIES, Climate, houses, measured_heating, usual_heater};
+use abrigo_catalog::{
+    CITIES, Climate, houses, measured_heating, usual_heated_fraction, usual_heater,
+};
 use abrigo_thermal::annual_heating_kwh;
 
 #[test]
@@ -19,15 +21,17 @@ fn yearly_fuel_against_the_national_survey() {
         let climate = Climate::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
         let mut spec = brick.clone();
         spec.heater = usual_heater(city.slug).heater;
+        spec.heated_fraction = usual_heated_fraction(city.slug).unwrap();
         let measured = measured_heating(city.slug).unwrap();
         assert_eq!(measured.fuel, spec.heater.fuel);
         let ratio = annual_heating_kwh(&climate, &spec) / measured.annual_kwh;
         eprintln!("{}: simulated / surveyed = {ratio:.2}", city.slug);
         let band = match city.slug {
-            // 90 % of Santiago homes heat only a room; we heat the whole house.
-            "santiago" => 1.7..2.7,
+            // Most homes there heat one room. With part of the floor heated the
+            // gap fell from 2.19 to this; the rest is unexplained.
+            "santiago" => 1.2..1.9,
             // Stoves there tend to burn all day; we heat mornings and evenings.
-            "puerto-montt" => 0.45..0.8,
+            "puerto-montt" => 0.45..0.75,
             _ => 0.75..1.25,
         };
         assert!(band.contains(&ratio), "{} {ratio:.2}", city.slug);
