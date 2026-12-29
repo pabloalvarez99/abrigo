@@ -47,7 +47,7 @@ export const texts = [
 
   // Carbon monoxide and air. `leads` must be readable without opening anything.
   warning("kerosene", "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida", "Your heater vents its gases into the house. Do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
-  warning("brazier", "Si usas brasero adentro: sácalo. Puede matar mientras duermes.", "If you use a brazier indoors: take it out. It can kill while you sleep.", AIR, { id: "co-brazier", leads: true }),
+  warning("brazier", "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
   warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
   warning("otherStove", "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir", "If you use another gas or paraffin stove indoors, never leave it on while asleep", AIR, { id: "co-second-stove" }),
   warning("gasCooker", "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven", AIR, { id: "gas-cooker" }),

@@ -410,6 +410,8 @@ impl Warning {
             Warning::MoreDamp | Warning::DampIfUnvented | Warning::CurtainsDamp => {
                 "https://www.who.int/publications/i/item/9789289041683"
             }
+            // SENAPRED, winter advice (page updated 2026-12-21, read 2026-12-29).
+            Warning::Brazier => "https://www.senapred.gob.cl/invierno/",
             _ => "https://energia.gob.cl/node/22743",
         }
     }
@@ -427,7 +429,7 @@ impl Warning {
                 "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
             }
             Warning::Brazier => {
-                "Si usas brasero adentro: sácalo. Puede matar mientras duermes. Ante dolor de cabeza o mareo: sal y llama al 131."
+                "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
             }
             Warning::SecondStove => {
                 "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila."
@@ -471,7 +473,7 @@ impl Warning {
                 "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call emergency services (131 in Chile)."
             }
             Warning::Brazier => {
-                "If you use a brazier indoors: take it out. It can kill while you sleep. Headache or dizziness: get out and call 131."
+                "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
             }
             Warning::SecondStove => {
                 "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room."

@@ -103,6 +103,8 @@ a { color: inherit; }
   .fires { grid-area: fires; margin-top: 0; }
   /* Warnings above the house here: level with the list they are about. */
   .center { display: flex; flex-direction: column-reverse; grid-area: house; position: sticky; top: 1rem; }
+  /* With the list of warnings open the column can be taller than the screen: its end must stay reachable. */
+  .center:has(#air details[open]) { position: static; }
   #air:not(:empty) { margin-top: 0; }
   figure svg { max-height: 55vh; }
   .actions { grid-area: actions; }
