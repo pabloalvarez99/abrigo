@@ -1,0 +1,141 @@
+//! The order must say only what the margins let it say.
+
+#[path = "../../thermal/fixture/mod.rs"]
+mod fixture;
+
+use abrigo_catalog::Fuel;
+use abrigo_economics::{Appraisal, Group, appraise_all, order, surely_ahead};
+use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::{Benefit, Range};
+use fixture::{house, winter};
+
+/// A small fixed generator, so the test is the same every time.
+struct Lcg(u64);
+
+impl Lcg {
+    fn unit(&mut self) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+    fn within(&mut self, r: Range) -> f64 {
+        r.lo + self.unit() * (r.hi - r.lo)
+    }
+}
+
+fn exact(v: f64) -> Range {
+    Range {
+        lo: v,
+        mid: v,
+        hi: v,
+    }
+}
+
+fn real() -> Vec<Appraisal> {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::Yes,
+        water_heater: Answer::No,
+    };
+    let spec = house(Fuel::Electricity, false);
+    appraise_all(&winter(), &spec, flames, &|_| Some(200.0))
+}
+
+#[test]
+fn noise_inside_the_margins_never_reverses_a_sure_order() {
+    let appraisals = real();
+    for lead in [Benefit::Money, Benefit::Warmth] {
+        let base = order(&appraisals, lead);
+        let mut random = Lcg(7);
+        let mut pairs = 0;
+        for _ in 0..2000 {
+            // One possible truth: any gain and any price inside the ranges.
+            let truth: Vec<f64> = base
+                .iter()
+                .map(|p| {
+                    let a = &p.appraisal;
+                    let gain = match (lead, a.saving_clp) {
+                        (Benefit::Money, Some(s)) => random.within(s),
+                        _ => random.within(a.warmer_c),
+                    };
+                    gain / random.within(a.cost).max(1_000.0)
+                })
+                .collect();
+            for (i, a) in base.iter().enumerate() {
+                for (j, b) in base.iter().enumerate() {
+                    if surely_ahead(a, b) {
+                        pairs += 1;
+                        assert!(truth[i] > truth[j], "{a:?}\n{b:?}");
+                    }
+                }
+                // Its true place in the group stays within the stated places.
+                let place = 1 + base
+                    .iter()
+                    .zip(&truth)
+                    .filter(|(o, t)| o.group == a.group && **t > truth[i])
+                    .count();
+                assert!(a.places.0 <= place && place <= a.places.1);
+            }
+        }
+        assert!(pairs > 0, "the order must still say something");
+    }
+}
+
+#[test]
+fn two_things_the_data_cannot_tell_apart_share_their_places() {
+    let like = |measure, saving: (f64, f64, f64)| Appraisal {
+        measure,
+        needs: Vec::new(),
+        refused: None,
+        cost: exact(100_000.0),
+        saving_clp: Some(Range {
+            lo: saving.0,
+            mid: saving.1,
+            hi: saving.2,
+        }),
+        warmer_c: exact(1.0),
+    };
+    let out = order(
+        &[
+            like(Measure::CeilingInsulation, (8000.0, 10_000.0, 12_000.0)),
+            like(Measure::WallInsulation, (7000.0, 10_100.0, 13_000.0)),
+            like(Measure::Draughtproofing, (1000.0, 2000.0, 3000.0)),
+        ],
+        Benefit::Money,
+    );
+    let places: Vec<_> = out
+        .iter()
+        .map(|p| (p.appraisal.measure, p.places))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (Measure::WallInsulation, (1, 2)),
+            (Measure::CeilingInsulation, (1, 2)),
+            (Measure::Draughtproofing, (3, 3)),
+        ]
+    );
+}
+
+#[test]
+fn what_safety_requires_is_priced_in_and_cheap_things_go_apart() {
+    let out = order(&real(), Benefit::Warmth);
+    let ceiling = out
+        .iter()
+        .find(|p| p.appraisal.measure == Measure::CeilingInsulation)
+        .unwrap();
+    assert_eq!(
+        ceiling.appraisal.needs,
+        [Measure::Ventilation, Measure::CoAlarm]
+    );
+    assert!(ceiling.appraisal.refused.is_none());
+    assert_eq!(ceiling.group, Group::Investment);
+    for p in &out {
+        if p.group == Group::NearlyFree {
+            assert!(p.appraisal.cost.hi <= abrigo_economics::NEARLY_FREE_CLP);
+        }
+    }
+}

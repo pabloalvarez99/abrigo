@@ -1,1 +1,201 @@
-//! Exact search for the best set of upgrades.
+//! What to fix first: every improvement tried on its own, together with what
+//! safety requires, and ordered by what it gives for each peso.
+//!
+//! The figures are ranges, so the order is stated with them. One improvement is
+//! **surely** ahead of another only if its worst case beats the other's best
+//! case; otherwise the data cannot tell them apart and each is shown with the
+//! places it could take. Noise inside the margins cannot reverse a sure pair
+//! (tested).
+
+use abrigo_catalog::{Climate, Cost, Fuel, HouseSpec, measure_cost};
+use abrigo_thermal::safety::{Flames, Measure, Reason};
+use abrigo_thermal::{Benefit, Range, assess};
+
+/// Up to this much, CLP at the dearest end, it counts as almost free (assumed).
+pub const NEARLY_FREE_CLP: f64 = 40_000.0;
+/// Below this, per month, a saving is not worth mentioning, CLP (assumed).
+const MIN_SAVING_CLP: f64 = 500.0;
+/// Below this, a gain in temperature is not worth mentioning, °C (assumed).
+const MIN_WARMER_C: f64 = 0.2;
+/// Divisor for something that costs nothing, CLP, so that its yield is finite.
+const FREE_CLP: f64 = 1_000.0;
+
+/// One improvement tried on one house.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Appraisal {
+    pub measure: Measure,
+    /// What the life rule obliges to do first; part of the price and the effect.
+    pub needs: Vec<Measure>,
+    /// Why it cannot be offered as things are.
+    pub refused: Option<Reason>,
+    pub cost: Range,
+    /// CLP saved in July at the same comfort, where the fuel has a price.
+    pub saving_clp: Option<Range>,
+    /// Degrees gained on the reference night burning the same fuel.
+    pub warmer_c: Range,
+}
+
+/// Tries `measure` on the house, adding the vents and the alarm if the life rule
+/// asks for them. Independent of the other measures, so callers may spread the
+/// calls over workers.
+///
+/// # Panics
+/// As [`assess`].
+pub fn appraise(
+    climate: &Climate,
+    spec: &HouseSpec,
+    flames: Flames,
+    measure: Measure,
+    price: &dyn Fn(Fuel) -> Option<f64>,
+) -> Appraisal {
+    let mut plan = vec![measure];
+    let (result, refused) = loop {
+        let result = assess(climate, spec, flames, &plan, price);
+        let reason = result
+            .blocked
+            .iter()
+            .find(|(m, _)| *m == measure)
+            .map(|&(_, r)| r);
+        let add = match reason {
+            Some(Reason::NoVentilation) => Measure::Ventilation,
+            Some(Reason::NoCoAlarm) => Measure::CoAlarm,
+            _ => break (result, reason),
+        };
+        if plan.contains(&add) {
+            break (result, reason);
+        }
+        plan.push(add);
+    };
+    let mut cost = Range {
+        lo: 0.0,
+        mid: 0.0,
+        hi: 0.0,
+    };
+    for m in &plan {
+        if let Some(Cost { lo, mid, hi, .. }) = measure_cost(m.id(), spec) {
+            cost = Range {
+                lo: cost.lo + lo,
+                mid: cost.mid + mid,
+                hi: cost.hi + hi,
+            };
+        }
+    }
+    plan.remove(0);
+    Appraisal {
+        measure,
+        needs: plan,
+        refused,
+        cost,
+        saving_clp: result.saving_clp,
+        warmer_c: result.warmer_c,
+    }
+}
+
+/// [`appraise`] over every measure.
+///
+/// # Panics
+/// As [`assess`].
+pub fn appraise_all(
+    climate: &Climate,
+    spec: &HouseSpec,
+    flames: Flames,
+    price: &dyn Fn(Fuel) -> Option<f64>,
+) -> Vec<Appraisal> {
+    Measure::ALL
+        .into_iter()
+        .map(|m| appraise(climate, spec, flames, m, price))
+        .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    /// Costs next to nothing and helps.
+    NearlyFree,
+    /// Costs money and helps.
+    Investment,
+    /// Does not help this house noticeably.
+    NotWorth,
+    /// Cannot be done safely as things are.
+    Refused,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placed {
+    pub appraisal: Appraisal,
+    pub group: Group,
+    /// Gain per peso: pesos a month, or degrees, depending on what leads.
+    pub per_peso: Range,
+    /// Best and worst place inside its group, from 1, that the margins allow.
+    pub places: (usize, usize),
+}
+
+fn gain(a: &Appraisal, lead: Benefit) -> (Range, f64) {
+    match (lead, a.saving_clp) {
+        (Benefit::Money, Some(saving)) => (saving, MIN_SAVING_CLP),
+        _ => (a.warmer_c, MIN_WARMER_C),
+    }
+}
+
+fn per_peso(gain: Range, cost: Range) -> Range {
+    let by = |g: f64, c: f64| g / c.max(FREE_CLP);
+    // A dearer price shrinks a gain and also shrinks a loss towards zero.
+    let ends = [
+        by(gain.lo, cost.lo),
+        by(gain.lo, cost.hi),
+        by(gain.hi, cost.lo),
+        by(gain.hi, cost.hi),
+    ];
+    Range {
+        lo: ends.into_iter().fold(f64::INFINITY, f64::min),
+        mid: by(gain.mid, cost.mid),
+        hi: ends.into_iter().fold(f64::NEG_INFINITY, f64::max),
+    }
+}
+
+/// Whether `a` beats `b` whatever the truth inside both margins.
+pub fn surely_ahead(a: &Placed, b: &Placed) -> bool {
+    a.group == b.group && a.per_peso.lo > b.per_peso.hi
+}
+
+/// Groups the appraisals and orders each group by its central yield, saying
+/// which places the margins allow. `lead` is what this household needs first:
+/// money, or warmth in a home that is too cold.
+pub fn order(appraisals: &[Appraisal], lead: Benefit) -> Vec<Placed> {
+    let mut placed: Vec<Placed> = appraisals
+        .iter()
+        .map(|a| {
+            let (value, least) = gain(a, lead);
+            let warms = a.warmer_c.mid >= MIN_WARMER_C;
+            let group = if a.refused.is_some() {
+                Group::Refused
+            } else if value.mid < least && !warms {
+                Group::NotWorth
+            } else if a.cost.hi <= NEARLY_FREE_CLP {
+                Group::NearlyFree
+            } else {
+                Group::Investment
+            };
+            Placed {
+                group,
+                per_peso: per_peso(value, a.cost),
+                places: (1, 1),
+                appraisal: a.clone(),
+            }
+        })
+        .collect();
+    placed.sort_by(|a, b| {
+        (a.group as u8)
+            .cmp(&(b.group as u8))
+            .then(b.per_peso.mid.total_cmp(&a.per_peso.mid))
+            .then(a.appraisal.measure.cmp(&b.appraisal.measure))
+    });
+    let all = placed.clone();
+    for p in &mut placed {
+        let peers = all.iter().filter(|o| o.group == p.group);
+        let size = peers.clone().count();
+        let above = peers.clone().filter(|o| surely_ahead(o, p)).count();
+        let below = peers.filter(|o| surely_ahead(p, o)).count();
+        p.places = (above + 1, size - below);
+    }
+    placed
+}
