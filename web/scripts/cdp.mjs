@@ -1,6 +1,6 @@
 // A minimal DevTools client for headless Chromium, no GPU, no dependencies.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,9 +32,10 @@ function chromiumPath() {
 }
 
 export async function browser() {
+  const profile = mkdtempSync(join(tmpdir(), "abrigo-cdp-"));
   const chrome = spawn(chromiumPath(), [
     "--headless", "--disable-gpu", "--remote-debugging-port=0", "--hide-scrollbars",
-    `--user-data-dir=${mkdtempSync(join(tmpdir(), "cdp-"))}`, "about:blank",
+    `--user-data-dir=${profile}`, "about:blank",
   ]);
   const endpoint = await new Promise((resolve) => chrome.stderr.on("data", (d) => {
     const m = /DevTools listening on (ws:\S+)/.exec(String(d));
@@ -64,5 +65,13 @@ export async function browser() {
     });
   const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   await send("Runtime.enable");
-  return { send, run, close: () => { ws.close(); chrome.kill(); } };
+  // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
+  const remove = () => rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  process.once("exit", remove);
+  const close = () => {
+    ws.close();
+    chrome.once("exit", remove);
+    chrome.kill();
+  };
+  return { send, run, close };
 }
