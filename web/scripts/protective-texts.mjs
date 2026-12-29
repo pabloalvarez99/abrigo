@@ -74,7 +74,7 @@ export const texts = [
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
 
   // A stove or a flue nobody has named or checked.
-  { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, trátala como fuego que bota los gases adentro.", en: "If you do not know which heater you have, treat it as a fire that vents its gases into the house." },
+  { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida.", en: "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on." },
   { id: "flue-first", scene: "flueUnchecked", about: LIST, leads: true, es: "No selles ni aísles hasta que un instalador revise la estufa y el cañón.", en: "Do not seal or insulate until an installer has checked the stove and its flue." },
 
   // Only on the printed sheet (`sheet`), each in a paragraph of its own.

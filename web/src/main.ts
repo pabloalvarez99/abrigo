@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED, warning } from "./life";
+import { flueBlocks, forEngine, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -72,27 +72,26 @@ for (const type of ["focusin", "change"]) {
 
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const words = (code: string) => warning(code, heater, marked.woodStove, marked.rest);
-  const say = (code: string) => `<p data-code="${code}">${esc(words(code).text[lang])} <a href="${esc(words(code).url)}" rel="noreferrer">${linkName(code)}</a></p>`;
-  const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
-  app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove, marked.rest).map(say).join("");
-  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);
+  const say = (code: string) => `<p data-code="${code}">${esc(WARNINGS[code]!.text[lang])} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
+  const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
+  app.querySelector("#life")!.innerHTML = codes.map(say).join("");
+  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
-  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(LIFE).map(say).join("")}<p>${dial(t("emergency"))}</p>`;
+  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(WARNINGS).map(say).join("")}<p>${dial(t("emergency"))}</p>`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
 }
 
-const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater" };
+const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater", gasCooker: "gas-cooker" };
 
 /** An answer that brings a warning brings it into view: the question may be a screen below it. */
 function reveal(question: string, answer: string): void {
   if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
   else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
-  else if (answer === "yes") app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
+  else if (answer === "yes" || answer === UNKNOWN) app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
 /** Every heater, by the names of the catalog, for when there is no engine to ask. */
@@ -535,7 +534,8 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${linkName(w.code)}</a></p>`;
   // What is already up top, from the answers themselves, is not said twice.
   const up = lifeCodes(scenario.flames, scenario.heater, scenario.woodStove, scenario.rest);
-  const [worst, ...others] = warnings.filter((w) => !up.includes(w.code));
+  const above = saidAlready(up, scenario.heater, scenario.rest);
+  const [worst, ...others] = warnings.filter((w) => !above.includes(w.code));
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
   const air = warnings.length
     ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${worst ? say(worst) : ""}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`

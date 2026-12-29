@@ -12,7 +12,7 @@ export const UNVENTED = ["kerosene", "lpg", "brazier"];
 const AIR = "https://energia.gob.cl/node/22743";
 
 /** Warnings whose advice about sleeping is ours: the linked page does not say it. */
-export const OWN_SLEEP = ["co-indoors", "co-second-stove"];
+export const OWN_SLEEP = ["co-indoors", "co-open", "co-unknown", "co-second-stove"];
 
 export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
@@ -36,6 +36,13 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
       en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood.",
     },
   },
+  "gas-cooker": {
+    url: AIR,
+    text: {
+      es: "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
+      en: "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open.",
+    },
+  },
   "co-water-heater": {
     url: AIR,
     text: {
@@ -54,6 +61,15 @@ export const OPEN_STOVE: { url: string; text: Text } = {
   text: {
     es: "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
     en: "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131.",
+  },
+};
+
+/** «I do not know which heater I have» names no fuel: whoever answers it may burn anything. */
+export const UNKNOWN_STOVE: { url: string; text: Text } = {
+  url: AIR,
+  text: {
+    es: "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+    en: "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If you get a headache, dizziness or nausea: get outside and call 131.",
   },
 };
 
@@ -120,21 +136,41 @@ export const OPEN = ["salamander", "fireplace"];
 export const flueBlocks = (flueChecked: FlameAnswer, heater: string): boolean =>
   (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
 
-/** The words of a warning for this home: an open wood stove has its own for `co-indoors`. */
-export const warning = (code: string, heater: string, stove = "", rest = ""): { url: string; text: Text } =>
-  code === "co-indoors" && OPEN.includes(stove) && !UNVENTED.includes(heating(heater, rest)) && heater !== UNKNOWN && lifeCodes({ brazier: "", otherStove: "", waterHeater: "" }, heater, stove, rest).includes(code)
-    ? OPEN_STOVE
-    : LIFE[code]!;
+/** Every warning the page can put up by itself, by code. */
+export const WARNINGS: Record<string, { url: string; text: Text }> = { ...LIFE, "co-open": OPEN_STOVE, "co-unknown": UNKNOWN_STOVE };
 
-/** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
-export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = "", rest = ""): string[] {
-  // An open wood stove lets its smoke into the room, if wood may be what heats it.
-  // So does one drawn before «none of those, electricity»: the two answers do not agree.
-  const open = OPEN.includes(stove) && (["", UNKNOWN, "wood"].includes(heating(heater, rest)) || (heater === NONE && rest === "electric"));
+type Fires = Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer> & { gasCooker?: FlameAnswer };
+
+/**
+ * What the marked answers call for, the gravest first. A question left unanswered says nothing;
+ * «I do not know» counts as yes. A brazier that heats the home is told to leave it, not how to use it.
+ */
+export function lifeCodes(flames: Fires, heater: string, stove = "", rest = ""): string[] {
+  const h = heating(heater, rest);
+  const there = (a: FlameAnswer | undefined) => a === "yes" || a === UNKNOWN;
+  // An open wood stove lets its smoke into the room, if wood may be what heats it; a wood stove
+  // nobody has picked counts as one. So does one drawn before «none of those, electricity»: the two
+  // answers do not agree.
+  const open =
+    (OPEN.includes(stove) && (["", UNKNOWN, "wood"].includes(h) || (heater === NONE && rest === "electric"))) ||
+    (h === "wood" && (!stove || stove === UNKNOWN));
   return [
-    (open || UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
-    (flames.brazier === "yes" || heater === "brazier") && "co-brazier",
-    flames.waterHeater === "yes" && "co-water-heater",
-    flames.otherStove === "yes" && "co-second-stove",
+    (h === "kerosene" || h === "lpg") && "co-indoors",
+    h === UNKNOWN && "co-unknown",
+    open && "co-open",
+    (there(flames.brazier) || h === "brazier") && "co-brazier",
+    there(flames.waterHeater) && "co-water-heater",
+    there(flames.otherStove) && "co-second-stove",
+    there(flames.gasCooker) && "gas-cooker",
   ].filter((c): c is string => !!c);
+}
+
+/**
+ * Of the engine's own warnings, those the lines above already say for this home. Its `co-indoors`
+ * is the open stove's or the unknown heater's there, and beside a brazier that heats the home it
+ * would say how to use what has just been told to leave.
+ */
+export function saidAlready(codes: string[], heater: string, rest: string): string[] {
+  const indoors = codes.includes("co-open") || codes.includes("co-unknown") || heating(heater, rest) === "brazier";
+  return indoors ? [...codes, "co-indoors"] : codes;
 }

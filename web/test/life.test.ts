@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, unanswered, UNKNOWN, UNVENTED, warning } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, unanswered, UNKNOWN, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
 ask({ v: 1, op: "climate", city: "concepcion", csv: readFileSync(new URL("../../data/climate/concepcion.csv", import.meta.url), "utf8") });
 
-const all = { brazier: "yes", otherStove: "yes", gasCooker: "no", waterHeater: "yes", vents: "no", coAlarm: "no" } as const;
+const all = { brazier: "yes", otherStove: "yes", gasCooker: "yes", waterHeater: "yes", vents: "no", coAlarm: "no" } as const;
+
+const quiet = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
 
 describe("warnings shown without the engine", () => {
   it("say what the engine says, word for word", () => {
@@ -25,15 +27,18 @@ describe("warnings shown without the engine", () => {
     const { warnings } = ask<{ warnings: { code: string; url: string; text: { es: string; en: string } }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: "wood", woodStove: "fireplace", heats: "part", flames: all, bills: [], measures: [] });
     const theirs = warnings.find((w) => w.code === "co-indoors")!;
     expect({ url: theirs.url, text: theirs.text }).toEqual(OPEN_STOVE);
-    for (const stove of OPEN) for (const heater of ["", "wood"]) expect(warning("co-indoors", heater, stove)).toBe(OPEN_STOVE);
-    // A drawing left behind does not speak for a paraffin heater, nor for none drawn.
-    for (const heater of ["kerosene", "lpg", "brazier", UNKNOWN]) expect(warning("co-indoors", heater, "fireplace"), heater).toBe(LIFE["co-indoors"]);
-    expect(warning("co-indoors", "", "")).toBe(LIFE["co-indoors"]);
+    for (const stove of OPEN) for (const heater of ["", "wood"]) expect(lifeCodes(quiet, heater, stove), stove).toContain("co-open");
+    // A drawing left behind does not speak for a paraffin heater.
+    for (const heater of ["kerosene", "lpg", "brazier"]) expect(lifeCodes(quiet, heater, "fireplace"), heater).not.toContain("co-open");
+    // Wood with no stove picked counts as open; nothing marked at all says nothing.
+    for (const stove of ["", UNKNOWN]) expect(lifeCodes(quiet, "wood", stove), stove).toEqual(["co-open"]);
+    expect(lifeCodes(quiet, "", "")).toEqual([]);
+    expect(saidAlready(["co-open"], "wood", "")).toContain("co-indoors");
   });
 
   it("count an unknown heater as fire, and seal nothing around it", () => {
     const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
-    expect(lifeCodes(none, UNKNOWN)).toEqual(["co-indoors"]);
+    expect(lifeCodes(none, UNKNOWN)).toEqual(["co-unknown"]);
     const told = forEngine({ heater: UNKNOWN, rest: "", flames: none, measures: [] }, "electric").heater;
     expect(UNVENTED).toContain(told);
     const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
@@ -41,7 +46,8 @@ describe("warnings shown without the engine", () => {
   });
 
   it("say to take a brazier out when it is what heats the home", () => {
-    expect(lifeCodes({ brazier: "no", otherStove: "no", waterHeater: "no" }, "brazier")).toEqual(["co-indoors", "co-brazier"]);
+    expect(lifeCodes({ brazier: "no", otherStove: "no", waterHeater: "no" }, "brazier")).toEqual(["co-brazier"]);
+    expect(saidAlready(["co-brazier"], "brazier", "")).toContain("co-indoors");
   });
 
   it("seal nothing while a fire question is unanswered", () => {
@@ -70,7 +76,7 @@ describe("warnings shown without the engine", () => {
       const r = ask<{ ok: boolean; warnings: { code: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: "wood", woodStove: stove, heats: "part", flames: { ...all, ...none }, bills: [], measures: [] });
       expect(r.ok, stove).toBe(true);
       expect(r.warnings.some((w) => w.code === "co-indoors"), stove).toBe(OPEN.includes(stove));
-      expect(lifeCodes(none, "wood", stove).includes("co-indoors"), stove).toBe(OPEN.includes(stove));
+      expect(lifeCodes(none, "wood", stove).includes("co-open"), stove).toBe(OPEN.includes(stove));
     }
     expect(lifeCodes(none, "electric", "fireplace")).toEqual([]);
   });

@@ -101,7 +101,7 @@ describe("every combination of answers", () => {
       // b) A salamander drawn, then «none of those», whatever comes next short of naming a flued heater.
       for (const rest of ["", "wood", "electric", UNKNOWN]) expect(closes(NONE, rest, "salamander", "yes", usual), rest).toEqual([]);
     }
-    expect(lifeCodes(safe as Parameters<typeof lifeCodes>[0], NONE, "salamander", "electric")).toContain("co-indoors");
+    expect(lifeCodes(safe as Parameters<typeof lifeCodes>[0], NONE, "salamander", "electric")).toContain("co-open");
     // The controls: without them a refusal of everything would pass.
     expect(closes("electric", "", "", "", "wood")).toEqual(SEALS);
     expect(closes(NONE, "electric", "", "", "wood")).toEqual(SEALS);

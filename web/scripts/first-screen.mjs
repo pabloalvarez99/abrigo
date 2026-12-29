@@ -12,13 +12,16 @@ const widen = `{
   document.head.append(style);
 }`;
 const look = `(() => {
-  const said = [...document.querySelectorAll('.nojs div[lang=es] p')].slice(0, ${MUST});
+  const said = [...document.querySelectorAll('.nojs div[lang=es] p')].filter((p) => !p.querySelector('a[href="#en"]')).slice(0, ${MUST});
+  const english = document.querySelector('.nojs a[href="#en"]');
   const call = document.querySelector('.nojs a[href="tel:131"]');
   return {
     found: said.length,
     low: said.map((p, i) => ({ i, bottom: Math.round(p.getBoundingClientRect().bottom), shown: p.checkVisibility() }))
       .filter((p) => !p.shown || p.bottom > innerHeight),
     call: !!call && call.getBoundingClientRect().bottom <= innerHeight,
+    english: !!english && !!document.getElementById('en') && english.getBoundingClientRect().bottom <= innerHeight,
+    bottom: said.map((p) => Math.round(p.getBoundingClientRect().bottom)),
     script: !!document.querySelector('header'),
   };
 })()`;
@@ -41,6 +44,8 @@ for (const mode of ["off", "delayed"]) {
   if (seen.script) failures.push(`${mode}: the script ran`);
   if (seen.found !== MUST) failures.push(`${mode}: ${seen.found} of ${MUST} paragraphs in the page`);
   for (const p of seen.low) failures.push(`${mode}: paragraph ${p.i} is not on the first screen (${p.shown ? `ends at ${p.bottom}` : "hidden"})`);
+  if (!seen.english) failures.push(`${mode}: the way to the English words is not on the first screen`);
+  console.log(`${mode}: the paragraphs end at ${seen.bottom} of 640`);
   if (!seen.call) failures.push(`${mode}: the number to call is not on the first screen`);
   close();
 }
