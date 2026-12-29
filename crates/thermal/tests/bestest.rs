@@ -139,6 +139,11 @@ fn case(heavy: bool) -> Building {
 }
 
 fn run(building: &Building, thermostat: bool) -> Vec<HourResult<f64>> {
+    run_under(building, thermostat, true)
+}
+
+/// `cold_sky` false makes the sky as warm as the air, to see what it weighs.
+fn run_under(building: &Building, thermostat: bool, cold_sky: bool) -> Vec<HourResult<f64>> {
     let weather = weather();
     let planes: Vec<Plane> = building
         .surfaces
@@ -161,7 +166,11 @@ fn run(building: &Building, thermostat: bool) -> Vec<HourResult<f64>> {
             let w = &weather[i];
             hour.outdoor_c = w.dry_bulb;
             hour.wind_ms = w.wind;
-            hour.sky_ir = w.sky_ir;
+            hour.sky_ir = if cold_sky {
+                w.sky_ir
+            } else {
+                5.6704e-8 * (w.dry_bulb + 273.15).powi(4)
+            };
             let sun = sun(i);
             for (light, plane) in hour.incident.iter_mut().zip(&planes) {
                 let on = perez(sun, w.light, *plane, 0.2);
@@ -250,4 +259,14 @@ fn case_900_heavy_construction() {
     ]);
     assert!(outside.is_empty(), "{outside:#?}");
     const { assert!(abrigo_thermal::VALIDATED) };
+}
+
+/// Why 600FF bottoms out near the cold end of the published range: longwave
+/// loss to the clear sky accounts for about a kelvin of it.
+#[test]
+fn the_cold_sky_weighs_about_a_kelvin_on_the_coldest_hour() {
+    let with = temperatures(&run(&case(false), false))[0];
+    let without = temperatures(&run_under(&case(false), false, false))[0];
+    println!("600FF minimum: {with:.2} with the sky, {without:.2} without");
+    assert!((0.8..1.7).contains(&(without - with)));
 }
