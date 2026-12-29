@@ -301,6 +301,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     ].join(" ").trim();
     card.querySelector("[data-first]")!.textContent = needs && !item.refused ? `${t("withThese")} ${needs}.` : "";
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
+    card.classList.toggle("elsewhere", item.notHere);
     // A refused card says why before anyone ticks it.
     if (item.refused && item.reason) {
       card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${item.reason[lang]}`;
@@ -366,8 +367,10 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
   // What costs nothing and can be done tonight, in the official words, ahead of anything to buy.
-  const tonight = warnings.filter((w) => w.code === "co-indoors" || (w.code === "co-brazier" && scenario.flames.brazier === "yes"));
-  $("#now").innerHTML = tonight.length ? `<div class="now"><h3>${t("today")}</h3>${tonight.map(say).join("")}</div>` : "";
+  const tonight = [...(scenario.flames.brazier === "yes" ? base.warnings.filter((w) => w.code === "co-brazier") : []), ...base.steps];
+  $("#now").innerHTML = tonight.length
+    ? `<div class="now"><h3>${t("today")}</h3>${tonight.map((s) => `<p>${esc(s.text[lang])} <a href="${esc(s.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("")}</div>`
+    : "";
   // Rewriting the same text would make a screen reader read it all again on every tap.
   const box = $("#air");
   const said = warnings.map((w) => `${lang}:${w.code}`).join();
@@ -427,5 +430,12 @@ ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
   $("#when").textContent = t("approx").replace("{time}", new Date().toLocaleTimeString(lang === "es" ? "es-CL" : "en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 }
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("./sw.js");
+// With storage blocked the page works the same, only without the offline copy.
+if (import.meta.env.PROD) {
+  try {
+    void navigator.serviceWorker?.register("./sw.js").catch(() => {});
+  } catch {
+    // Reading `navigator.serviceWorker` itself can be refused.
+  }
+}
 void load();

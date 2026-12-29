@@ -8,7 +8,7 @@ use abrigo_catalog::{
     usual_heated_fraction, usual_heater,
 };
 use abrigo_economics::appraise_with;
-use abrigo_thermal::safety::{Answer, Flames, Measure, Reason};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, first_steps};
 use abrigo_thermal::{Variant, assess_with};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
@@ -323,6 +323,15 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
                 blocked["add"] = Value::Null;
             }
         }
+        // What to do tonight, before anything is bought: official words, each with its page.
+        answer["steps"] = first_steps(
+            main.heater.fuel,
+            main.heater.vents_indoors(),
+            home.flames,
+        )
+        .iter()
+        .map(|s| json!({"id": s.id, "url": s.source_url, "text": {"es": s.text_es, "en": s.text_en}}))
+        .collect();
         answer["costs"] = Value::Object(costs);
         answer["calibrated"] = json!(fitted.is_some());
         answer["billsUnexplained"] = json!(home.billed && fitted.is_none());

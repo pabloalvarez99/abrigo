@@ -62,7 +62,7 @@ legend { font-weight: 700; padding: 0; }
 .measure small:empty, .measure strong:empty { display: none; }
 .measure strong[data-first] { color: var(--ink); font-size: 1rem; }
 .measure.refused { border-color: var(--danger); }
-.measure[hidden] { display: none; }
+.measure[hidden], .measure.elsewhere { display: none; }
 .measure button { width: 100%; font-weight: 700; }
 .fires { margin-top: 1.2rem; }
 .icons { display: block; color: var(--soft); }

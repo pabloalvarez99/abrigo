@@ -30,6 +30,8 @@ const FIGURES = "#temps";
 const card = (id) => `.measure[data-id="${id}"] input`;
 const warning = (scene, es, en, url, extra = {}) => ({ scene, es, en, url, about: LIST, ...extra });
 
+const step = (scene, id, es, en) => ({ scene, id, es, en, about: LIST });
+
 export const texts = [
   // What the page is not: not a measurement, not tonight, not fully validated.
   { id: "estimate", scene: "asArrived", about: FIGURES, es: "Son estimaciones con margen, no mediciones: una noche fría de un invierno típico, no la de hoy.", en: "Estimates with a margin, not measurements: a cold night of a typical winter, not tonight." },
@@ -56,6 +58,12 @@ export const texts = [
   warning("asArrived", "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano.", "Your home is below the 18 °C the WHO proposes as a healthy minimum.", WHO_COLD, { id: "cold-home" }),
   warning("draughts", "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda", "Sealing or insulating without vents will leave the house damper", WHO_DAMP, { id: "damp-if-unvented" }),
   warning("works", "Detrás de cortinas cerradas el vidrio queda más frío y se moja.", "Behind closed curtains the glass gets colder and wetter.", WHO_DAMP, { id: "curtains-damp" }),
+
+  // What to do tonight, in the official words.
+  step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
+  step("kerosene", "air-while-on", "Deja que entre aire mientras la estufa esté encendida.", "Let air in while the heater is on."),
+  step("kerosene", "yearly-service", "Haz la mantención una vez al año en un servicio técnico autorizado.", "Have it serviced once a year by an authorised technician."),
+  step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
 
   // Why a measure is refused: read before its box.
   { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },

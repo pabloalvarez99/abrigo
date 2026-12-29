@@ -15,6 +15,8 @@ export interface Appraised {
   needs: string[];
   /** Cannot be done safely as things are. */
   refused: boolean;
+  /** This home has no such part, so the card is not shown. */
+  notHere: boolean;
   reason: { es: string; en: string } | null;
   /** For something free to do, only what safety adds. */
   cost: Range | null;

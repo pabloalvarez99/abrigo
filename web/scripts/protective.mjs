@@ -12,7 +12,7 @@ const inspect = `(entry, say) => {
   const problems = [];
   scrollTo(0, 0);
   const about = document.querySelector(entry.about);
-  const block = el.closest("#air, .measure, .fires, #notes, .caveat") ?? el;
+  const block = el.closest("#air, #now, .measure, .fires, #notes, .caveat") ?? el;
   if (!about) problems.push("has nothing to be above: " + entry.about);
   else if (block.getBoundingClientRect().top > about.getBoundingClientRect().top + 1)
     problems.push("starts below what it warns about");

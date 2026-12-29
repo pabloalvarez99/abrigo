@@ -43,6 +43,8 @@ pub fn card(a: &Appraisal, spec: &HouseSpec) -> Value {
         // Nothing to do «first» for what will not be done.
         "needs": a.needs.iter().filter(|_| a.refused.is_none()).map(|m| m.id()).collect::<Vec<_>>(),
         "refused": a.refused.is_some(),
+        // A home with others above or below has no roof or floor of its own to insulate.
+        "notHere": a.refused == Some(Reason::NotThisHouse),
         "cost": (cost.hi > 0.0).then(|| encode::range(cost)),
         "ifBought": own.filter(|_| free).map(encode::range),
         "saving": a.saving_clp.map(encode::range),

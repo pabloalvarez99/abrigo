@@ -46,6 +46,7 @@ export interface Result {
   validated: boolean;
   calibrated: boolean;
   billsUnexplained: boolean;
+  steps: { id: string; url: string; text: { es: string; en: string } }[];
   priceAssumed: boolean;
 }
 

@@ -1,6 +1,6 @@
 // A minimal DevTools client for headless Chromium, no GPU, no dependencies.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,8 +31,13 @@ function chromiumPath() {
   return found;
 }
 
-export async function browser() {
+/** `blockStorage` sets «block all site data», as a careful person may. */
+export async function browser({ blockStorage = false } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "abrigo-cdp-"));
+  if (blockStorage) {
+    mkdirSync(join(profile, "Default"));
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ profile: { default_content_setting_values: { cookies: 2 } } }));
+  }
   const chrome = spawn(chromiumPath(), [
     "--headless", "--disable-gpu", "--remote-debugging-port=0", "--hide-scrollbars",
     `--user-data-dir=${profile}`, "about:blank",
@@ -46,9 +51,13 @@ export async function browser() {
   await new Promise((r) => (ws.onopen = r));
   let id = 0;
   const waiting = new Map();
+  const errors = [];
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
-    if (m.method === "Runtime.exceptionThrown") console.error(m.params.exceptionDetails.exception?.description);
+    if (m.method === "Runtime.exceptionThrown") {
+      errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+      console.error(errors.at(-1));
+    }
     waiting.get(m.id)?.(m.result);
   };
   // A browser that stops answering must fail the check, not hang it.
@@ -78,5 +87,5 @@ export async function browser() {
     chrome.once("exit", remove);
     chrome.kill();
   };
-  return { send, run, close };
+  return { send, run, close, errors };
 }
