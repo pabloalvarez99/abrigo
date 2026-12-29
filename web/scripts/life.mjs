@@ -79,6 +79,12 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     else await run(set(name, blocked ? "" : "electric"));
   }
   if (!blocked) {
+    // An open wood stove is said by its drawing: its warning is up in the same turn.
+    await run(set("heater", "wood"));
+    const open = await run(`(()=>{const r=document.querySelector('input[name=woodStove][value=salamander]');r.scrollIntoView({block:'center'});r.click();
+      const p=document.querySelector('#life p');return !!p&&p.getBoundingClientRect().bottom>0&&p.getBoundingClientRect().top<innerHeight})()`);
+    if (!open) failures.push("engine working: an open stove showed nothing at once");
+    await run("document.querySelector('input[name=woodStove][value=double]').click()");
     // With an unknown heater the figures still come, and say what they assume.
     await run(set("heater", "unknown"));
     const said = "/parafina|paraffin/i.test(document.querySelector('#notes').textContent)";

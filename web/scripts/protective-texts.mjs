@@ -59,7 +59,7 @@ export const texts = [
   warning("draughts", "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda", "Sealing or insulating without vents will leave the house damper", WHO_DAMP, { id: "damp-if-unvented" }),
   warning("works", "Detrás de cortinas cerradas el vidrio queda más frío y se moja.", "Behind closed curtains the glass gets colder and wetter.", WHO_DAMP, { id: "curtains-damp" }),
 
-  { id: "real-homes", scene: "asArrived", about: "footer", es: "Frente a lo que mide una encuesta para una casa entera: en Santiago calculamos 13 % menos de lo que la gente gasta; en Puerto Montt, 36 % menos, sin explicación todavía; en Temuco, 10 % menos; en Coyhaique, 32 % menos; en Concepción, 29 % más.", en: "Against what a survey measured for a whole home: in Santiago we compute 13 % less than people use; in Puerto Montt 36 % less, not yet explained; in Temuco 10 % less; in Coyhaique 32 % less; in Concepción 29 % more." },
+  { id: "real-homes", scene: "asArrived", about: "footer", es: "Frente a lo que mide una encuesta para una casa entera: en Santiago calculamos 13 % menos de lo que la gente gasta; en Puerto Montt, 12 % menos; en Temuco, 16 % más; en Coyhaique, 1 % más; en Concepción, 84 % más: queda fuera del margen y aún no sabemos por qué.", en: "Against what a survey measured for a whole home: in Santiago we compute 13 % less than people use; in Puerto Montt 12 % less; in Temuco 16 % more; in Coyhaique 1 % more; in Concepción 84 % more: that is outside the margin and we do not know why yet." },
 
   // What to do tonight, in the official words.
   step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),

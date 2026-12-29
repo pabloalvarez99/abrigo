@@ -23,7 +23,9 @@ export const PRESENT = ["vents", "coAlarm"] as const;
 export type Present = (typeof PRESENT)[number];
 export const ANSWERS = ["", "unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
-export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame | Present, FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
+/** The wood stoves of crates/catalog, in the order they are drawn. */
+export const STOVES = ["certified", "double", "single", "cooker", "salamander", "fireplace"] as const;
+export interface Scenario { city: string; house: string; heater: string; woodStove: string; flames: Record<Flame | Present | "flueChecked", FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
 export const HEATS = ["part", "all"] as const;
 export type Heats = (typeof HEATS)[number];
 export interface Bill { month: number; clp: number }
