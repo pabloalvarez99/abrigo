@@ -4,7 +4,7 @@
 //! that crate simulates: 120 mm glass wool above the ceiling, 50 mm EPS on the
 //! walls or floor, double glazing in place of the windows.
 
-use crate::{HouseSpec, Source};
+use crate::{HouseSpec, Source, UF_CLP as UF};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cost {
@@ -14,21 +14,20 @@ pub struct Cost {
     pub source: Source,
 }
 
-/// UF used by the MINVU price table itself.
-const UF: f64 = 38_377.09;
-
+// Every range mixes a published figure with quantities or ends of our own, so
+// all of them are marked assumed; the name says where the unit price is from.
 const MINVU: Source = Source {
-    name: "MINVU, DS27 reference unit prices, Región Metropolitana 2025; upper end estimated",
+    name: "Unit prices: MINVU DS27, Región Metropolitana 2025; quantities and range ours",
     url: "https://www.minvu.gob.cl/wp-content/uploads/2025/03/TABLA-DE-PRECIOS-REFERENCIALES-DS-27-REGION-METROPOLITANA.pdf",
     date: "2026-12-28",
-    assumed: false,
+    assumed: true,
 };
 
 const MARKET: Source = Source {
-    name: "Jobbing, installed price ranges 2026",
+    name: "Installed prices: Jobbing 2026 and MINVU DS27; middle value ours",
     url: "https://www.jobbing.cl/precios/aislar-termicamente-casa-precio",
     date: "2026-12-28",
-    assumed: false,
+    assumed: true,
 };
 
 const GUESS: Source = Source {
