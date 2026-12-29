@@ -4,6 +4,7 @@
 mod fixture;
 
 use abrigo_catalog::Fuel;
+use abrigo_economics::district::{Stock, district};
 use abrigo_economics::{Appraisal, Group, appraise, appraise_all, order, surely_ahead};
 use abrigo_thermal::safety::{Answer, Flames, Kind, Measure, Reason};
 use abrigo_thermal::{Benefit, Range};
@@ -227,4 +228,43 @@ fn a_cooker_without_confirmed_vents_refuses_the_works() {
         let a = appraise(&winter(), &spec, flames, Measure::CeilingInsulation, &price);
         assert_eq!(a.refused, Some(Reason::NoVentilation));
     }
+}
+
+/// A neighbourhood's figures add up home by home, and unflued homes wait.
+#[test]
+fn a_neighbourhood_adds_up_and_leaves_unflued_homes_waiting() {
+    let price = |_| Some(150.0);
+    let clean = Stock {
+        spec: house(Fuel::Electricity, false),
+        homes: 100.0,
+    };
+    let unflued = Stock {
+        spec: house(Fuel::Kerosene, false),
+        homes: 40.0,
+    };
+    let of = |stock: &[Stock], m| {
+        district(&winter(), stock, &price)
+            .into_iter()
+            .find(|w| w.measure == m)
+            .unwrap()
+    };
+    let m = Measure::CeilingInsulation;
+    let alone = of(std::slice::from_ref(&clean), m);
+    let both = of(&[clean.clone(), unflued], m);
+    assert_eq!(both.homes, 100.0);
+    assert_eq!(both.homes_blocked, 40.0);
+    assert_eq!(both.cost, alone.cost);
+    let twice = Stock {
+        homes: 200.0,
+        ..clean.clone()
+    };
+    let double = of(&[twice], m);
+    assert!((double.cost.mid - 2.0 * alone.cost.mid).abs() < 1e-6 * alone.cost.mid);
+    assert!((double.per_peso.mid - alone.per_peso.mid).abs() < 1e-12);
+    assert!(alone.per_peso.lo <= alone.per_peso.mid && alone.per_peso.mid <= alone.per_peso.hi);
+    let all = district(&winter(), &[clean], &price);
+    assert!(
+        all.windows(2)
+            .all(|w| w[0].per_peso.mid >= w[1].per_peso.mid)
+    );
 }

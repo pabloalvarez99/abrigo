@@ -7,6 +7,7 @@
 //! places it could take. Noise inside the margins cannot reverse a sure pair
 //! (tested).
 
+pub mod district;
 mod room;
 
 pub use room::{RoomOption, RoomPlan, WINTER_MONTHS, warm_one_room};
