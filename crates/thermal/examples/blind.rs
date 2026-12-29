@@ -11,7 +11,7 @@
 //!
 //! `cargo run --release -p abrigo-thermal --example blind -- casas.csv`
 
-use abrigo_catalog::{CITIES, Climate, HEATERS, HouseSpec, houses, usual_heated_fraction};
+use abrigo_catalog::{CITIES, Climate, Fuel, HEATERS, HouseSpec, houses, usual_heated_fraction};
 use abrigo_thermal::sim::Tune;
 use abrigo_thermal::{Variant, monthly_heating_kwh_with};
 
@@ -58,6 +58,11 @@ fn main() {
                 spec = scaled(&spec, area.parse().expect("area"));
             }
             spec.heater = kind.heater;
+            // The record of what was predicted before the figures were seen
+            // used 0.65 for wood stoves: it is not rewritten.
+            if spec.heater.fuel == Fuel::Firewood {
+                spec.heater.efficiency = 0.65;
+            }
             spec.heated_fraction = if share.is_empty() {
                 usual_heated_fraction(city.slug).expect("share")
             } else {

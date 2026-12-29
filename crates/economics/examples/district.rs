@@ -8,8 +8,12 @@
 //! and get no figures. The Census does not say which way a flat looks: a third
 //! is put each way, and the margins also cover all of them looking one way.
 
-use abrigo_catalog::{CITIES, Climate, HEATERS, fuel_price, houses, usual_heated_fraction};
+use abrigo_catalog::{
+    CITIES, Climate, HEATERS, WOOD_STOVES, fuel_price, houses, usual_heated_fraction,
+    wood_stove_shares,
+};
 use abrigo_economics::district::{Stock, Work, district};
+use abrigo_thermal::{Variant, set_wood_stove};
 use std::collections::BTreeMap;
 
 const FLATS: [&str; 3] = ["flat-east", "flat-west", "flat-south"];
@@ -41,6 +45,7 @@ fn main() {
         let stock = |flats: &[&str]| -> Vec<Stock> {
             let mut out = Vec::new();
             for ((house, heater), homes) in &groups {
+                let heater = heater.as_str();
                 let ids: Vec<&str> = if house == "flat" {
                     flats.to_vec()
                 } else {
@@ -58,10 +63,27 @@ fn main() {
                         .unwrap_or_else(|| panic!("no heater {heater}"))
                         .heater;
                     spec.heated_fraction = usual_heated_fraction(city.slug).expect("share");
-                    out.push(Stock {
-                        spec,
-                        homes: homes / ids.len() as f64,
-                    });
+                    let each = homes / ids.len() as f64;
+                    // Wood homes are split by the city's stoves, so that the
+                    // open ones are not closed up and each burns what it burns.
+                    match wood_stove_shares(city.slug).filter(|_| heater == "wood") {
+                        Some(shares) => {
+                            let counted: f64 = shares.iter().sum();
+                            for (stove, share) in WOOD_STOVES.iter().zip(shares) {
+                                if share > 0.0 {
+                                    let mut spec = spec.clone();
+                                    let kind = Some(stove.id);
+                                    let mut unused = Variant::prior(&spec);
+                                    set_wood_stove(&mut spec, &mut unused, kind, city.slug);
+                                    out.push(Stock {
+                                        spec,
+                                        homes: each * share / counted,
+                                    });
+                                }
+                            }
+                        }
+                        None => out.push(Stock { spec, homes: each }),
+                    }
                 }
             }
             out

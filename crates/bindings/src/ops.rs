@@ -4,12 +4,12 @@ use crate::{encode, order};
 use abrigo_calibration::{Bill, calibrate};
 use abrigo_catalog::HouseSpec;
 use abrigo_catalog::{
-    CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, fuel_price, houses, measure_cost,
-    usual_heated_fraction, usual_heater,
+    CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, WOOD_STOVES, fuel_price, houses,
+    measure_cost, usual_heated_fraction, usual_heater,
 };
 use abrigo_economics::appraise_with;
 use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, first_steps};
-use abrigo_thermal::{Variant, assess_with};
+use abrigo_thermal::{Variant, assess_with, set_wood_stove};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -178,6 +178,7 @@ struct Home<'a> {
     price: &'a dyn Fn(Fuel) -> Option<f64>,
     fitted: Option<[Variant; 3]>,
     billed: bool,
+    stove: Option<&'a str>,
 }
 
 fn why(reason: Reason) -> Value {
@@ -186,7 +187,10 @@ fn why(reason: Reason) -> Value {
 
 impl Home<'_> {
     fn guesses(&self) -> [Variant; 3] {
-        self.fitted.unwrap_or_else(|| Variant::prior(&self.spec))
+        let mut guesses = self.fitted.unwrap_or_else(|| Variant::prior(&self.spec));
+        let mut spec = self.spec.clone();
+        set_wood_stove(&mut spec, &mut guesses, self.stove, self.city);
+        guesses
     }
 }
 
@@ -219,6 +223,14 @@ fn with_home<T>(
             spec.heated_fraction = usual_heated_fraction(city).ok_or("unknown_city")?;
         }
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
+        // Which wood stove, by its drawing; left out or null is «no sé».
+        let stove = match &request["woodStove"] {
+            Value::Null => None,
+            Value::String(id) if WOOD_STOVES.iter().any(|s| s.id == id) => Some(id.as_str()),
+            _ => return Err("unknown_stove"),
+        };
+        let mut unused = Variant::prior(&spec);
+        set_wood_stove(&mut spec, &mut unused, stove, city);
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
         let fitted = if bills.is_empty() {
             None
@@ -233,6 +245,7 @@ fn with_home<T>(
             main,
             flames,
             price: &price,
+            stove,
             fitted,
             billed: !bills.is_empty(),
         })
