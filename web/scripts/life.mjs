@@ -26,6 +26,7 @@ const engines = {
 const assets = fileURLToPath(new URL("../dist/assets/", import.meta.url));
 for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   const blocked = engine !== "working";
+  const started = Date.now();
   let hidden = null;
   if (noFile) {
     await server.stop();
@@ -40,7 +41,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   await send("Page.enable");
   if (instead) await send("Page.addScriptToEvaluateOnNewDocument", { source: instead });
   await send("Page.navigate", { url: server.url });
-  for (let i = 0; i < 200 && !(await run(ready)); i++) await sleep(100);
+  for (let i = 0; i < 150 && !(await run(ready)); i++) await sleep(100);
   // Without this the run would prove nothing.
   if (!(await run(ready))) failures.push(`engine ${engine}: the page never got ready`);
   if (blocked && (await run("!!document.querySelector('.measure')"))) failures.push(`engine ${engine}: it was still used`);
@@ -68,7 +69,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   await run("try{localStorage.setItem('abrigo',JSON.stringify({brazier:'no',heater:'electric'}))}catch{};document.querySelector('select[name=brazier]').value='no'");
   await send("Page.reload");
   await sleep(500);
-  for (let i = 0; i < 200 && !(await run(ready)); i++) await sleep(100);
+  for (let i = 0; i < 150 && !(await run(ready)); i++) await sleep(100);
   if ((await run(note)).chosen !== "") failures.push(`engine ${engine}: an old answer came back`);
   for (const name of ["brazier", "otherStove", "gasCooker", "waterHeater"]) await run(set(name, "no"));
   if (!(await run(note)).height) failures.push(`engine ${engine}: the note left with the heater unanswered`);
@@ -94,13 +95,14 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     // With an unknown heater the figures still come, and say what they assume.
     await run(set("heater", "unknown"));
     const said = "/parafina|paraffin/i.test(document.querySelector('#notes').textContent)";
-    for (let i = 0; i < 600 && !(await run(said)); i++) await sleep(100);
+    for (let i = 0; i < 150 && !(await run(said)); i++) await sleep(100);
     if (!(await run(said))) failures.push("engine working: an unknown heater gave no figures that say what they assume");
     await run(set("heater", "electric"));
   }
   if (await run("document.querySelector('#life').textContent !== ''")) failures.push(`engine ${engine}: a warning stayed after taking the answer back`);
   // A file that did not load is what is being tried; anything else is a fault.
   if (!noFile) failures.push(...errors);
+  console.log(`engine ${engine}: ${Date.now() - started} ms`);
   checked++;
   close();
   if (hidden) renameSync(`${hidden}.away`, hidden);
