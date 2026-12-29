@@ -38,7 +38,7 @@ example results. Outside:
 
 Those examples are **not a pass criterion**. The criteria that exist are for the
 four annual loads, and all four are within them. The claim of validation stays
-BESTEST 1995. A second reader (`datos`) redid the count from the table below.
+BESTEST 1995. A second reader redid the count from the table below.
 
 Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
 Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
@@ -70,14 +70,12 @@ acceptance criteria**. "A3" is the normative acceptance range in
 | 13 | 900FF hourly maximum, °C | 44.27 | 43.3 | 46.0 | B8-5 | yes | none | |
 | 14 | 900FF annual mean, °C | 24.55 | 24.5 | 25.7 | B8-5 | yes | none | |
 
-**Why `sol` and `motor` got different counts.** One input: the floor. `sol`'s run
-(0.5 air changes) kept the 1995 floor over ground held at 10 °C; there only row
-8 is outside (1.823). `motor` then put outdoor air under the floor, as
-§5.2.1.5.1 of the [specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
-asks; rows 1, 8 and 12 are outside. The first "all inside" of `motor` also used
-0.414 air changes, which §5.2.1.6.1 and Annex B3.1 give only to programs
-assuming sea-level density: ours already lowers it, so it counted the altitude
-twice.
+**Two inputs move the count.** The floor faces outdoor air, as §5.2.1.5.1 of the
+[specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
+asks; over ground at 10 °C, as in 1995, only row 8 is outside (1.823). Air
+changes are 0.5: the 0.414 of §5.2.1.6.1 and Annex B3.1 is for programs that
+assume sea-level density, and ours already lowers it, so using it would count the
+altitude twice.
 
 **Not covered.** Only cases 600, 900 and their free-float runs of the many the
 standard asks for, including the case-difference ranges, so this is no statement
