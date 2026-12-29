@@ -8,8 +8,13 @@ const [url, out] = process.argv.slice(2);
 
 async function screen(name, width, height, mobile, scheme) {
   const { send, run, close } = await browser();
+  // The ranking tries every measure in turn: wait for it before looking.
+  const ranked = async () => {
+    for (let i = 0; i < 100 && !(await run("!!document.querySelector('#top .measure') && !/Calculando|Working/.test(document.querySelector('#ranking').textContent)")); i++) await sleep(200);
+  };
   const shot = async (suffix, params = { captureBeyondViewport: true }) => {
-    await sleep(800);
+    await sleep(500);
+    await ranked();
     const { data } = await send("Page.captureScreenshot", params);
     writeFileSync(join(out, `${name}${suffix}.png`), Buffer.from(data, "base64"));
   };

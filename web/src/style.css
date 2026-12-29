@@ -17,6 +17,14 @@ h2 { font-size: 1.1rem; margin-bottom: .2rem; }
 .brand { margin: 0; font-weight: 700; }
 button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
 .lede { color: var(--soft); margin: .4rem 0 .8rem; }
+#air:not(:empty) { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem .4rem; margin-bottom: .8rem; background: var(--card); }
+#air h2 { margin: .5rem 0 0; }
+#air p { margin: .3rem 0; }
+#air .danger, #air .info { border: 0; padding: 0; }
+.best { font-size: 1.3rem; margin: 0; }
+#ranking { color: var(--soft); margin: .2rem 0; }
+#ranking:empty { display: none; }
+[data-group]:not(:has(.measure:not([hidden]))) { display: none; }
 
 /* The drawing stays night in both themes. */
 figure { margin: 0; padding: .4rem .6rem .6rem; border-radius: .8rem; background: #0b1526; color: #eaf1fb; --soft: #adc0da; --line: #34486b; }

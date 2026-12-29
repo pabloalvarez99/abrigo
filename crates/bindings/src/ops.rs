@@ -5,7 +5,7 @@ use abrigo_calibration::{Bill, calibrate};
 use abrigo_catalog::HouseSpec;
 use abrigo_catalog::{
     CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, fuel_price, houses, measure_cost,
-    usual_heater,
+    usual_heated_fraction, usual_heater,
 };
 use abrigo_thermal::safety::{Answer, Flames, Measure};
 use abrigo_thermal::{Variant, assess_with};
@@ -166,12 +166,22 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         .collect::<Result<Vec<_>, _>>()?;
     let mut spec = house.spec;
     spec.heater = main.heater;
+    // Most homes warm only some rooms; the person can say they heat it all.
+    let whole = match request["heats"].as_str() {
+        Some("all") => true,
+        Some("part") => false,
+        None if request["heats"].is_null() => false,
+        _ => return Err("bad_heats"),
+    };
 
     CLIMATES.with_borrow(|all| {
         let (city, climate) = request["city"]
             .as_str()
             .and_then(|city| all.get_key_value(city))
             .ok_or("climate_not_loaded")?;
+        if !whole {
+            spec.heated_fraction = usual_heated_fraction(city).ok_or("unknown_city")?;
+        }
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
         let guesses = variants(climate, &spec, &bills);

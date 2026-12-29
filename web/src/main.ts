@@ -1,8 +1,10 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, ANSWERS, FLAMES, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
+import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
+import { evaluate, rank, type Group, type Ranked } from "./rank";
+import { SOURCES_ES } from "./sources";
 import "./style.css";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
@@ -78,25 +80,38 @@ function start(catalog: Catalog): void {
     flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown" },
     measures: [],
     bills: [],
+    heats: "part",
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
+  let ranking: { key: string; list: Ranked[] } | null = null;
 
   const draw = () => {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
 <p class="lede">${t("lede")}</p>
+<section id="air" aria-live="assertive"></section>
 <div class="stage">
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
+<div class="actions">
+<h2 class="best">${t("best")}</h2>
+<p id="ranking" role="status"></p>
+<div id="top"></div>
+<details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
+      .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
+      .join("")}</details>
+<section id="money" aria-live="polite"></section>
+<button type="button" id="print" disabled>${t("print")}</button>
+</div>
 <div class="settings">
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
 <label>${t("heater")}<select name="heater">${options(catalog.heaters, scenario.heater, (h) => h.name[lang])}</select></label>
+<label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
   (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
 ).join("")}<p>${t("mainOnly")}</p></fieldset>
-</div>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
         const bill = scenario.bills.find((b) => b.month === month);
@@ -104,27 +119,23 @@ function start(catalog: Catalog): void {
       })
       .join("")}</details>
 </div>
-<div class="actions">
-<div id="warnings" aria-live="assertive"></div>
-<fieldset><legend>${t("improve")}</legend>${[...catalog.measures]
-      .sort((a, b) => Number(b.free) - Number(a.free))
-      .map(
-        (m) =>
-          `<label class="measure"><input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-cost="${esc(m.id)}"></small><strong data-why="${esc(m.id)}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button></label>`,
-      )
-      .join("")}</fieldset>
-<section id="money" aria-live="polite"></section>
-<button type="button" id="print" disabled>${t("print")}</button>
-</div>
 </div>
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
+    for (const m of catalog.measures) {
+      const card = document.createElement("label");
+      card.className = "measure";
+      card.dataset.id = m.id;
+      card.innerHTML = `<input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain></small><small data-cost></small><strong data-why="${esc(m.id)}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
+      app.querySelector(`[data-group="${m.free ? "free" : "works"}"]`)!.append(card);
+    }
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
         if ((FLAMES as readonly string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
+        else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
         if (select.name === "heater") chosenHeater = true;
         // Until the person says, assume what most homes in that city use.
@@ -137,6 +148,10 @@ function start(catalog: Catalog): void {
     }
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
+        // A card's figures include its safety companions, so ticking it ticks them.
+        if (box.checked) {
+          for (const id of ranking?.list.find((x) => x.id === box.value)?.needs ?? []) app.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked = true;
+        }
         scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
         void update();
       });
@@ -183,9 +198,61 @@ function start(catalog: Catalog): void {
     if (mine !== latest) return;
     if (!now.ok || !base.ok) return offerRetry(() => void update());
     show(catalog, scenario, now, base);
+    void prioritise(key, base);
+  };
+
+  /** Tries every measure on its own, one request at a time so taps are not held up. */
+  const prioritise = async (key: string, base: Result) => {
+    if (ranking?.key !== key) {
+      const status = app.querySelector("#ranking")!;
+      status.textContent = t("ranking");
+      // Figures from the previous answers would be wrong now.
+      for (const stale of app.querySelectorAll("[data-gain], [data-cost]")) stale.textContent = "";
+      const list: Ranked[] = [];
+      for (const m of catalog.measures) {
+        if (app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden) continue;
+        const one = await evaluate(m.id, m.free, async (measures) => {
+          const answer = await ask<Result>({ v: 1, op: "simulate", ...scenario, measures });
+          return answer.ok ? answer : null;
+        });
+        // The questions changed while this ran: a newer pass is on its way.
+        if (key !== JSON.stringify({ ...scenario, measures: [] })) return;
+        if (!one) return void (status.textContent = t("failed"));
+        list.push(one);
+      }
+      ranking = { key, list: rank(list) };
+    }
+    place(catalog, scenario, ranking.list, base);
   };
 
   draw();
+}
+
+const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
+
+const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
+const urgency = (code: string) => (URGENCY.indexOf(code) + URGENCY.length + 1) % (URGENCY.length + 1);
+
+/** Moves the cards: the three best up top, the rest folded in their groups, best first. */
+function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Result): void {
+  const best = list.filter((x) => x.worth).slice(0, 3);
+  for (const item of list) {
+    const card = app.querySelector<HTMLElement>(`[data-id="${item.id}"]`)!;
+    const gain: string[] = [];
+    if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
+    else if (item.worth) gain.push(t("noSaving"));
+    if (item.warmer.mid >= 0.2) gain.push(base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
+    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t("safety");
+    const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
+    const free = catalog.measures.find((m) => m.id === item.id)!.free;
+    card.querySelector("[data-cost]")!.textContent = [
+      item.cost ? `${t(free ? "ifBought" : "costs")} ${range(item.cost, lang, 0, 1000, "$")}.` : "",
+      needs && !item.refused ? `${t("withThese")} ${needs}.` : "",
+    ].join(" ").trim();
+    app.querySelector(best.includes(item) ? "#top" : `[data-group="${item.group}"]`)!.append(card);
+  }
+  const undecided = Object.values(scenario.flames).includes("unknown");
+  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : "";
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -224,14 +291,14 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
     const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`)!;
     box.closest("label")!.hidden = scenario.flames[flame] === "no";
   }
-  for (const cost of app.querySelectorAll<HTMLElement>("[data-cost]")) {
-    const price = r.costs[cost.dataset.cost!];
-    const free = catalog.measures.find((m) => m.id === cost.dataset.cost)!.free;
-    cost.textContent = price ? `${t(free ? "ifBought" : "costs")} ${range(price, lang, 0, 1000, "$")}` : "";
-  }
   // Warnings for the house as it is stay up: ticking a new heater has not installed it.
-  const warnings = new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w]));
-  $("#warnings").innerHTML = [...warnings.values()].map((w) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("");
+  const warnings = [...new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w])).values()].sort((a, b) => urgency(a.code) - urgency(b.code));
+  const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
+  const [worst, ...others] = warnings;
+  const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
+  $("#air").innerHTML = worst
+    ? `<h2>${t("airTitle")}</h2>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
+    : "";
 
   const money = r.validated && r.monthlyClp;
   // "The same fuel as today" can overshoot any comfortable room: past 22 °C, say that instead of a figure.
@@ -261,7 +328,7 @@ ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger
 <p>${t("quote")}</p>`;
 
   $("#sources").innerHTML = r.sources
-    .map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc(s.name)}</a>, ${esc(s.date)}${s.assumed ? ` (${t("estimated")})` : ""}</li>`)
+    .map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc((lang === "es" && SOURCES_ES[s.name]) || s.name)}</a>, ${esc(s.date)}${s.assumed ? ` (${t("estimated")})` : ""}</li>`)
     .join("");
   $("#when").textContent = t("approx").replace("{time}", new Date().toLocaleTimeString(lang === "es" ? "es-CL" : "en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 }

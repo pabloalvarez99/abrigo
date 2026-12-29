@@ -20,7 +20,9 @@ export const FLAMES = ["brazier", "otherStove", "gasCooker", "waterHeater"] as c
 export type Flame = (typeof FLAMES)[number];
 export const ANSWERS = ["unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
-export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame, FlameAnswer>; measures: string[]; bills: Bill[] }
+export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame, FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
+export const HEATS = ["part", "all"] as const;
+export type Heats = (typeof HEATS)[number];
 export interface Bill { month: number; clp: number }
 
 export interface Result {
