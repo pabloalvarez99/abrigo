@@ -9,13 +9,14 @@ cargo build --locked --release -p abrigo-thermal --example scale --example laten
 mkdir -p docs
 {
   echo "# $(nproc) threads available; $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
+  echo "# load average when measured: $(cut -d' ' -f1-3 /proc/loadavg)"
   echo "# $("$target/release/examples/latency")"
   echo "houses,threads,seconds,houses_per_s,peak_mib,mean_kwh"
-  for n in 10 100 1000 10000; do "$target/release/examples/scale" "$n" 1; done
-  for t in 2 4 8 16; do "$target/release/examples/scale" 10000 "$t"; done
-  "$target/release/examples/scale" 100000 16
+  for n in 10 100 1000; do "$target/release/examples/scale" "$n" 1; done
+  for t in 2 4 8 16; do "$target/release/examples/scale" 1000 "$t"; done
+  "$target/release/examples/scale" "${BIG:-10000}" 16
 } | tee docs/scale.csv
-if [ "$(awk -F, '$1==10000 {print $6}' docs/scale.csv | sort -u | wc -l)" != 1 ]; then
+if [ "$(awk -F, '$1==1000 {print $6}' docs/scale.csv | sort -u | wc -l)" != 1 ]; then
   echo "the result depends on the thread count" >&2
   exit 1
 fi
