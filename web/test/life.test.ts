@@ -28,6 +28,10 @@ describe("warnings shown without the engine", () => {
     expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
   });
 
+  it("say to take a brazier out when it is what heats the home", () => {
+    expect(lifeCodes({ brazier: "no", otherStove: "no", waterHeater: "no" }, "brazier")).toEqual(["co-indoors", "co-brazier"]);
+  });
+
   it("know every heater that vents indoors", () => {
     const { heaters } = ask<{ heaters: { id: string; combustion: boolean; vented: boolean }[] }>({ v: 1, op: "catalog" });
     expect(heaters.filter((h) => h.combustion && !h.vented).map((h) => h.id).sort()).toEqual([...UNVENTED].sort());
