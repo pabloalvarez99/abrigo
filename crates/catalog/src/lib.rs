@@ -10,6 +10,7 @@ mod heaters;
 mod house;
 mod houses;
 mod material;
+mod measured;
 mod prices;
 pub mod typical;
 
@@ -20,6 +21,7 @@ pub use heaters::{HEATERS, HeaterKind, usual_heater};
 pub use house::{Fuel, Glazing, Heater, HouseSpec};
 pub use houses::{HouseKind, houses};
 pub use material::{Layer, Material, materials};
+pub use measured::{Measured, measured_heating};
 pub use prices::{Price, fuel_price};
 
 /// Where a figure comes from.
