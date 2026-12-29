@@ -17,6 +17,7 @@ const ONLY_A_COOKER: Flames = Flames {
     water_heater: Answer::No,
     vents: Answer::Yes,
     co_alarm: Answer::Yes,
+    flue_checked: Answer::Yes,
 };
 
 fn run(spec: &HouseSpec, measures: &[Measure]) -> Assessment {
@@ -116,6 +117,7 @@ fn assess_never_applies_sealing_against_the_rule() {
                             water_heater,
                             vents: Answer::Yes,
                             co_alarm: Answer::Yes,
+                            flue_checked: Answer::Yes,
                         };
                         let out = run_with(&spec, flames, &wanted);
                         let may_seal = [brazier, other_stove, water_heater]
