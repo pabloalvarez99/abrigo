@@ -22,7 +22,7 @@ pub use heaters::{HEATERS, HeaterKind, usual_heater};
 pub use house::{Fuel, Glazing, Heater, HouseSpec};
 pub use houses::{HouseKind, houses};
 pub use material::{Layer, Material, materials};
-pub use measured::{Measured, measured_heating};
+pub use measured::{Measured, measured_heating, usual_heated_fraction};
 pub use prices::{Price, fuel_price};
 pub use subsidies::{SUBSIDIES, Subsidy, UF_CLP};
 

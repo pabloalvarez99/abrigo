@@ -61,5 +61,6 @@ pub fn house(fuel: Fuel, flued: bool) -> HouseSpec {
             max_w: 3000.0,
         },
         other_indoor_flame: false,
+        heated_fraction: 1.0,
     }
 }

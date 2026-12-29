@@ -37,3 +37,14 @@ pub fn measured_heating(city: &str) -> Option<Measured> {
         source: SOURCE,
     })
 }
+
+/// Share of the floor a room-only household keeps warm (our assumption: the
+/// living room and one bedroom).
+const ROOMS_SHARE: f64 = 0.4;
+
+/// Mean share of the floor heated in the zone of `city`, for
+/// [`crate::HouseSpec::heated_fraction`]; `None` for an unknown city.
+pub fn usual_heated_fraction(city: &str) -> Option<f64> {
+    let rooms_only = measured_heating(city)?.rooms_only;
+    Some(1.0 - rooms_only * (1.0 - ROOMS_SHARE))
+}

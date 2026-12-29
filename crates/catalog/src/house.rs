@@ -91,4 +91,6 @@ pub struct HouseSpec {
     pub heater: Heater,
     /// A brazier or unflued stove burning indoors besides the main heater.
     pub other_indoor_flame: bool,
+    /// Share of the floor that is kept warm, `0.0..=1.0` (1.0 is all of it).
+    pub heated_fraction: f64,
 }
