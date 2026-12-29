@@ -101,15 +101,16 @@ export function forEngine<T extends { heater: string; rest: string; woodStove?: 
   const missing = unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
   if (missing) flames["vents"] = flames["coAlarm"] = "unknown";
-  // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
-  let woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
+  // «I do not know which stove» is an answer and is sent as one: `null` tells the engine that nothing
+  // was said, and it may then let the house be insulated.
+  let woodStove = ([...STOVES, UNKNOWN] as string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
   let heater = scenario.heater || usual;
   // «I do not know» goes to the engine as such: it takes it as the worst and says so.
   if (heater === NONE) {
     if (NAMED.includes(scenario.rest)) heater = scenario.rest;
     else {
       heater = "wood";
-      woodStove = null;
+      woodStove = UNKNOWN;
       flames["flueChecked"] = "unknown";
     }
   }
