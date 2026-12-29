@@ -17,7 +17,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
-  const cached = () => caches.match(request, { ignoreSearch: true });
+  // ignoreVary: module scripts send an Origin header that the install request did not.
+  const cached = () => caches.match(request, { ignoreSearch: true, ignoreVary: true });
   e.respondWith(
     request.mode === "navigate"
       ? fetch(request).catch(() => cached().then((r) => r ?? caches.match("./")))

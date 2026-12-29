@@ -13,30 +13,30 @@ const catalog: Catalog = {
     { id: "electric", name: both("Estufa eléctrica", "Electric heater"), combustion: false, vented: false },
   ],
   measures: [
-    { id: "curtains", name: both("Cerrar cortinas de noche", "Close curtains at night"), free: true },
-    { id: "seal", name: both("Sellar rendijas", "Seal draughts"), free: false },
-    { id: "roof_insulation", name: both("Aislar el techo", "Insulate the roof"), free: false },
+    { id: "night-curtains", name: both("Cerrar cortinas de noche", "Close curtains at night"), free: true },
+    { id: "draughtproofing", name: both("Sellar rendijas", "Seal draughts"), free: false },
+    { id: "ceiling-insulation", name: both("Aislar el techo", "Insulate the roof"), free: false },
   ],
   sources: [{ name: "Maqueta", url: "#", date: "2026-12-28", assumed: true }],
 };
 
 export const mockAsk: Ask = async <T>(request: Parameters<Ask>[0]) => {
   if (request.op === "catalog") return { ok: true, ...(catalog as T) };
-  const unsafe = request.heater === "kerosene" && request.measures.includes("seal");
-  const has = (m: string) => request.measures.includes(m) && !(unsafe && m === "seal");
-  const roof = has("roof_insulation");
+  const unsafe = request.heater === "kerosene" && request.measures.includes("draughtproofing");
+  const has = (m: string) => request.measures.includes(m) && !(unsafe && m === "draughtproofing");
+  const roof = has("ceiling-insulation");
   const result: Result = {
     night: { outdoorC: 4, indoorC: around(roof ? 15 : 12) },
     lossW: {
-      roof: around(roof ? 200 : 900), walls: around(650), windows: around(has("curtains") ? 250 : 380),
-      floor: around(220), air: around(has("seal") ? 200 : 520),
+      roof: around(roof ? 200 : 900), walls: around(650), windows: around(has("night-curtains") ? 250 : 380),
+      floor: around(220), air: around(has("draughtproofing") ? 200 : 520),
     },
     monthlyClp: around(roof ? 48000 : 65000),
     savingClp: around(roof ? 17000 : 3000),
     warmerC: around(roof ? 3 : 0.5),
     humidity: { mouldRisk: "medium", indoorRh: around(70) },
     warnings: request.heater === "kerosene" ? [{ code: "combustion", severity: "danger", text: both("La parafina adentro necesita aire: deja ventilación y pon un detector de monóxido.", "Kerosene indoors needs fresh air: keep ventilation and fit a CO alarm.") }] : [],
-    blocked: unsafe ? [{ measure: "seal", reason: both("Sellar con una estufa sin ducto puede matar por monóxido.", "Sealing with an unvented heater can kill through carbon monoxide.") }] : [],
+    blocked: unsafe ? [{ measure: "draughtproofing", reason: both("Sellar con una estufa sin ducto puede matar por monóxido.", "Sealing with an unvented heater can kill through carbon monoxide.") }] : [],
     validated: true,
   };
   return { ok: true, ...(result as T) };

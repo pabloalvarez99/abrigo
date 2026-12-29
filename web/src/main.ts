@@ -125,7 +125,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   }
   const house = catalog.houses.find((h) => h.id === scenario.house)!;
   const applied = scenario.measures.filter((m) => !r.blocked.some((b) => b.measure === m));
-  app.querySelector("svg")!.classList.toggle("insulated", house.roofInsulationMm > 0 || applied.includes("roof_insulation"));
+  app.querySelector("svg")!.classList.toggle("insulated", house.roofInsulationMm > 0 || applied.includes("ceiling-insulation"));
   const heater = catalog.heaters.find((h) => h.id === scenario.heater)!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
 
