@@ -10,9 +10,13 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 36rem; margin: 0 auto; padding: 1rem; }
-header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-h1 { grid-column: 1 / -1; font-size: 2rem; line-height: 1.15; margin: .6rem 0 0; }
+/* Large text on a narrow phone: margins stay small, and a word wider than its box breaks instead of
+   pushing the page sideways. Fieldsets are otherwise as wide as their longest word. */
+main { --pad: min(1rem, 6vw); max-width: 36rem; margin: 0 auto; padding: 1rem var(--pad); overflow-wrap: anywhere; }
+fieldset { min-width: 0; }
+button, select, input { max-width: 100%; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .8rem; }
+h1 { flex-basis: 100%; font-size: 2rem; line-height: 1.15; margin: .6rem 0 0; }
 h2 { font-size: 1.1rem; margin-bottom: .2rem; }
 .brand { margin: 0; font-weight: 700; }
 button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
@@ -90,7 +94,7 @@ a { color: inherit; }
 
 /* On a tall phone the house stays in view while you tap. */
 @media (max-width: 69.99rem) and (min-height: 36rem) {
-  figure { position: sticky; top: 0; z-index: 1; margin: 0 -1rem; padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
+  figure { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--pad)); padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
   figure svg { max-height: 30vh; }
   figcaption { font-size: .8rem; gap: 0 .8rem; line-height: 1.35; }
   figcaption b { font-size: .95rem; }
