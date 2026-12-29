@@ -90,6 +90,7 @@ fn noise_inside_the_margins_never_reverses_a_sure_order() {
 #[test]
 fn two_things_the_data_cannot_tell_apart_share_their_places() {
     let like = |measure, saving: (f64, f64, f64)| Appraisal {
+        refused_first: None,
         measure,
         kind: Kind::Saving,
         needed: false,

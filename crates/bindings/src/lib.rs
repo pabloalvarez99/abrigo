@@ -173,6 +173,17 @@ mod tests {
             );
         }
         assert_eq!(run(json!("toaster"))["error"], "unknown_stove");
+
+        // The card of a home with no vents still says so when its stove is not
+        // named either: meeting one reason would not be enough.
+        let card = ask(
+            json!({"v":1,"op":"appraise","city":"concepcion","house":"timber",
+            "heater":"wood","measure":"ceiling-insulation",
+            "flames":{"brazier":"no","otherStove":"no","gasCooker":"no","waterHeater":"no"}}),
+        );
+        let reason = card["reason"]["es"].as_str().unwrap();
+        assert!(reason.contains("sin rejillas de ventilación"), "{reason}");
+        assert!(reason.contains("elegiendo su dibujo"), "{reason}");
     }
 
     #[test]
