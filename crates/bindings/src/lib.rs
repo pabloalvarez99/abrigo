@@ -103,6 +103,16 @@ mod tests {
             assert_eq!(wild["calibrated"], false);
             assert_eq!(wild["monthlyKwh"], prior["monthlyKwh"]);
         }
+        // Whatever is said to be adjusted stays near what was paid.
+        for tenths in 4..=25 {
+            let clp = prior["monthlyClp"]["mid"].as_f64().unwrap() * f64::from(tenths) / 10.0;
+            let r = billed(json!([{"month":7,"clp":clp}]));
+            if r["calibrated"] == true {
+                let range = &r["monthlyClp"];
+                assert!(clp >= range["lo"].as_f64().unwrap() * 0.75, "{clp} {range}");
+                assert!(clp <= range["hi"].as_f64().unwrap() * 1.25, "{clp} {range}");
+            }
+        }
         assert_eq!(billed(json!([{"month":13,"clp":1}]))["error"], "bad_bills");
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }
