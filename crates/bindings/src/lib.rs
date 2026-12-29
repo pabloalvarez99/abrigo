@@ -1,21 +1,12 @@
 //! WebAssembly interface: one JSON request in, one JSON answer out.
 //!
-//! The contract is `CONTRATO.md` ("Web <-> engine"). The engine is not wired yet, so
-//! `catalog` and `simulate` answer `engine_not_ready` instead of made-up numbers.
+//! The contract is `CONTRATO.md` ("Web <-> engine").
 
 mod abi;
-// Wired to `simulate` when the catalog of houses lands.
-#[allow(dead_code)]
 mod encode;
+mod ops;
 
-use abrigo_catalog::{CITIES, Climate};
 use serde_json::{Value, json};
-use std::{cell::RefCell, collections::BTreeMap};
-
-thread_local! {
-    /// Weather handed over by the page, by city.
-    static CLIMATES: RefCell<BTreeMap<&'static str, Climate>> = const { RefCell::new(BTreeMap::new()) };
-}
 
 const VERSION: u64 = 1;
 
@@ -32,30 +23,17 @@ fn answer(request: &[u8]) -> Result<Value, &'static str> {
         return Err("bad_version");
     }
     match request["op"].as_str() {
-        Some("climate") => load_climate(&request),
-        Some("catalog" | "simulate") => Err("engine_not_ready"),
+        Some("catalog") => Ok(ops::catalog()),
+        Some("climate") => ops::load_climate(&request),
+        Some("simulate") => ops::simulate(&request),
         _ => Err("unknown_op"),
     }
-}
-
-fn load_climate(request: &Value) -> Result<Value, &'static str> {
-    let city = CITIES
-        .iter()
-        .find(|c| request["city"].as_str() == Some(c.slug))
-        .ok_or("unknown_city")?;
-    let csv = request["csv"].as_str().ok_or("bad_climate")?;
-    let climate = Climate::parse(csv).map_err(|_| "bad_climate")?;
-    // `assess` needs a whole year.
-    if climate.hours.len() != 8760 {
-        return Err("bad_climate");
-    }
-    CLIMATES.with_borrow_mut(|all| all.insert(city.slug, climate));
-    Ok(json!({"ok": true}))
 }
 
 #[cfg(test)]
 mod tests {
     use super::handle;
+    use serde_json::{Value, json};
 
     #[test]
     fn takes_every_city_s_committed_climate() {
@@ -71,6 +49,35 @@ mod tests {
         }
     }
 
+    /// Concepción end to end, with the committed weather.
+    #[test]
+    fn simulates_a_house_in_concepcion() {
+        let ask = |request: Value| -> Value {
+            serde_json::from_str(&handle(request.to_string().as_bytes())).unwrap()
+        };
+        let csv = include_str!("../../../data/climate/concepcion.csv");
+        ask(json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
+        let run = |measures: &[&str], second: &str| {
+            ask(
+                json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+                "heater":"electric","second":second,"measures":measures}),
+            )
+        };
+        let before = run(&[], "none");
+        let after = run(&["ceiling-insulation"], "none");
+        println!("before {before}\nafter {after}");
+        let mid = |a: &Value, path: &str| a.pointer(path).unwrap().as_f64().unwrap();
+        assert!(mid(&after, "/lossW/roof/mid") < 0.5 * mid(&before, "/lossW/roof/mid"));
+        assert!(mid(&after, "/warmerC/mid") > 0.3);
+        assert!(mid(&before, "/monthlyClp/lo") > 0.0);
+        assert!(mid(&before, "/costs/ceiling-insulation/lo") > 0.0);
+
+        let brazier = run(&["ventilation", "co-alarm", "draughtproofing"], "flame");
+        assert_eq!(brazier["blocked"][0]["measure"], "draughtproofing");
+        assert!(!brazier["applied"].to_string().contains("draughtproofing"));
+        assert_eq!(brazier["warnings"][0]["severity"], "danger");
+    }
+
     #[test]
     fn bad_requests_answer_with_a_code() {
         for (request, code) in [
@@ -78,7 +85,11 @@ mod tests {
             (&[0xff, 0xfe], "bad_json"),
             (br#"{"v":2,"op":"catalog"}"#, "bad_version"),
             (br#"{"v":1,"op":"nope"}"#, "unknown_op"),
-            (br#"{"v":1,"op":"simulate"}"#, "engine_not_ready"),
+            (br#"{"v":1,"op":"simulate"}"#, "unknown_house"),
+            (
+                br#"{"v":1,"op":"simulate","house":"timber","heater":"wood","second":"sun"}"#,
+                "bad_second",
+            ),
             (
                 br#"{"v":1,"op":"climate","city":"atlantis"}"#,
                 "unknown_city",

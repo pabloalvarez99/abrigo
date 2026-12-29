@@ -3,7 +3,16 @@ const CACHE = "abrigo-__VERSION__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // One lost weather file must not leave the whole page uncached.
+  const weather = FILES.filter((f) => f.endsWith(".csv"));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(async (c) => {
+        await c.addAll(FILES.filter((f) => !f.endsWith(".csv")));
+        await Promise.allSettled(weather.map((f) => c.add(f)));
+      })
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -22,6 +31,17 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     request.mode === "navigate"
       ? fetch(request).catch(() => cached().then((r) => r ?? caches.match("./")))
-      : cached().then((r) => r ?? fetch(request)),
+      : cached().then(
+          (r) =>
+            r ??
+            fetch(request).then((fresh) => {
+              // Anything missed at install is kept the first time it is used.
+              if (fresh.ok) {
+                const copy = fresh.clone();
+                e.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
+              }
+              return fresh;
+            }),
+        ),
   );
 });

@@ -11,7 +11,7 @@ const LEAKS: Record<Element, string[]> = {
 };
 
 const LABELS: Record<Element, [number, number]> = {
-  roof: [200, 24], walls: [30, 162], windows: [368, 150], floor: [200, 334], air: [30, 120],
+  roof: [200, 22], walls: [34, 164], windows: [362, 150], floor: [200, 338], air: [40, 116],
 };
 
 /** Glow strength in 0..1, relative to the worst leak of the house before any upgrade. */
@@ -29,10 +29,12 @@ export function sectionSvg(): string {
     const [x, y] = LABELS[e];
     return `<text x="${x}" y="${y}" data-label="${e}"></text>`;
   }).join("");
-  return `<svg viewBox="0 0 400 344" role="img">
+  return `<svg viewBox="-6 0 412 348" role="img">
 <defs><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+<radialGradient id="inside" cx="20%" cy="80%" r="90%"><stop offset="0" stop-color="#ff9d3c" stop-opacity=".75"/><stop offset="1" stop-color="#ff6a13" stop-opacity=".08"/></radialGradient>
 <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" class="thin"/></pattern></defs>
 <rect x="10" y="280" width="380" height="26" fill="url(#hatch)"/>
+<rect class="warmth" x="86" y="150" width="228" height="120" fill="url(#inside)"/>
 ${leaks}
 <g class="ink">
 <path d="M10 280H390"/>

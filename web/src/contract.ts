@@ -5,27 +5,33 @@ export interface Range { lo: number; mid: number; hi: number }
 export const ELEMENTS = ["roof", "walls", "windows", "floor", "air"] as const;
 export type Element = (typeof ELEMENTS)[number];
 
+export interface Source { name: string; url: string; date: string; assumed: boolean }
+
 export interface Catalog {
-  cities: { id: string; name: string; note: Text }[];
-  houses: { id: string; name: Text; note: Text; roofInsulationMm: number }[];
+  cities: { id: string; name: string; usualHeater: string }[];
+  houses: { id: string; name: Text; note: Text }[];
   heaters: { id: string; name: Text; combustion: boolean; vented: boolean }[];
   measures: { id: string; name: Text; free: boolean }[];
-  sources: { name: string; url: string; date: string; assumed: boolean }[];
+  sources: Source[];
 }
 
-export interface Scenario { city: string; house: string; heater: string; measures: string[] }
+export const SECONDS = ["none", "flame", "flued"] as const;
+export type Second = (typeof SECONDS)[number];
+export interface Scenario { city: string; house: string; heater: string; second: Second; measures: string[] }
 
 export interface Result {
   night: { outdoorC: number; indoorC: Range };
   lossW: Record<Element, Range>;
+  monthlyKwh: Range;
   monthlyClp: Range | null;
   savingClp: Range | null;
   warmerC: Range;
-  monthlyKwh: Range;
-  applied: string[];
   humidity: { mouldRisk: "low" | "medium" | "high"; indoorRh: Range };
-  warnings: { code: string; severity: "info" | "danger"; text: Text }[];
+  applied: string[];
+  warnings: { code: string; severity: "info" | "danger"; text: Text; url: string }[];
   blocked: { measure: string; reason: Text }[];
+  costs: Record<string, Range>;
+  sources: Source[];
   validated: boolean;
 }
 

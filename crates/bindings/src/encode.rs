@@ -37,6 +37,7 @@ pub fn assessment(a: &Assessment) -> Value {
         })).collect::<Vec<_>>(),
         "warnings": a.warnings.iter().map(|w| json!({
             "code": w.code(),
+            "url": w.source_url(),
             "severity": if w.is_danger() { "danger" } else { "info" },
             "text": {"es": w.text_es(), "en": w.text_en()},
         })).collect::<Vec<_>>(),
