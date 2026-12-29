@@ -6,6 +6,7 @@
   "files": {
     "web/scripts/cdp.mjs": "The browser client the checks share; not a check.",
     "web/scripts/gate.mjs": "Writes the counts for the gate; not a check.",
+    "web/scripts/properties.mjs": "Random taps on the page, part of the long property suite (scripts/properties-long.sh).",
     "web/scripts/protective-texts.mjs": "The data protective.mjs checks.",
     "web/scripts/scene.mjs": "Shared steps of the browser checks.",
     "web/scripts/shot.mjs": "Takes screenshots by hand; checks nothing.",

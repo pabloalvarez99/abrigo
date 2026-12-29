@@ -14,4 +14,5 @@ abrigo-catalog = { path = "../catalog" }
 abrigo-thermal = { path = "../thermal" }
 
 [dev-dependencies]
+proptest.workspace = true
 abrigo-solar = { path = "../solar" }
