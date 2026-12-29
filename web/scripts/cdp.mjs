@@ -50,7 +50,18 @@ export async function browser() {
     if (m.method === "Runtime.exceptionThrown") console.error(m.params.exceptionDetails.exception?.description);
     waiting.get(m.id)?.(m.result);
   };
-  const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  // A browser that stops answering must fail the check, not hang it.
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const mine = ++id;
+      const late = setTimeout(() => reject(new Error(`browser did not answer ${method}`)), 30_000);
+      waiting.set(mine, (result) => {
+        clearTimeout(late);
+        waiting.delete(mine);
+        resolve(result);
+      });
+      ws.send(JSON.stringify({ id: mine, method, params }));
+    });
   const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   await send("Runtime.enable");
   return { send, run, close: () => { ws.close(); chrome.kill(); } };

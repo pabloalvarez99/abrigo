@@ -108,6 +108,8 @@ function start(catalog: Catalog): void {
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
 <p class="lede">${t("lede")}</p>
+<p class="caveat">${t("caveat")} ${t("checked")}</p>
+<div id="notes" aria-live="polite"></div>
 <div class="stage">
 <div class="center">
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
@@ -142,7 +144,6 @@ function start(catalog: Catalog): void {
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
-<p>${t("checked")}</p>
 <p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
     for (const m of catalog.measures) {
@@ -151,7 +152,7 @@ function start(catalog: Catalog): void {
       card.dataset.id = m.id;
       // A screen reader names the box by the measure; the figures are its description.
       const id = esc(m.id);
-      card.innerHTML = `<input type="checkbox" value="${id}" aria-labelledby="name-${id}" aria-describedby="gain-${id} cost-${id} why-${id}"${scenario.measures.includes(m.id) ? " checked" : ""}><span id="name-${id}">${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain id="gain-${id}"></small><small data-cost id="cost-${id}"></small><strong data-why="${id}" id="why-${id}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
+      card.innerHTML = `<strong data-why="${id}" id="why-${id}" role="alert"></strong><strong data-first id="first-${id}"></strong><input type="checkbox" value="${id}" aria-labelledby="name-${id}" aria-describedby="why-${id} first-${id} gain-${id} cost-${id}"${scenario.measures.includes(m.id) ? " checked" : ""}><span id="name-${id}">${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain id="gain-${id}"></small><small data-cost id="cost-${id}"></small><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
       app.querySelector(`[data-group="${m.free ? "free" : "works"}"]`)!.append(card);
     }
     bindLanguage(draw);
@@ -248,7 +249,7 @@ function start(catalog: Catalog): void {
     if (ranking?.key !== key) {
       status.textContent = t("ranking");
       // Figures from the previous answers would be wrong now.
-      for (const stale of app.querySelectorAll("[data-gain], [data-cost]")) stale.textContent = "";
+      for (const stale of app.querySelectorAll("[data-gain], [data-cost], [data-first]")) stale.textContent = "";
       ranking = { key, list: tryAll(key, base.lead) };
     }
     const mine = ranking;
@@ -293,8 +294,8 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     card.querySelector("[data-cost]")!.textContent = [
       item.cost ? `${t("costs")} ${range(item.cost, lang, 0, 1000, "$")}.` : "",
       item.ifBought ? `${t("ifBought")} ${range(item.ifBought, lang, 0, 1000, "$")}.` : "",
-      needs && !item.refused ? `${t("withThese")} ${needs}.` : "",
     ].join(" ").trim();
+    card.querySelector("[data-first]")!.textContent = needs && !item.refused ? `${t("withThese")} ${needs}.` : "";
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
     const up = dangers.includes(item) || best.includes(item);
     app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
@@ -323,7 +324,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
 <span>${t("inside")} <b>${range(r.night.indoorC, lang)} °C</b></span>
 ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} °C</b></span>` : ""}
-<span class="bill">${r.validated && r.monthlyClp ? `${t("billShort")} <b>${range(r.monthlyClp, lang, 0, 1000, "$")}</b>` : ""}</span><small>${t("night")}</small>`;
+<span class="bill">${r.validated && r.monthlyClp ? `${t("billShort")} <b>${range(r.monthlyClp, lang, 0, 1000, "$")}</b>` : ""}</span>`;
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {
     const block = r.blocked.find((b) => b.measure === why.dataset.why);
@@ -346,7 +347,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const [worst, ...others] = warnings;
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
   const air = worst
-    ? `<h2>${t("airTitle")}</h2>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
+    ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
   // Rewriting the same text would make a screen reader read it all again on every tap.
   const box = $("#air");
@@ -376,13 +377,18 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const short = { yes: "", sometimes: "notAlways", no: "cannot" } as const;
   const reach = short[r.comfort.reaches];
   const pesos = money
-    ? `<dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}${r.calibrated ? ` ${t("calibrated")}` : ""}${r.priceAssumed ? ` ${t("priceAssumed")}` : ""}</small></dd>${saved}`
+    ? `<dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}${r.calibrated ? ` ${t("calibrated")}` : ""}</small></dd>${saved}`
     : "";
-  $("#money").innerHTML = `${money ? "" : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`}
-${r.billsUnexplained ? `<p class="danger">${t("unexplained")}</p>` : ""}
-${scenario.city === "santiago" ? `<p class="info">${t("santiago")}</p>` : ""}
-${reach ? `<p class="info">${t(reach).replace("{t}", num(r.comfort.setpointC, lang))}</p>` : ""}
-<dl>${r.lead === "warmth" ? degrees + pesos : pesos + degrees}
+  // What limits the figures is said above the first of them.
+  const notes = [
+    money ? "" : t(r.validated ? "noPrice" : "noMoney"),
+    money && r.priceAssumed ? t("priceAssumed") : "",
+    r.billsUnexplained ? t("unexplained") : "",
+    scenario.city === "santiago" ? t("santiago") : "",
+    reach ? t(reach).replace("{t}", num(r.comfort.setpointC, lang)) : "",
+  ];
+  $("#notes").innerHTML = notes.filter(Boolean).map((n) => `<p>${n}</p>`).join("");
+  $("#money").innerHTML = `<dl>${r.lead === "warmth" ? degrees + pesos : pesos + degrees}
 <dt>${t("energy")}</dt><dd>${range(r.monthlyKwh, lang, 0, 10)} kWh</dd>
 <dt>${t("humidity")}</dt><dd>${t(r.humidity.mouldRisk)} <small>${t("rh")}: ${range(r.humidity.indoorRh, lang)} %</small></dd></dl>`;
 
