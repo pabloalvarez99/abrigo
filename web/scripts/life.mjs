@@ -1,12 +1,14 @@
 // node scripts/life.mjs: a warning a life depends on goes up in the same instant as the answer, with the
-// engine at work, when it fails and when it never answers.
+// engine at work, when it fails, when it never answers and when its file does not load.
+import { readdirSync, renameSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { browser, serve, sleep } from "./cdp.mjs";
 
-const { url, stop } = await serve();
+let server = await serve();
 const failures = [];
 const set = (name, value) => `(()=>{const s=document.querySelector('select[name=${name}]');s.value='${value}';s.dispatchEvent(new Event('change'))})()`;
 // Each answer and the words that must be up, read in the same turn as the change.
-const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases|vents its gases/i]];
+const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases|vents its gases/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
@@ -14,15 +16,27 @@ const engines = {
   working: { ready: "!!document.querySelector('#top .measure')?.offsetParent" },
   failing: { instead: stand("setTimeout(() => this.onerror?.(), 0);"), ready: "!!document.querySelector('#retry')" },
   silent: { instead: stand(""), ready: "!!document.querySelector('.fires select')" },
+  // The real worker, served without the engine's file. Last: it restarts the server.
+  missing: { noFile: true, ready: "!!document.querySelector('#retry')" },
 };
 
-for (const [engine, { instead, ready }] of Object.entries(engines)) {
+const assets = fileURLToPath(new URL("../dist/assets/", import.meta.url));
+for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   const blocked = engine !== "working";
+  let hidden = null;
+  if (noFile) {
+    await server.stop();
+    const names = readdirSync(assets).filter((n) => n.endsWith(".wasm"));
+    if (names.length !== 1) throw new Error(`one engine file expected, found ${names.length}`);
+    hidden = assets + names[0];
+    renameSync(hidden, `${hidden}.away`);
+    server = await serve();
+  }
   const { send, run, close, errors } = await browser();
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
   await send("Page.enable");
   if (instead) await send("Page.addScriptToEvaluateOnNewDocument", { source: instead });
-  await send("Page.navigate", { url });
+  await send("Page.navigate", { url: server.url });
   for (let i = 0; i < 200 && !(await run(ready)); i++) await sleep(100);
   // Without this the run would prove nothing.
   if (!(await run(ready))) failures.push(`engine ${engine}: the page never got ready`);
@@ -35,10 +49,20 @@ for (const [engine, { instead, ready }] of Object.entries(engines)) {
     if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
   }
+  if (!blocked) {
+    // With an unknown heater the figures still come, and say what they assume.
+    await run(set("heater", "unknown"));
+    const said = "/parafina|paraffin/i.test(document.querySelector('#notes').textContent)";
+    for (let i = 0; i < 600 && !(await run(said)); i++) await sleep(100);
+    if (!(await run(said))) failures.push("engine working: an unknown heater gave no figures that say what they assume");
+    await run(set("heater", "electric"));
+  }
   if (await run("document.querySelector('#life').textContent !== ''")) failures.push(`engine ${engine}: a warning stayed after taking the answer back`);
-  failures.push(...errors);
+  // A file that did not load is what is being tried; anything else is a fault.
+  if (!noFile) failures.push(...errors);
   close();
+  if (hidden) renameSync(`${hidden}.away`, hidden);
 }
-await stop();
+await server.stop();
 console.log(failures.length ? `life warnings: FAILED\n${failures.join("\n")}` : "life warnings: ok");
 process.exit(failures.length ? 1 : 0);
