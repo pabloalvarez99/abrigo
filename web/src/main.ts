@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { forEngine, LIFE, lifeCodes, UNKNOWN, UNVENTED } from "./life";
+import { forEngine, LIFE, lifeCodes, NONE, unanswered, UNKNOWN, UNVENTED } from "./life";
 import { ICONS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -55,30 +55,40 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** What the person has marked about fire and heating; it outlives a failed or slow engine. */
 const marked: { flames: Scenario["flames"]; heater: string | null } = {
-  flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown", vents: "unknown", coAlarm: "unknown" },
+  flames: { brazier: "", otherStove: "", gasCooker: "", waterHeater: "", vents: "", coAlarm: "" },
   heater: null,
 };
 
+const answerName = (id: FlameAnswer) => t(id || "unanswered");
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const box = app.querySelector<HTMLElement>("#life")!;
+  const say = (code: string) => `<p>${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
-  box.innerHTML = unsure + lifeCodes(marked.flames, heater)
-    .map((code) => LIFE[code]!)
-    .map((w) => `<p>${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`)
-    .join("");
+  app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater).map(say).join("");
+  // While something is unanswered: a calm note, with every life warning one tap away.
+  const box = app.querySelector<HTMLElement>("#unasked")!;
+  const open = box.querySelector("details")?.open;
+  const all = () => `${Object.keys(LIFE).map(say).join("")}<p>${t("emergency")}</p>`;
+  box.innerHTML = unanswered(marked.flames, heater)
+    ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
+    : "";
 }
 
 /** The questions a warning depends on, for while there is no engine to draw the page. */
 function early(body: string): void {
   const select = (name: string, label: string, options: [string, string][], chosen: string) =>
-    `<label>${label}<select name="${name}">${options.map(([id, text]) => `<option value="${id}"${id === chosen ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
+    `<label>${label}<select name="${name}" autocomplete="off">${options.map(([id, text]) => `<option value="${id}"${id === chosen ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
   app.innerHTML = `${header()}
 <section id="life" role="alert"></section>
+<section id="unasked"></section>
 ${body}
-<fieldset class="fires"><legend>${t("fires")}</legend>${(["brazier", "otherStove", "waterHeater"] as const)
-    .map((f) => select(f, t(f), ANSWERS.map((id) => [id, t(id)]), marked.flames[f]))
-    .join("")}${select("heater", t("unventedAsk"), [["", t("no")], ["kerosene", t("kerosene")], ["lpg", t("lpg")], ["brazier", t("brazierHeat")], [UNKNOWN, t("dontKnowHeater")]], [...UNVENTED, UNKNOWN].includes(marked.heater ?? "") ? marked.heater! : "")}</fieldset>`;
+<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map((f) => select(f, t(f), ANSWERS.map((id) => [id, answerName(id)]), marked.flames[f])).join("")}${select(
+    "heater",
+    t("unventedAsk"),
+    [["", t("unanswered")], [NONE, t("no")], ["kerosene", t("kerosene")], ["lpg", t("lpg")], ["brazier", t("brazierHeat")], [UNKNOWN, t("dontKnowHeater")]],
+    [NONE, ...UNVENTED, UNKNOWN].includes(marked.heater ?? "") ? marked.heater! : "",
+  )}</fieldset>`;
   for (const s of app.querySelectorAll("select")) {
     s.addEventListener("change", () => {
       if (s.name === "heater") marked.heater = s.value || null;
@@ -140,16 +150,17 @@ function bindLanguage(redraw: () => void): void {
 function start(catalog: Catalog): void {
   const first = <T>(list: T[]): T => list[0]!;
   const city = catalog.cities.find((c) => c.id === "concepcion") ?? first(catalog.cities);
-  let chosenHeater = marked.heater !== null;
   const scenario: Scenario = {
     city: city.id,
     house: (catalog.houses.find((h) => h.id === "timber") ?? first(catalog.houses)).id,
-    heater: marked.heater ?? city.usualHeater,
+    heater: marked.heater ?? "",
     flames: marked.flames,
     measures: [],
     bills: [],
     heats: "part",
   };
+  const usual = () => catalog.cities.find((c) => c.id === scenario.city)!.usualHeater;
+  const told = (s: Scenario) => forEngine(s, usual());
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
   let ranking: { key: string; list: Promise<Ranked[] | null> } | null = null;
@@ -177,6 +188,7 @@ function start(catalog: Catalog): void {
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
 <section id="life" role="alert"></section>
+<section id="unasked"></section>
 <div id="now"></div>
 <p class="lede">${t("lede")}</p>
 <p class="caveat">${t("caveat")}</p>
@@ -187,9 +199,9 @@ function start(catalog: Catalog): void {
 <section id="air" aria-live="polite"></section>
 </div>
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
-  (f) => `<label><span class="icons">${ICONS[f]}</span>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+  (f) => `<label><span class="icons">${ICONS[f]}</span>${t(f)}<select name="${f}" autocomplete="off">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => answerName(o.id))}</select></label>`,
 ).join("")}<div id="gas">${PRESENT.map(
-  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+  (f) => `<label>${t(f)}<select name="${f}" autocomplete="off">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => answerName(o.id))}</select></label>`,
 ).join("")}</div><p>${t("mainOnly")}</p></fieldset>
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
@@ -204,7 +216,7 @@ function start(catalog: Catalog): void {
 <div class="settings">
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
-<label>${t("heater")}<select name="heater">${options([...catalog.heaters, { id: UNKNOWN, name: { es: t("dontKnowHeater"), en: t("dontKnowHeater") } }], scenario.heater, (h) => h.name[lang])}</select></label>
+<label>${t("heater")}<select name="heater" autocomplete="off">${options([{ id: "", name: t("unanswered") }, { id: NONE, name: t("noneUnvented") }, ...catalog.heaters.map((h) => ({ id: h.id, name: h.name[lang] })), { id: UNKNOWN, name: t("dontKnowHeater") }], scenario.heater, (h) => h.name)}</select></label>
 <label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
@@ -235,16 +247,8 @@ function start(catalog: Catalog): void {
         if (([...FLAMES, ...PRESENT] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
-        if (select.name === "heater") {
-          chosenHeater = true;
-          // Kept for the warnings if the engine fails from here on.
-          marked.heater = select.value;
-        }
-        // Until the person says, assume what most homes in that city use.
-        if (select.name === "city" && !chosenHeater) {
-          scenario.heater = catalog.cities.find((c) => c.id === scenario.city)!.usualHeater;
-          app.querySelector<HTMLSelectElement>("select[name=heater]")!.value = scenario.heater;
-        }
+        // Kept for the warnings if the engine fails from here on.
+        if (select.name === "heater") marked.heater = select.value;
         // The warnings go up now; the figures may take a while, or never come.
         showLife(scenario.heater);
         void update();
@@ -302,8 +306,8 @@ function start(catalog: Catalog): void {
     if (!ready) return offerRetry(() => void update());
     // The untouched house only changes with the questions, not with the ticked boxes.
     const key = JSON.stringify({ ...scenario, measures: [] });
-    if (untouched?.key !== key) untouched = { key, answer: ask<Result>({ v: 1, op: "simulate", ...forEngine(scenario), measures: [] }) };
-    const [now, base] = await Promise.all([ask<Result>({ v: 1, op: "simulate", ...forEngine(scenario) }), untouched.answer]);
+    if (untouched?.key !== key) untouched = { key, answer: ask<Result>({ v: 1, op: "simulate", ...told(scenario), measures: [] }) };
+    const [now, base] = await Promise.all([ask<Result>({ v: 1, op: "simulate", ...told(scenario) }), untouched.answer]);
     if (!base.ok) untouched = null;
     if (mine !== latest) return;
     if (!now.ok || !base.ok) return offerRetry(() => void update());
@@ -315,7 +319,7 @@ function start(catalog: Catalog): void {
 
   /** Tries every measure on its own. `null` when an engine failed or the questions changed meanwhile. */
   const tryAll = async (key: string, lead: Result["lead"]): Promise<Ranked[] | null> => {
-    const asked = forEngine(structuredClone(scenario));
+    const asked = told(structuredClone(scenario));
     const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
     const list: Appraised[] = [];
     let failed = false;
@@ -399,7 +403,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
   }
   const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
-  const undecided = asked.some((f) => scenario.flames[f] === "unknown");
+  const undecided = asked.some((f) => !scenario.flames[f] || scenario.flames[f] === "unknown") || !scenario.heater;
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   app.querySelector("#ranking")!.textContent = undecided ? t("answer") : tied ? t("tied") : "";
 }
@@ -419,7 +423,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   $("#now").hidden = false;
   $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
-  const heater = catalog.heaters.find((h) => h.id === forEngine(scenario).heater)!;
+  const heater = catalog.heaters.find((h) => h.id === forEngine(scenario, catalog.cities.find((c) => c.id === scenario.city)!.usualHeater).heater)!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
@@ -500,6 +504,8 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     r.billsUnexplained ? t("unexplained") : "",
     scenario.city === "santiago" ? t("santiago") : "",
     scenario.heater === UNKNOWN ? t("unknownFigures") : "",
+    !scenario.heater || scenario.heater === NONE ? t("assumed").replace("{h}", heater.name[lang].toLowerCase()) : "",
+    scenario.heater ? "" : t("unsealed"),
     reach ? t(reach).replace("{t}", num(r.comfort.setpointC, lang)) : "",
   ];
   $("#notes").innerHTML = notes.filter(Boolean).map((n) => `<p>${n}</p>`).join("");
