@@ -63,8 +63,12 @@ pub fn measure_cost(id: &str, spec: &HouseSpec) -> Option<Cost> {
         "floor-insulation" => times(area, 0.2226 * UF, 0.525 * UF, 30_000.0, MINVU),
         "double-glazing" => times(windows, 3.5876 * UF, 3.6891 * UF, 224_000.0, MINVU),
         "draughtproofing" => times(joints, 0.0523 * UF, 0.19 * UF, 0.28 * UF, MINVU),
-        // One to two 75 m3/h extractors.
-        "ventilation" => times(1.0, 2.1521 * UF, 4.3042 * UF, 250_000.0, MINVU),
+        // Permanent wall vents, never a fan: two to five of them (count assumed).
+        "ventilation" => times(1.0067 * UF, 2.0, 3.0, 5.0, MINVU),
+        // Stopping a fire indoors costs nothing to buy.
+        "remove-brazier" | "remove-second-stove" => times(1.0, 0.0, 0.0, 0.0, GUESS),
+        // Moving the water heater outdoors needs a licensed installer.
+        "water-heater-outside" => times(1.0, 80_000.0, 200_000.0, 400_000.0, GUESS),
         "night-curtains" => times(windows, 8_000.0, 15_000.0, 30_000.0, GUESS),
         "co-alarm" => times(1.0, 15_000.0, 22_000.0, 35_000.0, GUESS),
         "electric-heater" => times(1.0, 29_000.0, 60_000.0, 150_000.0, GUESS),

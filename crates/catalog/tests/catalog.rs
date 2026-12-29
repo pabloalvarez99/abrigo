@@ -1,6 +1,9 @@
 use abrigo_catalog::{CITIES, Fuel, HEATERS, fuel_price, houses, measure_cost, usual_heater};
 
-const MEASURES: [&str; 12] = [
+const MEASURES: [&str; 15] = [
+    "remove-brazier",
+    "remove-second-stove",
+    "water-heater-outside",
     "electric-heater",
     "heat-pump",
     "flued-heater",
