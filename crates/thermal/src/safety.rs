@@ -200,7 +200,9 @@ impl Measure {
             Measure::FluedHeater => "Cambiar a una estufa con cañón hacia afuera",
             Measure::CoAlarm => "Poner un detector de monóxido de carbono",
             Measure::Ventilation => "Dejar rejillas de ventilación permanentes (no extractor)",
-            Measure::NightCurtains => "Cerrar cortinas y postigos al oscurecer",
+            Measure::NightCurtains => {
+                "Cerrar cortinas y postigos al oscurecer, sin tapar rejillas ni entradas de aire"
+            }
             Measure::LowerThermostat => "Calefaccionar a un grado menos",
             Measure::CeilingInsulation => "Aislar el techo",
             Measure::WallInsulation => "Aislar los muros",
@@ -226,7 +228,9 @@ impl Measure {
             Measure::FluedHeater => "Switch to a heater with a flue to outdoors",
             Measure::CoAlarm => "Fit a carbon monoxide alarm",
             Measure::Ventilation => "Fit permanent air vents (not an extractor fan)",
-            Measure::NightCurtains => "Close curtains and shutters at dusk",
+            Measure::NightCurtains => {
+                "Close curtains and shutters at dusk, without covering vents or air inlets"
+            }
             Measure::LowerThermostat => "Heat to one degree less",
             Measure::CeilingInsulation => "Insulate the ceiling",
             Measure::WallInsulation => "Insulate the walls",
@@ -787,6 +791,7 @@ const ROOM_MOULD: Step = Step {
 #[must_use]
 pub fn room_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
     let mut steps = first_steps(fuel, unflued, flames);
+    steps.retain(|&s| s != ROOM_NO_BRAZIER);
     steps.extend([
         ROOM_NO_BRAZIER,
         ROOM_SYMPTOMS,
@@ -798,16 +803,24 @@ pub fn room_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
     steps
 }
 
-/// What to do at once, in order, for a house with this main heater.
-/// `unflued`: it releases its fumes inside. Unanswered questions count as yes.
+/// What to do at once against the fires, in order, for a house with this main
+/// heater. `unflued`: it releases its fumes inside. A question not answered
+/// counts as «I do not know», and that counts as yes: a brazier, another stove,
+/// a water heater and a flue nobody has checked are all taken to be there.
 pub fn first_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
     let paraffin = unflued && fuel == Fuel::Kerosene;
     let gas = unflued && fuel == Fuel::Lpg;
-    let stove = paraffin || gas || flames.other_stove.assumed();
+    let flue_unchecked = !unflued && fuel.is_combustion() && flames.flue_checked != Answer::Yes;
+    let other = flames.other_stove.assumed();
+    let stove = (unflued && fuel.is_combustion()) || flue_unchecked || other;
     [
+        (
+            fuel == Fuel::Charcoal || flames.brazier.assumed(),
+            ROOM_NO_BRAZIER,
+        ),
         (paraffin, PARAFFIN_OUTSIDE),
         (paraffin, PARAFFIN_REFILL),
-        (!paraffin && flames.other_stove.assumed(), OTHER_PARAFFIN),
+        (!paraffin && other, OTHER_PARAFFIN),
         (stove, NO_BEDROOM),
         (stove, AIR_WHILE_ON),
         (gas, BLUE_FLAME),
@@ -817,6 +830,43 @@ pub fn first_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
     .into_iter()
     .filter_map(|(on, step)| on.then_some(step))
     .collect()
+}
+
+/// The list the page shows before anything is bought: [`first_steps`], then
+/// what helps in any home. `unnamed`: nobody has said what heats it, so it may
+/// be a paraffin or a gas stove, whatever the figures assume meanwhile.
+#[must_use]
+pub fn home_steps(fuel: Fuel, unflued: bool, unnamed: bool, flames: Flames) -> Vec<Step> {
+    let mut steps = if unnamed {
+        // Electricity burns nothing: what is left is what a stove of no known
+        // kind asks for.
+        let mut any = first_steps(Fuel::Electricity, false, flames);
+        any.retain(|s| {
+            ![
+                OTHER_PARAFFIN,
+                NO_BEDROOM,
+                AIR_WHILE_ON,
+                YEARLY_SERVICE,
+                WATER_HEATER_ROOM,
+            ]
+            .contains(s)
+        });
+        any.extend([
+            OTHER_PARAFFIN,
+            NO_BEDROOM,
+            AIR_WHILE_ON,
+            BLUE_FLAME,
+            YEARLY_SERVICE,
+        ]);
+        if flames.water_heater.assumed() {
+            any.push(WATER_HEATER_ROOM);
+        }
+        any
+    } else {
+        first_steps(fuel, unflued, flames)
+    };
+    steps.extend([ROOM_AIR_OTHERS, ROOM_NO_DRYING]);
+    steps
 }
 
 /// Measures that passed the life rule, in the order to carry them out. The

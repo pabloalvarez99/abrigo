@@ -8,7 +8,7 @@ use abrigo_catalog::{
     measure_cost, usual_heated_fraction, usual_heater,
 };
 use abrigo_economics::appraise_with;
-use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, first_steps};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, home_steps};
 use abrigo_thermal::{Variant, assess_with, set_wood_stove};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
@@ -379,9 +379,13 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
             }
         }
         // What to do tonight, before anything is bought: official words, each with its page.
-        answer["steps"] = first_steps(
+        // Nobody has named the heater: the page says so, and `heater` is then
+        // only what the figures assume.
+        let unnamed = home.spec.unknown_heater || request["heaterSaid"] == false;
+        answer["steps"] = home_steps(
             main.heater.fuel,
-            main.heater.vents_indoors(),
+            main.heater.vents_indoors() || home.spec.open_stove,
+            unnamed,
             home.flames,
         )
         .iter()
