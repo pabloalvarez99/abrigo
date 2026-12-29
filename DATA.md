@@ -41,4 +41,4 @@ Thermal limits for new houses (art. 4.1.10 OGUC, in force since 2025-11-28), roo
 
 ## Test references
 
-`crates/solar/tests/pvlib_reference.csv` is output of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py`. No pvlib code is included.
+`crates/solar/tests/pvlib_*.csv` are outputs of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py` and `scripts/pv_reference.py`. No pvlib code is included.
