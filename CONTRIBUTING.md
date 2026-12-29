@@ -24,3 +24,4 @@ Short guides, for people and for coding assistants:
 - [Blind review](.agents/skills/blind-review/SKILL.md)
 - [Add a test without leaving a hole](.agents/skills/add-a-test/SKILL.md)
 - [A wait that runs out is a failure](.agents/skills/timeouts-fail/SKILL.md)
+- [A secret was pushed](.agents/skills/leaked-secret/SKILL.md)
