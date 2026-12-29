@@ -225,12 +225,31 @@ should do better; it has not been measured with this version.
 ## Summer heat: simulated, not measured
 
 `cargo run --release -p abrigo-thermal --example summer`: hours above 27 °C in
-December to February, house running free. Shade outside the windows removes
-most of them; opening at night helps much less, least of all in the light timber
-house. Nothing here has been compared with a measured house. The figures assume
-windows shut by day and no shade from neighbours or trees, so they lean high,
-and the strength of each habit (sun let through, air changes) is assumed.
-Shade left up in winter adds heating: 5 to 28 % of July in the brick and timber
-houses over the five cities, 3 to 12 % in the semi-detached one. It must come
-down. Flats are left out: with windows always shut the model has them hot every
-hour.
+December to February, house running free, with a range for each figure.
+Nothing here has been compared with a measured house.
+
+| Santiago, central figure | brick | timber | adobe |
+|---|---|---|---|
+| as it is | 982 | 964 | 1101 |
+| curtains closed by day | 799 | 813 | 828 |
+| shade outside the windows | **470** | **583** | **327** |
+| windows open at night | 832 | 886 | 880 |
+| roof painted light | 834 | 850 | 886 |
+| outside shade and night air | **420** | **569** | **273** |
+
+Shade outside the windows does the most. Opening at night and a light roof help
+about equally in these three; the semi-detached house is the exception, where a
+light roof does the most (367 h to 114).
+
+**What each costs in winter.** Outside shade left up adds 3 to 40 % to July's
+heating, depending on house and city: it must come down. A painted roof stays
+and costs 0.6 to 7 % every July. None of these closes a house or takes air away.
+Painting is work at height, and roofing sheets older than 2001 may hold
+asbestos (banned by [DS 656](https://www.bcn.cl/leychile/navegar?idNorma=180143)):
+the engine sends that caution with the option.
+
+The figures assume windows shut by day and no shade from neighbours or trees, so
+they lean high; how much sun each habit lets through, the air through open
+windows and the roof's absorptance (0.6 today, 0.25-0.45 painted) are assumed.
+A roof that is already light gains nothing. Flats are left out: with windows
+always shut the model has them hot every hour.

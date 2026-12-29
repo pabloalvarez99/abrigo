@@ -39,6 +39,25 @@ fn shade_and_night_air_cool_a_hot_house() {
     );
 }
 
+#[test]
+fn a_light_roof_cools_a_little_and_costs_a_little_in_winter() {
+    let s = summer(&hot(), &house(Fuel::Electricity, false)).unwrap();
+    let of = |r: Relief| s.relief.iter().find(|x| x.0 == [r]).unwrap().1;
+    let roof = of(Relief::LightRoof);
+    assert!(
+        roof.hot_hours.mid < s.shut.hot_hours.mid,
+        "{roof:?} {:?}",
+        s.shut
+    );
+    assert!(roof.peak_c.mid < s.shut.peak_c.mid);
+    let winter_cost = summer(&winter(), &house(Fuel::Electricity, false))
+        .unwrap()
+        .light_roof_winter
+        .unwrap();
+    assert!(winter_cost > 0.0 && winter_cost < 0.3, "{winter_cost}");
+    assert!(Relief::LightRoof.caution_es().is_some());
+}
+
 /// Shade belongs to summer: left up, winter pays for it.
 #[test]
 fn shade_left_up_costs_heating() {
