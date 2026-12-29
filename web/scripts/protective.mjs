@@ -62,6 +62,11 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);
       };
       for (const entry of here.filter((t) => t.leads)) await look(entry, " (before opening anything)");
+      // Offered before anyone said so: a card that covers, or takes out a flame nobody named.
+      for (const id of scene.unoffered ?? []) {
+        checked++;
+        if (await run(`!!document.querySelector('.measure[data-id="${id}"]')?.checkVisibility()`)) failures.push(`${screen} ${lang} ${name}: ${id} is offered`);
+      }
       for (const id of scene.refused ?? []) {
         checked++;
         const advised = await run(`(()=>{const c=document.querySelector('.measure[data-id="${id}"]');const name=c.querySelector('[id^=name-]').textContent;
