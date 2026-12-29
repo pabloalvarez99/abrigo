@@ -63,7 +63,7 @@ const answerName = (id: FlameAnswer) => t(id || "unanswered");
 
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const say = (code: string) => `<p>${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${t("guide")}</a></p>`;
+  const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
   app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater).map(say).join("");
   // While something is unanswered: a calm note, with every life warning one tap away.
@@ -73,6 +73,14 @@ function showLife(heater: string): void {
   box.innerHTML = unanswered(marked.flames, heater)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
+}
+
+const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater" };
+
+/** An answer that brings a warning brings it into view: the question may be a screen below it. */
+function reveal(question: string, answer: string): void {
+  if (question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) app.querySelector("#life")!.scrollIntoView({ block: "start" });
+  else if (answer === "yes") app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
 /** The questions a warning depends on, for while there is no engine to draw the page. */
@@ -94,6 +102,7 @@ ${body}
       if (s.name === "heater") marked.heater = s.value || null;
       else marked.flames[s.name as Flame] = s.value as FlameAnswer;
       showLife(marked.heater ?? "");
+      reveal(s.name, s.value);
     });
   }
   showLife(marked.heater ?? "");
@@ -251,6 +260,7 @@ function start(catalog: Catalog): void {
         if (select.name === "heater") marked.heater = select.value;
         // The warnings go up now; the figures may take a while, or never come.
         showLife(scenario.heater);
+        reveal(select.name, select.value);
         void update();
       });
     }

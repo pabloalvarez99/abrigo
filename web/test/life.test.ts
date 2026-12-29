@@ -22,7 +22,7 @@ describe("warnings shown without the engine", () => {
   it("count an unknown heater as fire, and seal nothing around it", () => {
     const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
     expect(lifeCodes(none, UNKNOWN)).toEqual(["co-indoors"]);
-    const told = forEngine({ heater: UNKNOWN, flames: none }, "electric").heater;
+    const told = forEngine({ heater: UNKNOWN, flames: none, measures: [] }, "electric").heater;
     expect(UNVENTED).toContain(told);
     const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
     expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
@@ -35,8 +35,8 @@ describe("warnings shown without the engine", () => {
   it("seal nothing while a fire question is unanswered", () => {
     const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "no", coAlarm: "no" } as const;
     const refused = (heater: string, flames: Record<string, string>, usual: string) => {
-      const told = forEngine({ heater, flames: flames as typeof all }, usual);
-      const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told.heater, heats: "part", flames: told.flames, bills: [], measures: ["ceiling-insulation", "draughtproofing"] });
+      const told = forEngine({ heater, flames: flames as typeof all, measures: ["remove-brazier", "remove-second-stove", "water-heater-outside", "ceiling-insulation", "draughtproofing"] }, usual);
+      const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told.heater, heats: "part", flames: told.flames, bills: [], measures: told.measures });
       return blocked.map((b) => b.measure).sort();
     };
     const both = ["ceiling-insulation", "draughtproofing"];
@@ -44,6 +44,8 @@ describe("warnings shown without the engine", () => {
       expect(refused("", no, usual), usual).toEqual(both);
       for (const flame of ["brazier", "otherStove", "gasCooker", "waterHeater"]) expect(refused("electric", { ...no, [flame]: "" }, usual), flame).toEqual(both);
     }
+    // A second stove said to be there, and ticked for removal, does not open the way either.
+    expect(refused("", { ...no, otherStove: "yes" }, "wood")).toEqual(both);
     // And once everything is answered and nothing burns, both are on offer again.
     expect(refused("electric", no, "electric")).toEqual([]);
     expect(unanswered(no, "")).toBe(true);
