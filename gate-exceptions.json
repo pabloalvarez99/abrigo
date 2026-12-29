@@ -1,0 +1,6 @@
+{
+  "rust:abrigo-thermal": {
+    "revised_weather_against_the_newer_ranges": "Diagnostic: Denver weather with the 1995 building inputs; it compares two definitions and is not a check.",
+    "revised_inputs_one_at_a_time_and_together": "Diagnostic: our reading of the revised inputs is not complete."
+  }
+}

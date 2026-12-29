@@ -1,6 +1,23 @@
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
 import unittest
 
-from gate import not_green, passed, problems
+from gate import not_green, passed, problems, rust_skips, vitest_problems
+
+
+def run(*args):
+    """gate.py as ci.sh calls it, with an empty report; returns what it wrote there."""
+    with tempfile.TemporaryDirectory() as folder:
+        report = pathlib.Path(folder) / "report.txt"
+        report.write_text("")
+        done = subprocess.run(
+            [sys.executable, str(pathlib.Path(__file__).with_name("gate.py")), *args],
+            env={**os.environ, "GATE_REPORT": str(report)}, capture_output=True, text=True, timeout=60)
+        return done, report.read_text()
 
 
 class Gate(unittest.TestCase):
@@ -22,10 +39,48 @@ class Gate(unittest.TestCase):
     def test_ignored_tests_do_not_count(self):
         self.assertEqual(passed("test result: ok. 3 passed; 0 failed; 2 ignored\ntest result: ok. 1 passed; 0 failed\n"), 4)
 
-    def test_groups_of_a_part_are_added_up(self):
-        self.assertEqual(problems({"p": 4}, ["p/a\t2", "p/b\t2"]), [])
-        for lines in [["p/a\t2"], ["p/a\t2", "p/a\t2"], ["p/a\t4", "p/b\t0"]]:
-            self.assertTrue(problems({"p": 4}, lines), lines)
+    def test_every_group_has_its_own_minimum(self):
+        minimums = {f"p/{g}": 35 for g in "abcd"}
+        good = [f"p/{g}\t35" for g in "abcd"]
+        self.assertEqual(problems(minimums, good), [])
+        for lines in [["p/a\t140"], ["p/a\t137", "p/b\t1", "p/c\t1", "p/d\t1"], good[:3], good + ["p/e\t1"]]:
+            self.assertTrue(problems(minimums, lines), lines)
+        self.assertTrue(problems({"p": 140}, ["p/a\t140"]))
+
+    def test_a_minimum_is_a_whole_number_above_zero(self):
+        for least in [True, 0, -1, 1.5, "1", None]:
+            self.assertTrue(problems({"web": least}, ["web\t5"]), least)
+
+    def test_choosing_a_crate_that_is_not_there_fails(self):
+        done, report = run("rust", "--only", "crate-that-is-not-there")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("no crate called", done.stderr)
+        self.assertEqual(report, "")
+
+    def test_vitest_failures_and_skips_are_red(self):
+        green = {"success": True, "numPassedTests": 30}
+        self.assertEqual(vitest_problems(green, {}), [])
+        skipped = {**green, "numPendingTests": 1,
+                   "testResults": [{"assertionResults": [{"status": "skipped", "fullName": "a b"}]}]}
+        self.assertEqual(vitest_problems(skipped, {"a b": "why"}), [])
+        for result, allowed in [(skipped, {}), (skipped, {"a b": " "}), (green, {"gone": "why"}),
+                                ({**green, "success": False}, {}), ({**green, "numFailedTests": 2}, {}),
+                                ({**green, "numFailedTestSuites": 1}, {}), ({**green, "numTodoTests": 1}, {})]:
+            self.assertTrue(vitest_problems(result, allowed), (result, allowed))
+        with tempfile.TemporaryDirectory() as folder:
+            output = pathlib.Path(folder) / "vitest.json"
+            output.write_text(json.dumps({"success": False, "numPassedTests": 30, "numFailedTests": 2,
+                                          "numPendingTests": 5}))
+            done, report = run("vitest", str(output))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(report, "")
+
+    def test_an_ignored_rust_test_needs_a_written_reason(self):
+        output = "test a ... ignored, slow\ntest result: ok. 3 passed; 0 failed; 1 ignored; 0 measured\n"
+        self.assertEqual(rust_skips("rust:x", output, {"a": "why"}), [])
+        self.assertTrue(rust_skips("rust:x", output, {}))
+        self.assertTrue(rust_skips("rust:x", "test result: ok. 3 passed; 0 failed; 1 ignored; 0", {}))
+        self.assertTrue(rust_skips("rust:x", "", {"a": "gone"}))
 
     def test_a_job_that_failed_or_was_skipped_is_not_green(self):
         self.assertEqual(not_green({"ci": {"result": "success"}}), [])
