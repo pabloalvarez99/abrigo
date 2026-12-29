@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED } from "./life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED, warning } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -72,7 +72,8 @@ for (const type of ["focusin", "change"]) {
 
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
+  const words = (code: string) => warning(code, heater, marked.woodStove, marked.rest);
+  const say = (code: string) => `<p data-code="${code}">${esc(words(code).text[lang])} <a href="${esc(words(code).url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
   app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove, marked.rest).map(say).join("");
   if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);

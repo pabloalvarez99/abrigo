@@ -52,7 +52,7 @@ export const texts = [
   { id: "emergency", scene: "asArrived", about: LIST, es: "Dolor de cabeza, mareo o náuseas en la casa: sal al aire libre y llama al 131 (SAMU).", en: "Headache, dizziness or nausea at home: get outside and call 131 (SAMU, Chile)." },
 
   // Carbon monoxide and air. `leads` must be readable without opening anything.
-  warning("kerosene", "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida", "Your heater vents its gases into the house. Do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
+  warning("kerosene", "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con ella encendida", "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on", AIR, { id: "co-indoors", leads: true }),
   warning("brazier", "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
   warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
   warning("otherStove", "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir", "If you use another gas or paraffin stove indoors, never leave it on while asleep", AIR, { id: "co-second-stove" }),
@@ -84,7 +84,7 @@ export const texts = [
   // Why a measure is refused: read before its box.
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
   { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },
-  { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },
+  { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar hay que cambiar esa estufa, y eso solo no basta si adentro queda otra cosa que quema.", en: "carbon monoxide can build up and kill. Before sealing or insulating, that heater has to be replaced, and that alone is not enough if anything else that burns stays indoors." },
   { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
   { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },
   { id: "refused-water-heater", scene: "waterHeater", about: card("ceiling-insulation"), es: "un instalador autorizado debe sacarlo afuera.", en: "a licensed installer must move it outside." },

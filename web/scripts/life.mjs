@@ -11,7 +11,7 @@ const failures = [];
 let checked = 0;
 const set = (name, value) => `(()=>{const s=document.querySelector('select[name=${name}]');s.value='${value}';s.dispatchEvent(new Event('change'))})()`;
 // Each answer and the words that must be up, read in the same turn as the change.
-const cases = [["flueChecked", "no", /No selles ni aísles|Do not seal or insulate/], ["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases[\s\S]*SENAPRED|vents its gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
+const cases = [["flueChecked", "no", /No selles ni aísles|Do not seal or insulate/], ["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /botan? los gases|vents? (its|their) gases/i], ["heater", "lpg", /botan? los gases|vents? (its|their) gases/i], ["heater", "brazier", /botan? los gases[\s\S]*SENAPRED|vents? (its|their) gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
@@ -78,7 +78,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   await run(set("rest", "electric"));
   if ((await run(note)).text !== "") failures.push(`engine ${engine}: the note stayed with everything answered`);
   // With no engine, the stove is named on the same screen: an open one warns there too.
-  for (const [name, value, words] of blocked ? [...cases, ["woodStove", "salamander", /salamandra|salamander|bota los gases|vents its gases/i]] : cases) {
+  for (const [name, value, words] of blocked ? [...cases, ["woodStove", "salamander", /salamandra|salamander|botan? los gases|vents? (its|their) gases/i]] : cases) {
     // Answered from where the question is, which may be far below the warning.
     const seen = await run(`(()=>{document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
       return [...document.querySelectorAll('#life p')].map((p)=>{const r=p.getBoundingClientRect();return {text:p.textContent,shown:r.height>0&&r.bottom>0&&r.top<innerHeight}})})()`);

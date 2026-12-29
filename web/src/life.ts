@@ -18,8 +18,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
     url: AIR,
     text: {
-      es: "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-      en: "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
+      es: "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+      en: "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
     },
   },
   "co-brazier": {
@@ -42,6 +42,18 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
       es: "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio.",
       en: "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom.",
     },
+  },
+};
+
+/**
+ * The same warning for a salamander or an open fireplace: the text above names paraffin and gas, and
+ * whoever has one of these would read that it is not about theirs.
+ */
+export const OPEN_STOVE: { url: string; text: Text } = {
+  url: AIR,
+  text: {
+    es: "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+    en: "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131.",
   },
 };
 
@@ -107,6 +119,12 @@ export const OPEN = ["salamander", "fireplace"];
 /** A stove nobody has checked closes nothing: said as soon as it is answered. Not for heaters without a flue. */
 export const flueBlocks = (flueChecked: FlameAnswer, heater: string): boolean =>
   (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
+
+/** The words of a warning for this home: an open wood stove has its own for `co-indoors`. */
+export const warning = (code: string, heater: string, stove = "", rest = ""): { url: string; text: Text } =>
+  code === "co-indoors" && OPEN.includes(stove) && !UNVENTED.includes(heating(heater, rest)) && heater !== UNKNOWN && lifeCodes({ brazier: "", otherStove: "", waterHeater: "" }, heater, stove, rest).includes(code)
+    ? OPEN_STOVE
+    : LIFE[code]!;
 
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = "", rest = ""): string[] {
