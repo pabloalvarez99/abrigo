@@ -121,7 +121,7 @@ a { color: inherit; }
 #sheet { display: none; }
 @media print {
   :root { color: #000; background: #fff; font-size: 12pt; }
-  main > :not(#sheet, #life, #unasked) { display: none; }
+  main > :not(#sheet, #life, #unasked, .nojs) { display: none; }
   #sheet { display: block; }
   /* A closed fold does not print: paper gets the warnings written out. */
   #unasked > :not(.onpaper) { display: none; }
@@ -133,3 +133,4 @@ a { color: inherit; }
 #unasked:not(:empty) { border: 1px solid currentColor; border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
 #unasked .onpaper { display: none; }
 @media print { #unasked .onpaper { display: block; } }
+.nojs { padding: 0 .8rem; }

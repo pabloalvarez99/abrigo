@@ -33,7 +33,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     server = await serve();
   }
   const { send, run, close, errors } = await browser();
-  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
   await send("Page.enable");
   if (instead) await send("Page.addScriptToEvaluateOnNewDocument", { source: instead });
   await send("Page.navigate", { url: server.url });
@@ -69,10 +69,12 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   await run(set("heater", "no"));
   if ((await run(note)).text !== "") failures.push(`engine ${engine}: the note stayed with everything answered`);
   for (const [name, value, words] of cases) {
-    const seen = await run(`(()=>{${set(name, value)};const e=document.querySelector('#life');scrollTo(0,0);return {text:e.textContent,top:e.getBoundingClientRect().top,height:e.getBoundingClientRect().height}})()`);
-    if (!words.test(seen?.text ?? "") || !seen.height) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
-    // On the first screen of a phone, not below it.
-    else if (seen.top > 780 / 2) failures.push(`engine ${engine}: ${name}=${value} is at ${Math.round(seen.top)} px`);
+    // Answered from where the question is, which may be far below the warning.
+    const seen = await run(`(()=>{document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
+      return [...document.querySelectorAll('#life p')].map((p)=>{const r=p.getBoundingClientRect();return {text:p.textContent,shown:r.height>0&&r.bottom>0&&r.top<innerHeight}})})()`);
+    const all = seen.map((p) => p.text).join(" ");
+    if (!words.test(all)) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
+    else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
     if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
   }
@@ -91,5 +93,29 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   if (hidden) renameSync(`${hidden}.away`, hidden);
 }
 await server.stop();
+
+// If the page's own script does not arrive, the warnings are already in the HTML.
+{
+  const entries = readdirSync(assets).filter((n) => /^index-.*\.js$/.test(n));
+  if (entries.length !== 1) throw new Error(`one entry script expected, found ${entries.length}`);
+  const entry = assets + entries[0];
+  renameSync(entry, `${entry}.away`);
+  const { send, run, close } = await browser();
+  try {
+    server = await serve();
+    await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+    await send("Page.navigate", { url: server.url });
+    await sleep(1500);
+    for (const media of ["screen", "print"]) {
+      await send("Emulation.setEmulatedMedia", { media });
+      const text = await run("document.body.innerText");
+      if (!/SENAPRED[\s\S]*131/.test(text) || !/call 131|emergency services/.test(text)) failures.push(`no script, ${media}: the warnings are not there`);
+    }
+    await server.stop();
+  } finally {
+    close();
+    renameSync(`${entry}.away`, entry);
+  }
+}
 console.log(failures.length ? `life warnings: FAILED\n${failures.join("\n")}` : "life warnings: ok");
 process.exit(failures.length ? 1 : 0);
