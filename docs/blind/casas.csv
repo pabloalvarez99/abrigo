@@ -1,0 +1,6 @@
+id,city,floor_area_m2,typology,heater,heated_fraction,period,notes
+c1,temuco,,house,wood,,2017,city survey; mean over homes that burn wood; flats excluded
+c2,coyhaique,74,,pellet,,2021,city survey; mean over homes that burn pellet (some also burn wood); floor area is the city survey mean
+c3,coyhaique,74,house,wood,,2021,city survey; mean over homes that burn wood; flats excluded; floor area is the city survey mean
+c4,puerto-montt,,house,wood,,2019,city survey; mean over homes that burn wood; flats excluded
+c5,concepcion,,,wood,,2013,commune survey; mean over homes that burn wood
