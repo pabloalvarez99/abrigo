@@ -1,5 +1,20 @@
 # Data
 
+## Files
+
+Every data file in the repository, or fetched by it. `THIRD_PARTY.md` copies the table below.
+
+| File | Origin | Date | Licence | Redistribution | Required attribution |
+|---|---|---|---|---|---|
+| `data/climate/*.csv` | Open-Meteo historical weather API (ERA5, ERA5-Land), years 2015-2024 | fetched 2026-12-28 | CC BY 4.0 | Allowed | "Weather data by Open-Meteo.com (ERA5, Copernicus), CC BY 4.0" |
+| `crates/solar/tests/pvlib_reference.csv`, `pvlib_pv.csv` | Outputs of pvlib 0.16.2 on random inputs (`scripts/solar_reference.py`, `scripts/pv_reference.py`) | 2026-12-28 | pvlib is BSD-3-Clause; no pvlib code is included | Allowed | None |
+| `docs/scale.csv` | Measured here by `scripts/scale.sh` | 2026-12-28 | MIT, as the code | Allowed | None |
+| `.cache/DRYCOLD.mos` (not committed) | BESTEST weather year as converted by the [Modelica Buildings Library](https://github.com/lbl-srg/modelica-buildings), fetched by `scripts/fetch-bestest.sh` | pinned by SHA-256 | [Modified BSD](https://github.com/lbl-srg/modelica-buildings/blob/master/Buildings/legal.html) | Allowed with the notice; we only download it | Library copyright notice, if redistributed |
+| Figures typed into `crates/catalog/src` and tests | Official surveys, tariffs, price lists and reports, listed below | read 2026-12-28 | The publishers state no open licence | Only individual figures, cited; no file or page is copied | Name the source next to the figure |
+| BESTEST acceptance ranges in `crates/thermal/tests/bestest.rs` | NREL/TP-472-6231 (1995) | 1995 | U.S. Department of Energy report | Figures, cited | Name the report |
+
+The page loads only the climate files. No personal data is collected or shipped.
+
 ## Weather: `data/climate/<city>.csv`
 
 A typical year per city, built from ten real years (2015-2024).
