@@ -140,3 +140,4 @@ a { color: inherit; }
 #stove[hidden], #flue[hidden] { display: none; }
 .ill { flex-basis: 100%; margin: .4rem 0 0; }
 #rest-ask[hidden], #stove-early[hidden], #flue[hidden], #gas[hidden] { display: none; }
+#answer { width: 100%; min-height: 3.2rem; font: inherit; font-weight: 700; color: inherit; background: var(--card); border: 2px solid currentColor; border-radius: .5rem; }
