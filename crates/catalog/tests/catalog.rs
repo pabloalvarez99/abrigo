@@ -107,3 +107,19 @@ fn the_adobe_wall_has_the_surveyed_transmittance() {
     let u = 1.0 / (0.17 + layers);
     assert!((u - 1.4).abs() < 0.05, "{u}");
 }
+
+#[test]
+fn the_two_storey_house_has_the_surveyed_wall() {
+    // CDT/In-Data 2019, p. 297: 199.8 m2 of outside wall.
+    let s = houses()
+        .into_iter()
+        .find(|h| h.id == "two-storey")
+        .expect("two-storey")
+        .spec;
+    let ground = s.floor_area_m2 / f64::from(s.storeys);
+    let perimeter = 2.0 * (s.width_m + ground / s.width_m);
+    let wall = perimeter * s.ceiling_height_m * f64::from(s.storeys)
+        - s.window_area_m2.iter().sum::<f64>()
+        - s.door_area_m2;
+    assert!((wall / 199.8 - 1.0).abs() < 0.03, "{wall}");
+}
