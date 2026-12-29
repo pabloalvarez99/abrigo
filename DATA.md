@@ -52,3 +52,17 @@ No OpenStreetMap data is in this repository or on the page. If footprints are us
 ## Test references
 
 `crates/solar/tests/pvlib_*.csv` are outputs of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py` and `scripts/pv_reference.py`. No pvlib code is included.
+
+## Surveyed heating energy
+
+CDT/In-Data 2019, table 75, counts energy per appliance type, main or secondary, so a home with two fuels appears twice (in ZT3, Santiago, the shares add up to 135 %). `Measured` carries both the usual heater's own figure and the zone's mean for a whole heating home, the sum of share × energy. The simulated home does everything with one heater and should fall between them:
+
+| City (zone) | Model / that heater | Model / whole home |
+|---|---|---|
+| Santiago (ZT3) | 1.52 | 0.87 |
+| Concepción (ZT4) | 0.91 | 1.29 |
+| Temuco (ZT5) | 0.83 | 0.90 |
+| Puerto Montt (ZT6) | 0.59 | 0.64 |
+| Coyhaique (ZT7) | 0.98 | 0.68 |
+
+Reproduce with `cargo test -p abrigo-thermal --release --test real_data -- --nocapture`. Limits: the survey does not publish homes that use a single appliance; its homes include flats and all sizes, the model is one detached house; the ZT7 mean is dominated by gas-network homes in Magallanes, which Coyhaique does not have. Puerto Montt stays unexplained (stoves burning all day is our guess).
