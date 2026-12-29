@@ -56,6 +56,7 @@ pub struct Fit {
     /// How much the low and high guesses are pushed apart so that their range
     /// carries the noise of a bill and not only the doubt about the house.
     stretch: f64,
+    prior: [Variant; 3],
 }
 
 impl Fit {
@@ -74,8 +75,13 @@ impl Fit {
 
     /// The low, central and high guesses to hand to `assess_with`: one standard
     /// deviation either side along the direction that changes heating demand,
-    /// respecting how the three estimates are correlated.
+    /// respecting how the three estimates are correlated. When the bills are
+    /// not explained they are not believed: these are the guesses made before
+    /// reading them.
     pub fn variants(&self) -> [Variant; 3] {
+        if !self.explains {
+            return self.prior;
+        }
         // Heating demand rises with all three; weigh each by its prior spread.
         let direction = [1.0 / PRIOR_SD[0], 1.0 / PRIOR_SD[1], 1.0 / PRIOR_SD[2]];
         let spread: [f64; 3] = std::array::from_fn(|i| {
@@ -89,13 +95,11 @@ impl Fit {
         let at = |k: f64, habit| {
             Self::variant(std::array::from_fn(|i| self.mean[i] + k * step[i]), habit)
         };
-        // Bills the house cannot produce say nothing about its hours.
-        let (low, high) = if self.explains {
-            (self.habit, self.habit)
-        } else {
-            (Habit::Short, Habit::Long)
-        };
-        [at(-1.0, low), at(0.0, self.habit), at(1.0, high)]
+        [
+            at(-1.0, self.habit),
+            at(0.0, self.habit),
+            at(1.0, self.habit),
+        ]
     }
 }
 
@@ -273,6 +277,7 @@ pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
             habit: Habit::Usual,
             explains: false,
             stretch: 1.0,
+            prior: Variant::prior(spec),
         };
     }
     // Look cheaply at every habit from three starts, then descend only from the
@@ -310,6 +315,7 @@ pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
         habit,
         explains: false,
         stretch: 1.0,
+        prior: Variant::prior(spec),
     };
     let near = fit
         .predicted

@@ -6,7 +6,7 @@ mod fixture;
 use abrigo_calibration::{Bill, PRIOR_SD, calibrate};
 use abrigo_catalog::{Fuel, HouseSpec};
 use abrigo_thermal::sim::Tune;
-use abrigo_thermal::{monthly_heating_kwh, monthly_heating_kwh_with};
+use abrigo_thermal::{Variant, monthly_heating_kwh, monthly_heating_kwh_with};
 use fixture::{house, winter};
 
 /// A heater with room to spare, so that bills carry information.
@@ -83,16 +83,18 @@ fn bills_recover_the_demand_of_the_house_that_made_them() {
     }
 }
 
-/// What the central estimate says July burns.
+/// What the estimate itself says July burns, and whether it is believed.
 fn july(spec: &HouseSpec, bills: &[Bill]) -> (f64, bool) {
     let fit = calibrate(&winter(), spec, bills);
-    let v = fit.variants()[1];
     let tune = Tune {
-        leakage: v.leakage,
-        conduction: [v.conduction; 4],
-        setpoint: v.setpoint_offset,
+        leakage: fit.mean[0].exp(),
+        conduction: [fit.mean[1].exp(); 4],
+        setpoint: fit.mean[2],
     };
-    let kwh = monthly_heating_kwh_with::<f64>(&winter(), spec, &tune, v.habit, 7);
+    let kwh = monthly_heating_kwh_with::<f64>(&winter(), spec, &tune, fit.habit, 7);
+    if !fit.explains {
+        assert_eq!(fit.variants(), Variant::prior(spec));
+    }
     (kwh, fit.explains)
 }
 
