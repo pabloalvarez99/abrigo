@@ -51,3 +51,24 @@ those same stove efficiencies, then adjusted to bills and to the national energy
 balance. A gap of 10-35 % against it does not by itself say which side is wrong.
 A second survey (INFOR 15, 2022) gives about 19,500 kWh per wood-burning home
 in 2019, so a high consumption is not only CDT's.
+
+## Stove efficiency: what each city will give, written before computing (29-12-2026)
+
+Our 0.65 has no source and will be replaced. The only official values in hand
+are those CDT 2019 (p. 280) uses as real seasonal efficiencies. The engine burns
+heat / efficiency, so each city should give today's ratio x 0.65 / efficiency
+(whole home). Santiago's usual heater is paraffin and does not move. **Puerto
+Montt had already been computed above; Concepción, Temuco and Coyhaique had
+not.** The choice of value must not come from this table.
+
+| city | today (0.65) | two chambers 0.60 | one chamber 0.45 | cooker or home-made 0.40 | salamandra 0.32 |
+|---|---|---|---|---|---|
+| Santiago | 0.87 | 0.87 | 0.87 | 0.87 | 0.87 |
+| Concepción | 1.29 | 1.40 | 1.86 | 2.10 | 2.62 |
+| Temuco | 0.90 | 0.98 | 1.30 | 1.46 | 1.83 |
+| Puerto Montt | 0.64 | 0.69 | 0.92 | 1.04 | 1.30 |
+| Coyhaique | 0.68 | 0.74 | 0.98 | 1.11 | 1.38 |
+
+So one low value for everyone would close Puerto Montt and Coyhaique and push
+Concepción to nearly twice the survey. Only a count of stoves by type in each
+city can say which mix applies.
