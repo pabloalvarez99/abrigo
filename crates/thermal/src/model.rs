@@ -155,6 +155,15 @@ pub struct Building {
     pub surfaces: Vec<Surface>,
     /// Sets air density, m above sea level.
     pub elevation: f64,
+    /// Air circulating between zones, such as through an open door.
+    pub mixing: Vec<Mixing>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mixing {
+    pub zones: (usize, usize),
+    /// Flow each way, m³/s.
+    pub flow: f64,
 }
 
 impl Building {

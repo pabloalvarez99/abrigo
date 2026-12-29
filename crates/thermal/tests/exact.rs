@@ -1,6 +1,6 @@
 //! The solver against solutions known in closed form.
 
-use abrigo_thermal::model::{Building, Element, Layer, Leakage, Surface, Zone};
+use abrigo_thermal::model::{Building, Element, Layer, Leakage, Mixing, Surface, Zone};
 use abrigo_thermal::scalar::{Dual, Scalar};
 use abrigo_thermal::sim::{Hour, Options, Tune, ZoneHour, simulate};
 
@@ -41,6 +41,7 @@ fn one_wall(layers: Vec<Layer>, ach: f64, furniture: f64) -> Building {
         }],
         surfaces: vec![wall],
         elevation: 0.0,
+        mixing: Vec::new(),
     }
 }
 
@@ -343,4 +344,46 @@ fn dual_numbers_give_the_derivatives() {
             "parameter {index}: {exact} != {numeric}"
         );
     }
+}
+
+/// A heated room sharing air with an unheated one that leaks outdoors: two
+/// conductances in series.
+#[test]
+fn air_between_rooms_behaves_as_conductances_in_series() {
+    let mut b = one_wall(vec![Layer::resistance(1e9)], 0.0, 0.0);
+    let cold = Zone {
+        leakage: Leakage::Constant(1.0),
+        ..b.zones[0]
+    };
+    b.zones.push(cold);
+    b.mixing.push(Mixing {
+        zones: (0, 1),
+        flow: 0.02,
+    });
+    let out = simulate::<f64>(
+        &b,
+        &Tune::default(),
+        Options {
+            substeps: 1,
+            warmup_days: 0,
+        },
+        200,
+        |_, hour| {
+            hour.outdoor_c = 0.0;
+            hour.sky_ir = SIGMA * 273.15f64.powi(4);
+            hour.zones[0] = held_at(20.0);
+            hour.zones[1] = ZoneHour::default();
+        },
+    );
+    let last = out.last().unwrap();
+    let mixing = 1.2 * 1005.0 * 0.02;
+    let leak = 1.2 * 1005.0 * 50.0 / 3600.0;
+    let series = 1.0 / (1.0 / mixing + 1.0 / leak);
+    assert!(
+        (last.heating_w - 20.0 * series).abs() < 1e-3,
+        "{}",
+        last.heating_w
+    );
+    assert!((last.air_c[1] - 20.0 * mixing / (mixing + leak)).abs() < 1e-6);
+    assert!(last.residual_w < 1e-6);
 }
