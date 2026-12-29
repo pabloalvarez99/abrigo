@@ -28,6 +28,7 @@ Details in `DATA.md`.
 | `crates/terreno/**/tests/data` | Test rasters of the vendored `terreno` library; see `crates/terreno/DATA.md` | 2026-12-28 | As listed there | As listed there | As listed there |
 | `.cache/DRYCOLD.mos` (not committed) | BESTEST weather year as converted by the [Modelica Buildings Library](https://github.com/lbl-srg/modelica-buildings), fetched by `scripts/fetch-bestest.sh` | pinned by SHA-256 | [Modified BSD](https://github.com/lbl-srg/modelica-buildings/blob/master/Buildings/legal.html) | Allowed with the notice; we only download it | Library copyright notice, if redistributed |
 | Figures typed into `crates/catalog/src` and tests | Official surveys, tariffs, price lists and reports, listed below | read 2026-12-28 | The publishers state no open licence | Only individual figures, cited; no file or page is copied | Name the source next to the figure |
+| `.cache/DENVER-TMY3.mos` (not committed) | Denver TMY3 weather as converted by the [Modelica Buildings Library](https://github.com/lbl-srg/modelica-buildings), fetched by `scripts/fetch-bestest.sh` | pinned by SHA-256 | [Modified BSD](https://github.com/lbl-srg/modelica-buildings/blob/master/Buildings/legal.html) | Allowed with the notice; we only download it | Library copyright notice, if redistributed |
 | BESTEST acceptance ranges in `crates/thermal/tests/bestest.rs` | NREL/TP-472-6231 (1995) | 1995 | U.S. Department of Energy report | Figures, cited | Name the report |
 
 ## Build and test only, Rust
