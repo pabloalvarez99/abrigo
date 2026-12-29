@@ -3,11 +3,13 @@
 //! Every figure carries a [`Source`]; what could not be read at a source is
 //! marked `assumed` and can be edited by the person.
 
+mod city;
 mod climate;
 mod house;
 mod material;
 pub mod typical;
 
+pub use city::{CITIES, City};
 pub use climate::{Climate, Hour, ParseError};
 pub use house::{Fuel, Glazing, Heater, HouseSpec};
 pub use material::{Layer, Material, materials};

@@ -2,7 +2,7 @@
 //!
 //! For every calendar month, pick the year whose daily values are distributed
 //! most like that month across all years (Finkelstein-Schafer statistic, as in
-//! the Sandia method), and keep that month whole. The Sandia persistence filter
+//! the Sandia method, with the NSRDB TMY3 weights), and keep that month whole. The Sandia persistence filter
 //! is not applied, and months are joined without smoothing.
 
 use crate::Hour;
@@ -15,17 +15,21 @@ pub struct Year {
 
 const MONTH_DAYS: [usize; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-/// Daily index and its weight: the Sandia weights, with GHI and DNI as measured radiation.
-const INDICES: [(fn(&[Hour]) -> f64, f64); 9] = [
-    (|d| fold(d, |h| h.temp_c, f64::max), 1.0 / 24.0),
-    (|d| fold(d, |h| h.temp_c, f64::min), 1.0 / 24.0),
-    (|d| mean(d, |h| h.temp_c), 2.0 / 24.0),
-    (|d| mean(d, |h| h.rh_pct), 4.0 / 24.0),
-    (|d| fold(d, |h| h.wind_ms, f64::max), 2.0 / 24.0),
-    (|d| mean(d, |h| h.wind_ms), 2.0 / 24.0),
-    (|d| mean(d, |h| h.ghi), 6.0 / 24.0),
-    (|d| mean(d, |h| h.dni), 5.0 / 24.0),
-    (|d| mean(d, |h| h.sky_ir), 1.0 / 24.0),
+/// Daily index and its weight in twentieths: the NSRDB TMY3 weights, with
+/// relative humidity standing in for dew point.
+type Daily = fn(&[Hour]) -> f64;
+
+const INDICES: [(Daily, f64); 10] = [
+    (|d| fold(d, |h| h.temp_c, f64::max), 1.0),
+    (|d| fold(d, |h| h.temp_c, f64::min), 1.0),
+    (|d| mean(d, |h| h.temp_c), 2.0),
+    (|d| fold(d, |h| h.rh_pct, f64::max), 1.0),
+    (|d| fold(d, |h| h.rh_pct, f64::min), 1.0),
+    (|d| mean(d, |h| h.rh_pct), 2.0),
+    (|d| fold(d, |h| h.wind_ms, f64::max), 1.0),
+    (|d| mean(d, |h| h.wind_ms), 1.0),
+    (|d| mean(d, |h| h.ghi), 5.0),
+    (|d| mean(d, |h| h.dni), 5.0),
 ];
 
 fn mean(day: &[Hour], f: fn(&Hour) -> f64) -> f64 {
@@ -64,7 +68,7 @@ pub fn typical_year(years: &[Year]) -> ([i32; 12], Vec<Hour>) {
     for (month, days) in MONTH_DAYS.iter().enumerate() {
         let span = start..start + days * 24;
         start = span.end;
-        let daily = |y: &Year, index: fn(&[Hour]) -> f64| -> Vec<f64> {
+        let daily = |y: &Year, index: Daily| -> Vec<f64> {
             y.hours[span.clone()].chunks(24).map(index).collect()
         };
         let mut scores = vec![0.0; years.len()];
