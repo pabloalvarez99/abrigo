@@ -82,6 +82,9 @@ export const NONE = "no";
 /** The answers to «then what?» that name a heater. «Electricity or nothing» is chosen, never deduced. */
 const NAMED = RESTS.filter((r) => r !== UNKNOWN) as string[];
 
+/** The catalog has no heater nobody knows: the engine works its figures as for paraffin. */
+export const inCatalog = (heater: string): string => (heater === UNKNOWN ? "kerosene" : heater);
+
 /** What may be heating the home: "" is unanswered. */
 const heating = (heater: string, rest: string): string => (heater === NONE ? rest : heater);
 
@@ -101,8 +104,8 @@ export function forEngine<T extends { heater: string; rest: string; woodStove?: 
   // Anything that is not one of the stoves is «I do not know», which the engine takes as the worst.
   let woodStove = (STOVES as readonly string[]).includes(scenario.woodStove ?? "") ? scenario.woodStove : null;
   let heater = scenario.heater || usual;
-  if (heater === UNKNOWN) heater = "kerosene";
-  else if (heater === NONE) {
+  // «I do not know» goes to the engine as such: it takes it as the worst and says so.
+  if (heater === NONE) {
     if (NAMED.includes(scenario.rest)) heater = scenario.rest;
     else {
       heater = "wood";

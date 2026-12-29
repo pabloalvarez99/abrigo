@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, unanswered, UNKNOWN, UNVENTED } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, unanswered, UNKNOWN, UNKNOWN_STOVE, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
@@ -40,7 +40,10 @@ describe("warnings shown without the engine", () => {
     const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
     expect(lifeCodes(none, UNKNOWN)).toEqual(["co-unknown"]);
     const told = forEngine({ heater: UNKNOWN, rest: "", flames: none, measures: [] }, "electric").heater;
-    expect(UNVENTED).toContain(told);
+    expect(told).toBe(UNKNOWN);
+    // The engine's own warning for it says what the line up top says.
+    const { warnings } = ask<{ warnings: { code: string; text: { es: string; en: string } }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: [] });
+    expect(warnings.find((w) => w.code === "co-indoors")!.text).toEqual(UNKNOWN_STOVE.text);
     const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
     expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
   });

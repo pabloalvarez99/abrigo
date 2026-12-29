@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { flueBlocks, forEngine, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -203,7 +203,7 @@ function start(catalog: Catalog): void {
   const told = (s: Scenario) => forEngine(s, usual());
   /** The two questions only make sense for what may be burning. */
   const ask2 = () => {
-    const heater = catalog.heaters.find((h) => h.id === told(scenario).heater)!;
+    const heater = catalog.heaters.find((h) => h.id === inCatalog(told(scenario).heater))!;
     // Name what heats first: the stove and its flue come after.
     const unnamed = scenario.heater === NONE && (!scenario.rest || scenario.rest === UNKNOWN);
     app.querySelector<HTMLElement>("#rest-ask")!.hidden = scenario.heater !== NONE;
@@ -500,7 +500,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   $("#now").hidden = false;
   $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
-  const heater = catalog.heaters.find((h) => h.id === forEngine(scenario, catalog.cities.find((c) => c.id === scenario.city)!.usualHeater).heater)!;
+  const heater = catalog.heaters.find((h) => h.id === inCatalog(forEngine(scenario, catalog.cities.find((c) => c.id === scenario.city)!.usualHeater).heater))!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
