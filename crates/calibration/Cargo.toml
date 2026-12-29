@@ -15,4 +15,5 @@ abrigo-thermal = { path = "../thermal" }
 libm.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 abrigo-solar = { path = "../solar" }

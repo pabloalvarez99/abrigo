@@ -20,6 +20,8 @@ codegen-units = 1
 
 [workspace.dependencies]
 libm = "0.2"
+# Tests only. Pinned: a new release could generate other cases.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
 
 # The exhaustive life-rule test and BESTEST are slow unoptimised.
 [profile.dev.package.abrigo-thermal]
