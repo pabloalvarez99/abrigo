@@ -3,8 +3,12 @@
 //! All transcendental functions come from `libm`, so native and WASM builds
 //! produce the same bits.
 
+mod buildings;
+mod horizon;
 mod perez;
 mod sun;
 
+pub use buildings::{Buildings, Wall, prism};
+pub use horizon::{Horizon, terrain_elevation};
 pub use perez::{Irradiance, OnPlane, Plane, perez};
 pub use sun::{Site, Sun, Utc, day_of_year, sun_position};
