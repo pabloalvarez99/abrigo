@@ -12,9 +12,29 @@ concurrency:
 env:
   CARGO_INCREMENTAL: 0
 jobs:
+  # Main only: a commit that already has a green gate, from its branch, is not run a second time.
+  # A query that fails answers no, so everything runs; a job that fails leaves gate red.
+  seen:
+    name: seen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      green: ${{ steps.ask.outputs.green }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: ask
+        run: ./scripts/gate.py seen
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   # The parts of ci.sh, side by side; none waits for another. Short ones share a job, joined by +.
   ci:
     name: ${{ matrix.id }}
+    needs: [seen]
+    if: ${{ !cancelled() && needs.seen.result != 'failure' && needs.seen.outputs.green != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,7 +74,7 @@ jobs:
   # The one check main asks for. It always runs: on GitHub a skipped check counts as green.
   gate:
     if: ${{ always() }}
-    needs: [ci]
+    needs: [seen, ci]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -63,9 +83,11 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.seen.outputs.green != 'true'
         with:
           pattern: gate-report-*
           path: reports
       - run: cat reports/*/gate-report.txt > reports/all.txt && ./scripts/gate.py check
+        if: needs.seen.outputs.green != 'true'
         env:
           GATE_REPORT: reports/all.txt
