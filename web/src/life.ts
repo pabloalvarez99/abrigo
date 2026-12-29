@@ -53,7 +53,7 @@ export const forEngine = <T extends { heater: string }>(scenario: T): T =>
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string): string[] {
   return [
     (UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
-    flames.brazier === "yes" && "co-brazier",
+    (flames.brazier === "yes" || heater === "brazier") && "co-brazier",
     flames.waterHeater === "yes" && "co-water-heater",
     flames.otherStove === "yes" && "co-second-stove",
   ].filter((c): c is string => !!c);

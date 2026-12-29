@@ -8,7 +8,7 @@ let server = await serve();
 const failures = [];
 const set = (name, value) => `(()=>{const s=document.querySelector('select[name=${name}]');s.value='${value}';s.dispatchEvent(new Event('change'))})()`;
 // Each answer and the words that must be up, read in the same turn as the change.
-const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases|vents its gases/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
+const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases[\s\S]*SENAPRED|vents its gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
