@@ -3,7 +3,7 @@
 import { browser, serve } from "./cdp.mjs";
 import { note } from "./gate.mjs";
 import { scenes, texts } from "./protective-texts.mjs";
-import { arrive, waiter } from "./scene.mjs";
+import { arrive, RANKED, waiter } from "./scene.mjs";
 
 // Runs in the page. Positions are those of the page as it opens, unscrolled.
 const inspect = `(entry, say) => {
@@ -42,9 +42,13 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
     const until = waiter(run);
     for (const [name, scene] of Object.entries(scenes)) {
       const here = texts.filter((t) => t.scene === name);
+      const started = Date.now();
       await arrive({ send, run }, url, lang, scene);
-      // Wait for the answers and the ranking; what never shows up is then reported as missing.
-      await until(`${JSON.stringify(here.map((t) => t[lang]))}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && !!document.querySelector("#top .measure")?.offsetParent && !document.querySelector("#ranking").textContent`);
+      // Wait for every text of the scene and for the ranked cards.
+      const absent = `${JSON.stringify(here.map((t) => [t.id, t[lang]]))}.filter(([, s]) => !document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)).map(([id]) => id)`;
+      const ready = await until(`${absent}.length === 0 && ${RANKED}`);
+      console.log(`${screen} ${lang} ${name}: ${Date.now() - started} ms${ready ? "" : " TIMED OUT"}`);
+      if (!ready) failures.push(`${screen} ${lang} scene ${name} never arrived: ${JSON.stringify(await run(`({ missing: ${absent}, ranked: ${RANKED}, ranking: document.querySelector("#ranking").textContent })`))}`);
       const look = async (entry, when) => {
         checked++;
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);

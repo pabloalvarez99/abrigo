@@ -3,8 +3,8 @@ import { sleep } from "./cdp.mjs";
 
 export function waiter(run) {
   return async (expression) => {
-    // The machine may be busy; this ends as soon as what is asked for is there.
-    for (let i = 0; i < 600; i++) {
+    // At most 15 s. Callers must treat `false` as a failure.
+    for (let i = 0; i < 150; i++) {
       if (await run(expression)) return true;
       await sleep(100);
     }
@@ -12,10 +12,16 @@ export function waiter(run) {
   };
 }
 
+/**
+ * The ranking has been worked out and its cards are up. `#ranking` may still say something (a tie,
+ * or that a question is unanswered), so only the «working it out» text means not yet.
+ */
+export const RANKED = `!document.querySelector("#top").hidden && !/Calculando qué conviene primero|Working out what pays off first/.test(document.querySelector("#ranking").textContent)`;
+
 export async function arrive({ send, run }, url, lang, scene) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url });
-  await waiter(run)("!!document.querySelector('.fires select')");
+  if (!(await waiter(run)("!!document.querySelector('.fires select')"))) throw new Error("the page never showed its questions");
   await run(`if (document.documentElement.lang !== "${lang}") document.querySelector("#lang").click()`);
   await run(`{
     const set = (selector, value) => { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event("change")); };

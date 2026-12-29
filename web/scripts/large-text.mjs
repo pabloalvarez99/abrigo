@@ -3,7 +3,7 @@
 import { browser, serve, sleep } from "./cdp.mjs";
 import { note } from "./gate.mjs";
 import { scenes } from "./protective-texts.mjs";
-import { arrive, waiter } from "./scene.mjs";
+import { arrive, RANKED, waiter } from "./scene.mjs";
 
 const width = 320;
 // Some systems' own font is narrow enough to hide an overflow that another reader gets.
@@ -23,8 +23,11 @@ for (const lang of ["es", "en"]) {
   await send("Page.setFontSizes", { fontSizes: { standard: 32 } });
   await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
   for (const [name, scene] of Object.entries(scenes)) {
+    const started = Date.now();
     await arrive(page, url, lang, scene);
-    await waiter(run)("!!document.querySelector('#top .measure')");
+    const ready = await waiter(run)(RANKED);
+    console.log(`${lang} ${name}: ${Date.now() - started} ms${ready ? "" : " TIMED OUT"}`);
+    if (!ready) failures.push(`${lang} scene ${name}: the ranked cards never came up`);
     await run(widen);
     await run("for (const d of document.querySelectorAll('details')) d.open = true");
     await sleep(300);
