@@ -1,6 +1,7 @@
 // node scripts/stale-advice.mjs: when the figures cannot be computed, no advice worked out for the previous
 // answers stays on screen or printable. Written by the datos role.
 import { browser, serve, sleep } from "./cdp.mjs";
+import { note } from "./gate.mjs";
 const { url, stop } = await serve();
 const { send, run, close, errors } = await browser();
 await send("Network.enable");
@@ -27,5 +28,6 @@ console.log("after", JSON.stringify(after));
 close(); await stop();
 const stale = after.sheet.length > 0 || after.print || after.shown > 0;
 if (!before.sheet.length) { console.log("stale advice: premise not reached"); process.exit(2); }
+note("web-stale-advice", 1);
 console.log(stale ? "stale advice: FAILED, the sheet still says to insulate with a brazier and a paraffin heater" : "stale advice: ok");
 process.exit(stale || errors.length ? 1 : 0);

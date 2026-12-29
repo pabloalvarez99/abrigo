@@ -1,6 +1,7 @@
 // node scripts/a11y.mjs: in the built page, in both themes: text contrast (WCAG AA), a name for every
 // control, and checkboxes named by their measure alone.
 import { browser, serve, sleep } from "./cdp.mjs";
+import { note } from "./gate.mjs";
 
 const audit = `(() => {
   const rgb = (c) => (c.match(/[\\d.]+/g) ?? []).map(Number);
@@ -36,6 +37,7 @@ const audit = `(() => {
 
 const { url, stop } = await serve();
 const failures = [];
+let schemes = 0;
 for (const scheme of ["light", "dark"]) {
   const { send, run, close } = await browser();
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
@@ -44,8 +46,10 @@ for (const scheme of ["light", "dark"]) {
   for (let i = 0; i < 200 && !(await run("!!document.querySelector('#top .measure')")); i++) await sleep(100);
   await run("for (const d of document.querySelectorAll('details')) d.open = true");
   failures.push(...(await run(audit)).map((f) => `${scheme}: ${f}`));
+  schemes++;
   close();
 }
 await stop();
+note("web-a11y", schemes);
 console.log(failures.length ? `a11y: FAILED\n${failures.join("\n")}` : "a11y: ok (light and dark)");
 process.exit(failures.length ? 1 : 0);

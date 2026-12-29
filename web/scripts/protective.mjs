@@ -1,6 +1,7 @@
 // node scripts/protective.mjs: every text in protective-texts.mjs, in Spanish and English, on a phone and on
 // a desktop, is on screen and no lower than what it warns about. `[phone|desktop] [es|en]` narrows the run.
 import { browser, serve, sleep } from "./cdp.mjs";
+import { note } from "./gate.mjs";
 import { scenes, texts } from "./protective-texts.mjs";
 
 // Runs in the page. Positions are those of the page as it opens, unscrolled.
@@ -73,5 +74,8 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
   }
 }
 await stop();
+// A filter that matches no screen or language must not read as a pass.
+if (!checked) failures.push("nothing was checked");
+note("web-protective", checked);
 console.log(failures.length ? `protective texts: FAILED\n${failures.join("\n")}` : `protective texts: ok (${texts.length} texts, ${checked} checks)`);
 process.exit(failures.length ? 1 : 0);

@@ -1,5 +1,6 @@
 // node scripts/storage.mjs: with the browser blocking all site data, the built page still answers, ranks and warns.
 import { browser, serve, sleep } from "./cdp.mjs";
+import { note } from "./gate.mjs";
 
 const { url, stop } = await serve();
 const { send, run, close, errors } = await browser({ blockStorage: true });
@@ -18,5 +19,6 @@ if (!seen?.cards) problems.push("nothing ranked");
 if (!seen?.warnings) problems.push("no warnings");
 if (!seen?.figures.includes("°C")) problems.push("no figures");
 problems.push(...errors);
+note("web-storage", 1);
 console.log(problems.length ? `storage blocked: FAILED ${problems.join("; ")}` : `storage blocked: ok (${seen.cards} cards, ${seen.warnings} warnings)`);
 process.exit(problems.length ? 1 : 0);

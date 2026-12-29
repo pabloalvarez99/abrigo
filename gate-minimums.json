@@ -1,0 +1,17 @@
+{
+  "rust:abrigo-bindings": 5,
+  "rust:abrigo-calibration": 5,
+  "rust:abrigo-catalog": 11,
+  "rust:abrigo-economics": 11,
+  "rust:abrigo-solar": 11,
+  "rust:abrigo-thermal": 49,
+  "rust:terreno-cog": 6,
+  "rust:terreno-height": 4,
+  "rust:terreno-tiles": 3,
+  "web": 30,
+  "web-protective": 140,
+  "web-a11y": 2,
+  "web-storage": 1,
+  "web-stale-advice": 1,
+  "web-offline": 1
+}
