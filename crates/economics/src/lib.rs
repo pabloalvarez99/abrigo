@@ -13,7 +13,7 @@ pub use room::{RoomOption, RoomPlan, WINTER_MONTHS, warm_one_room};
 
 use abrigo_catalog::{Climate, Cost, Fuel, HouseSpec, measure_cost};
 use abrigo_thermal::safety::{Answer, Flames, Kind, Measure, Reason};
-use abrigo_thermal::{Benefit, Range, assess};
+use abrigo_thermal::{Benefit, Range, Variant, assess_with};
 
 /// Up to this much, CLP at the dearest end, it counts as almost free (assumed).
 pub const NEARLY_FREE_CLP: f64 = 40_000.0;
@@ -49,7 +49,7 @@ pub struct Appraisal {
 /// calls over workers.
 ///
 /// # Panics
-/// As [`assess`].
+/// As [`assess_with`].
 pub fn appraise(
     climate: &Climate,
     spec: &HouseSpec,
@@ -57,9 +57,26 @@ pub fn appraise(
     measure: Measure,
     price: &dyn Fn(Fuel) -> Option<f64>,
 ) -> Appraisal {
+    let variants = Variant::prior(spec);
+    appraise_with(climate, spec, flames, measure, price, variants)
+}
+
+/// [`appraise`] with the guesses about the house that calibration narrowed
+/// after reading the bills.
+///
+/// # Panics
+/// As [`assess_with`].
+pub fn appraise_with(
+    climate: &Climate,
+    spec: &HouseSpec,
+    flames: Flames,
+    measure: Measure,
+    price: &dyn Fn(Fuel) -> Option<f64>,
+    variants: [Variant; 3],
+) -> Appraisal {
     let mut plan = vec![measure];
     let (result, refused) = loop {
-        let result = assess(climate, spec, flames, &plan, price);
+        let result = assess_with(climate, spec, flames, &plan, price, variants);
         let reason = result
             .blocked
             .iter()
@@ -122,7 +139,7 @@ pub fn appraise(
 /// [`appraise`] over every measure.
 ///
 /// # Panics
-/// As [`assess`].
+/// As [`assess_with`].
 pub fn appraise_all(
     climate: &Climate,
     spec: &HouseSpec,
