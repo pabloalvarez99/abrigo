@@ -735,6 +735,28 @@ pub fn subsidy_caution(main: Combustion, flames: Flames) -> Option<Warning> {
     }
 }
 
+/// Refuses whatever is left of a review that would close the house: for a wood
+/// stove that is open or unidentified. It runs after [`review`] so that the
+/// house keeps its own warnings and its other reasons for refusing.
+#[must_use]
+pub fn around_open_stove(mut reviewed: Review) -> Review {
+    // A plan that replaces the stove is judged on what replaces it.
+    let replaced = reviewed
+        .plan
+        .measures
+        .iter()
+        .any(|m| m.replaces_heater_with().is_some());
+    if !replaced {
+        reviewed.plan.measures.retain(|&m| {
+            if m.may_seal() {
+                reviewed.blocked.push((m, Reason::OpenStove));
+            }
+            !m.may_seal()
+        });
+    }
+    reviewed
+}
+
 /// Splits the wanted measures into a safe plan and refusals. `main` is the main
 /// heater; `flames` everything else that burns.
 ///

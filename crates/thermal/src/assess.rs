@@ -9,7 +9,8 @@ use crate::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, 
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{
-    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, review,
+    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, around_open_stove,
+    review,
 };
 use crate::scalar::Scalar;
 use crate::sim::{
@@ -1152,7 +1153,7 @@ fn assess_in(
     let changed_by = |reviewed: &Review| {
         let plan = reviewed.plan.measures();
         let replaced = heater_after(spec.heater, plan);
-        debug_assert!(open || combustion(&replaced) == reviewed.plan.main_heater());
+        debug_assert!(combustion(&replaced) == reviewed.plan.main_heater());
         let after = improved(
             spec,
             plan,
@@ -1230,30 +1231,27 @@ fn assess_in(
     };
 
     // First as if the home were warm enough, then judged by what it would be.
-    let main = if open {
-        Combustion::Indoors
-    } else {
-        combustion(&spec.heater)
+    let main = combustion(&spec.heater);
+    let judge = |indoor_c| {
+        let reviewed = review(main, flames, indoor_c, measures);
+        if open {
+            around_open_stove(reviewed)
+        } else {
+            reviewed
+        }
     };
-    let mut reviewed = review(main, flames, Some(MIN_HEALTHY_C), measures);
+    let mut reviewed = judge(Some(MIN_HEALTHY_C));
     let mut after = changed_by(&reviewed);
     // The coldest hour of the night, not its average, in the least favourable case.
     let coldest = after
         .iter()
         .map(|r| r.0.coldest_c)
         .fold(f64::INFINITY, f64::min);
-    let judged = review(main, flames, Some(coldest), measures);
+    let judged = judge(Some(coldest));
     if judged.plan.measures() != reviewed.plan.measures() {
         after = changed_by(&judged);
     }
     reviewed = judged;
-    if open {
-        for (_, reason) in &mut reviewed.blocked {
-            if *reason == Reason::BurnsIndoors {
-                *reason = Reason::OpenStove;
-            }
-        }
-    }
     let plan = reviewed.plan.measures();
     let heater = heater_after(spec.heater, plan);
     let lowered = if plan.contains(&Measure::LowerThermostat) {
