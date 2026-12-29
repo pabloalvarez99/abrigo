@@ -26,9 +26,10 @@ const HEATERS: [&str; 8] = [
     "brazier",
     "unknown",
 ];
-/// The drawings, and `""` for none picked.
-const STOVES: [&str; 7] = [
+/// The drawings, `""` for nothing said and `"unknown"` for «I do not know».
+const STOVES: [&str; 8] = [
     "",
+    "unknown",
     "certified",
     "double",
     "single",
@@ -53,8 +54,8 @@ struct Answers {
 fn gravest(a: &Answers) -> Option<&'static str> {
     let electric = a.heater == "electric";
     let flued = matches!(a.heater, "wood" | "pellet" | "lpg-flued");
-    let open =
-        matches!(a.stove, "salamander" | "fireplace") || a.heater == "wood" && a.stove.is_empty();
+    let drawn_open = matches!(a.stove, "salamander" | "fireplace");
+    let open = drawn_open || a.stove == "unknown" || a.heater == "wood" && a.stove.is_empty();
     let doubtful = electric && (!a.stove.is_empty() || a.flue != "yes");
     [
         // Today's heater first; the last sentence covers the other flames.
@@ -168,6 +169,33 @@ fn every_answer_gets_the_refusal_that_names_it() {
             }
         }
     }
-    assert_eq!(walked, 20 * 7);
+    assert_eq!(walked, 22 * 7);
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// «I do not know which heater»: nothing is sealed, not even beside a new one,
+/// and the brazier and the alarm are still spoken of.
+#[test]
+fn an_unknown_heater_seals_nothing_and_keeps_its_warnings() {
+    let csv = include_str!("../../../data/climate/concepcion.csv");
+    ask(&json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
+    let a = Answers {
+        heater: "unknown",
+        stove: "",
+        brazier: "no",
+        second: "no",
+        cooker: "no",
+        water: "no",
+        vents: "yes",
+        alarm: "yes",
+        flue: "no",
+    };
+    let reply = simulate(&a, &["electric-heater", "ceiling-insulation"]);
+    assert_eq!(reply["applied"], json!(["electric-heater"]), "{reply}");
+    let refusal = reply["blocked"][0]["reason"]["es"].as_str().unwrap();
+    assert!(refusal.contains(UNKNOWN), "{refusal}");
+    let said = warnings(&reply);
+    for wanted in ["Si usas brasero adentro", "Pon un detector de monóxido"] {
+        assert!(said.contains(wanted), "{wanted}: {said}");
+    }
 }

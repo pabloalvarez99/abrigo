@@ -109,20 +109,22 @@ fn homes() -> Vec<Home> {
     all
 }
 
-/// How the engine hears it; `assess` does the same from the catalog.
-fn heard(home: Home, flue: Answer) -> (Combustion, Todays) {
+/// How the engine hears it; `assess` does the same from the catalog. No
+/// drawing here is «I do not know which», said out loud: an electric heater with
+/// nothing said of a stove at all is the bindings' control, not a home of this
+/// walk.
+fn heard(home: Home) -> (Combustion, Todays) {
     let main = match home.heater {
         "wood" | "pellet" | "lpg-flued" => Combustion::Flued,
         "electric" => Combustion::None,
         _ => Combustion::Indoors,
     };
-    let doubtful = home.heater == "electric" && (!home.stove.is_empty() || flue != Answer::Yes);
+    let doubtful = home.heater == "electric";
     let drawn_open = matches!(home.stove, "salamander" | "fireplace");
     let todays = Todays {
         brazier: home.heater == "brazier",
         unknown: home.heater == "unknown",
-        open_stove: home.heater == "wood" && (drawn_open || home.stove.is_empty())
-            || doubtful && drawn_open,
+        open_stove: (home.heater == "wood" || doubtful) && (drawn_open || home.stove.is_empty()),
         doubtful_flue: doubtful,
     };
     (main, todays)
@@ -130,7 +132,7 @@ fn heard(home: Home, flue: Answer) -> (Combustion, Todays) {
 
 /// From the answers alone, what the refusal has to be about, gravest first.
 fn gravest(home: Home, f: Flames) -> Option<Reason> {
-    let (_, todays) = heard(home, f.flue_checked);
+    let (_, todays) = heard(home);
     let flued = matches!(home.heater, "wood" | "pellet" | "lpg-flued");
     let unconfirmed = |a: Answer| a != Answer::Yes;
     [
@@ -175,7 +177,7 @@ fn every_answer_gets_the_refusal_that_names_it() {
                 co_alarm: answer(5),
                 flue_checked: answer(6),
             };
-            let (main, todays) = heard(home, flames.flue_checked);
+            let (main, todays) = heard(home);
             let wanted = [Measure::CeilingInsulation];
             let reviewed = judge(main, todays, flames, Some(20.0), &wanted);
             walked += 1;
@@ -242,4 +244,135 @@ fn a_replaced_open_stove_still_asks_for_the_check() {
         &[Measure::FluedHeater, Measure::CeilingInsulation],
     );
     assert!(reviewed.plan.warnings().contains(&Warning::FluedFire));
+}
+
+/// What a warning protects against: the two extractor warnings forbid the same
+/// thing.
+fn protects(warning: Warning) -> &'static str {
+    match warning {
+        Warning::NoExtractorFlue => "no-extractor",
+        other => other.code(),
+    }
+}
+
+type Field = fn(&mut Flames) -> &mut Answer;
+
+/// Every home one answer away from this one, that answer now «I do not know».
+fn less_sure(home: Home, flames: Flames) -> Vec<(&'static str, Home, Flames)> {
+    let mut all = Vec::new();
+    if home.heater != "unknown" {
+        let unknown = Home {
+            heater: "unknown",
+            ..home
+        };
+        all.push(("heater", unknown, flames));
+    }
+    if !home.stove.is_empty() {
+        all.push(("stove", Home { stove: "", ..home }, flames));
+    }
+    let fields: [(&str, Field); 7] = [
+        ("brazier", |f| &mut f.brazier),
+        ("other_stove", |f| &mut f.other_stove),
+        ("gas_cooker", |f| &mut f.gas_cooker),
+        ("water_heater", |f| &mut f.water_heater),
+        ("vents", |f| &mut f.vents),
+        ("co_alarm", |f| &mut f.co_alarm),
+        ("flue_checked", |f| &mut f.flue_checked),
+    ];
+    for (name, field) in fields {
+        let mut changed = flames;
+        if *field(&mut changed) != Answer::Unknown {
+            *field(&mut changed) = Answer::Unknown;
+            all.push((name, home, changed));
+        }
+    }
+    all
+}
+
+/// Saying «I do not know» to one answer never takes away a warning that
+/// protects life, nor turns a refusal to seal into a permission.
+#[test]
+fn not_knowing_never_leaves_anyone_less_protected() {
+    use Measure::*;
+    let plans: [&[Measure]; 3] = [
+        &[CeilingInsulation, Draughtproofing],
+        &[
+            RemoveBrazier,
+            RemoveSecondStove,
+            WaterHeaterOutside,
+            Ventilation,
+            CoAlarm,
+            CeilingInsulation,
+        ],
+        &[ElectricHeater, CeilingInsulation],
+    ];
+    let all = [Answer::No, Answer::Yes, Answer::Unknown];
+    let review_of = |home: Home, flames: Flames, wanted: &[Measure]| {
+        let (main, todays) = heard(home);
+        judge(main, todays, flames, Some(20.0), wanted)
+    };
+    let mut compared = 0_u64;
+    // Each kind of failure: how often, and the first home that showed it.
+    let mut wrong = std::collections::BTreeMap::<String, (u64, String)>::new();
+    for home in homes() {
+        for n in 0..3_usize.pow(7) {
+            let answer = |i: u32| all[n / 3_usize.pow(i) % 3];
+            let flames = Flames {
+                brazier: answer(0),
+                other_stove: answer(1),
+                gas_cooker: answer(2),
+                water_heater: answer(3),
+                vents: answer(4),
+                co_alarm: answer(5),
+                flue_checked: answer(6),
+            };
+            for wanted in plans {
+                let sure = review_of(home, flames, wanted);
+                for (changed, other, unsure_flames) in less_sure(home, flames) {
+                    let unsure = review_of(other, unsure_flames, wanted);
+                    compared += 1;
+                    let mut fail = |kind: String| {
+                        wrong
+                            .entry(kind)
+                            .or_insert_with(|| {
+                                let at = format!(
+                                    "{} {:?} {flames:?} wanted={wanted:?}",
+                                    home.heater, home.stove
+                                );
+                                (0, at)
+                            })
+                            .0 += 1;
+                    };
+                    let still: Vec<&str> =
+                        unsure.plan.warnings().into_iter().map(protects).collect();
+                    for warning in sure.plan.warnings() {
+                        // The one exception, by name. Cleaning the flue and
+                        // having an installer check it presume there is a flue,
+                        // and someone who does not know their heater cannot be
+                        // told there is one: the refusal already sends an
+                        // installer to say which it is. The alarm that warning
+                        // also asks for has to stay.
+                        let flue_care = changed == "heater"
+                            && protects(warning) == "flued-fire"
+                            && still.contains(&"co-alarm");
+                        if !flue_care && !still.contains(&protects(warning)) {
+                            let was = if changed == "heater" { home.heater } else { "" };
+                            fail(format!("{changed} {was}: loses {}", protects(warning)));
+                        }
+                    }
+                    for &measure in unsure.plan.measures() {
+                        if measure.may_seal() && !sure.plan.measures().contains(&measure) {
+                            fail(format!(
+                                "{changed} on {}: permits {}",
+                                home.heater,
+                                measure.id()
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!("compared {compared} pairs");
+    assert!(wrong.is_empty(), "compared {compared}\n{wrong:#?}");
 }
