@@ -6,7 +6,7 @@ mod fixture;
 
 use abrigo_catalog::{Fuel, HouseSpec};
 use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, Warning};
-use abrigo_thermal::{Assessment, Benefit, Reach, assess};
+use abrigo_thermal::{Assessment, Benefit, Habit, Reach, Variant, assess, assess_with};
 use fixture::{house, winter};
 
 /// A household that has answered: only a gas cooker besides the heater.
@@ -320,4 +320,18 @@ fn turning_down_is_offered_only_above_eighteen() {
         }
     }
     assert!(offered > 0 && refused > 0, "{offered} {refused}");
+}
+
+/// Saying when the heating is on narrows the answer around the same middle.
+#[test]
+fn knowing_the_hours_narrows_the_range() {
+    let spec = house(Fuel::Electricity, false);
+    let prior = Variant::prior(&spec);
+    let told = Variant::heating_at(prior, Habit::Usual);
+    let run =
+        |v| assess_with(&winter(), &spec, ONLY_A_COOKER, &[], &|_| Some(200.0), v).monthly_kwh;
+    let (a, b) = (run(prior), run(told));
+    assert!(b.hi - b.lo < a.hi - a.lo, "{a:?} {b:?}");
+    assert!(a.lo <= b.lo && b.hi <= a.hi, "{a:?} {b:?}");
+    assert!((a.mid - b.mid).abs() < 1e-9);
 }

@@ -77,6 +77,24 @@ may be cooking on the stove (not modelled) but that is not shown. It rules out a
 gross error and does not establish accuracy. National CDT figures by zone had
 been read earlier in the project.
 
+## What would narrow the range
+
+`cargo run --release -p abrigo-thermal --example width`: width of the annual
+range as a share of its middle, five cities.
+
+| known | width |
+|---|---|
+| nothing | 99 % |
+| which of the two houses | 92 % |
+| hours the heating is on | 57 % |
+| indoor temperature kept | 66 % |
+| draughts | 92 % |
+| insulation | 87 % |
+
+Asking the hours is the cheapest gain (`Variant::heating_at`). Whether the
+narrower range still covers measured homes is **not shown**: the five blind
+cases have been seen, so new ones with known hours are needed.
+
 ## Real consumption
 
 The reference brick house, unfitted, against CDT/In-Data 2019 table 75 (survey

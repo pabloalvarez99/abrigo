@@ -75,6 +75,13 @@ pub struct Variant {
 }
 
 impl Variant {
+    /// The same guesses once the household has said when it heats: what it
+    /// knows replaces what was assumed, and the range narrows by about 40 %
+    /// (`examples/width.rs`).
+    pub fn heating_at(variants: [Variant; 3], habit: Habit) -> [Variant; 3] {
+        variants.map(|v| Variant { habit, ..v })
+    }
+
     /// Tight and well built, as described, leaky and badly built: what is
     /// assumed before any bill.
     pub fn prior(spec: &HouseSpec) -> [Variant; 3] {
