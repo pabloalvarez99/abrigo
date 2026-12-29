@@ -27,7 +27,8 @@ fn every_measure_is_priced_for_every_house_in_order() {
                 0.0 <= cost.lo && cost.lo <= cost.mid && cost.mid <= cost.hi,
                 "{id} {cost:?}"
             );
-            assert!(cost.hi < 20e6, "{id} {cost:?}");
+            // 200 m2 of wall at 120 000 CLP is 24 million: the two-storey house.
+            assert!(cost.hi < 30e6, "{id} {cost:?}");
         }
         assert_eq!(measure_cost("seal-everything", &house.spec), None);
     }
