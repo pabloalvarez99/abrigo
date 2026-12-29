@@ -138,10 +138,26 @@ pub fn appraise_with(
         needs: plan,
         refused,
         // What the home lacks as it is, when meeting it would not be enough.
-        refused_first: refused.and(first).filter(|&f| Some(f) != refused),
+        refused_first: refused
+            .and(lacking(spec, flames, refused).or(first))
+            .filter(|&f| Some(f) != refused),
         cost,
         saving_clp: result.saving_clp,
         warmer_c: result.warmer_c,
+    }
+}
+
+/// A refusal about the stove or its flue comes first, and the card still says
+/// which protection the home lacks besides.
+fn lacking(spec: &HouseSpec, flames: Flames, refused: Option<Reason>) -> Option<Reason> {
+    if !matches!(refused, Some(Reason::OpenStove | Reason::FlueUnchecked)) {
+        return None;
+    }
+    let burns_beside = flames.gas_cooker != Answer::No || spec.heater.flued;
+    if flames.vents != Answer::Yes {
+        Some(Reason::NoVentilation)
+    } else {
+        (burns_beside && flames.co_alarm != Answer::Yes).then_some(Reason::NoCoAlarm)
     }
 }
 

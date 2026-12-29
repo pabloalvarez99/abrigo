@@ -291,6 +291,8 @@ pub const NOT_ALONE: [&str; 2] = [not_alone_es!(), not_alone_en!()];
 pub enum Reason {
     /// The main heater burns into the room.
     BurnsIndoors,
+    /// Nobody knows what the main heater is: it counts as one that does.
+    UnknownHeater,
     /// A wood stove that can send smoke back, or an unidentified one.
     OpenStove,
     /// Nobody has said that today's flued heater and its flue were checked.
@@ -333,6 +335,13 @@ impl Reason {
             Reason::BurnsIndoors => {
                 concat!(
                     "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. En una casa sellada o aislada, el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar hay que cambiar esa estufa.",
+                    " ",
+                    not_alone_es!()
+                )
+            }
+            Reason::UnknownHeater => {
+                concat!(
+                    "No sabes qué estufa tienes, y así cuenta como una que bota los gases dentro de la casa. En una casa sellada o aislada el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar, un instalador tiene que decirte cuál es.",
                     " ",
                     not_alone_es!()
                 )
@@ -395,6 +404,13 @@ impl Reason {
                     not_alone_en!()
                 )
             }
+            Reason::UnknownHeater => {
+                concat!(
+                    "You do not know which heater you have, so it counts as one that vents its gases into the house. In a sealed or insulated house, carbon monoxide can build up and kill. Before sealing or insulating, an installer has to tell you which one it is.",
+                    " ",
+                    not_alone_en!()
+                )
+            }
             Reason::Brazier => {
                 concat!(
                     "A brazier indoors can kill, all the more in a sealed or newly insulated house. Take it out first.",
@@ -441,6 +457,8 @@ pub enum Warning {
     OpenStove,
     /// The main heater vents into the room.
     BurnsIndoors,
+    /// Nobody knows what it is, so it counts as one that does.
+    UnknownHeater,
     Brazier,
     SecondStove,
     WaterHeater,
@@ -471,7 +489,7 @@ pub enum Warning {
 impl Warning {
     pub fn code(self) -> &'static str {
         match self {
-            Warning::BurnsIndoors | Warning::OpenStove => "co-indoors",
+            Warning::BurnsIndoors | Warning::UnknownHeater | Warning::OpenStove => "co-indoors",
             Warning::Brazier => "co-brazier",
             Warning::SecondStove => "co-second-stove",
             Warning::WaterHeater => "co-water-heater",
@@ -523,6 +541,9 @@ impl Warning {
             }
             Warning::BurnsIndoors => {
                 "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+            }
+            Warning::UnknownHeater => {
+                "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
             }
             Warning::Brazier => {
                 "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
@@ -576,6 +597,9 @@ impl Warning {
             }
             Warning::BurnsIndoors => {
                 "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
+            }
+            Warning::UnknownHeater => {
+                "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If you get a headache, dizziness or nausea: get outside and call 131."
             }
             Warning::Brazier => {
                 "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
@@ -831,20 +855,26 @@ pub fn subsidy_caution(main: Combustion, flames: Flames) -> Option<Warning> {
 /// house keeps its own warnings and its other reasons for refusing.
 #[must_use]
 pub fn around_open_stove(mut reviewed: Review) -> Review {
-    for warning in &mut reviewed.plan.warnings {
-        if *warning == Warning::FluedFire {
-            *warning = Warning::FluedFireOpen;
-        }
-    }
-    // A plan that replaces the stove is judged on what replaces it.
+    // A plan that replaces the stove is judged on what replaces it, and keeps
+    // asking for that installation to be checked.
     let replaced = reviewed
         .plan
         .measures
         .iter()
         .any(|m| m.replaces_heater_with().is_some());
     if !replaced {
+        for warning in &mut reviewed.plan.warnings {
+            if *warning == Warning::FluedFire {
+                *warning = Warning::FluedFireOpen;
+            }
+        }
+        // The stove itself is graver than its unchecked flue, the vents or
+        // the alarm.
         for (_, reason) in &mut reviewed.blocked {
-            if *reason == Reason::FlueUnchecked {
+            if matches!(
+                reason,
+                Reason::FlueUnchecked | Reason::NoVentilation | Reason::NoCoAlarm
+            ) {
                 *reason = Reason::OpenStove;
             }
         }
@@ -855,6 +885,67 @@ pub fn around_open_stove(mut reviewed: Review) -> Review {
             }
             !m.may_seal()
         });
+    }
+    reviewed
+}
+
+/// What is known of today's heater beyond what it burns into.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Todays {
+    pub brazier: bool,
+    /// The person said they do not know which heater they have.
+    pub unknown: bool,
+    /// A salamander, a home-made stove, an open fireplace or an unnamed wood
+    /// stove.
+    pub open_stove: bool,
+    /// The heater named has no flue, yet one nobody has cleared may be there.
+    pub doubtful_flue: bool,
+}
+
+/// [`review`], with every refusal and warning naming the heater the person has.
+#[must_use]
+pub fn judge(
+    main: Combustion,
+    heater: Todays,
+    flames: Flames,
+    indoor_c: Option<f64>,
+    wanted: &[Measure],
+) -> Review {
+    let mut reviewed = review(main, flames, indoor_c, wanted);
+    // Paraffin and gas are not what a brazier or an unknown heater is.
+    let named = if heater.brazier {
+        Some((Reason::Brazier, Warning::Brazier))
+    } else if heater.unknown {
+        Some((Reason::UnknownHeater, Warning::UnknownHeater))
+    } else {
+        None
+    };
+    if let Some((why, warned)) = named {
+        for (_, reason) in &mut reviewed.blocked {
+            if *reason == Reason::BurnsIndoors {
+                *reason = why;
+            }
+        }
+        let warnings = &mut reviewed.plan.warnings;
+        if warnings.contains(&Warning::BurnsIndoors) {
+            warnings.retain(|&w| w != warned);
+            for warning in warnings {
+                if *warning == Warning::BurnsIndoors {
+                    *warning = warned;
+                }
+            }
+        }
+    }
+    if heater.open_stove {
+        reviewed = around_open_stove(reviewed);
+    }
+    if heater.doubtful_flue {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::FlueUnchecked;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::FlueUnchecked);
     }
     reviewed
 }
@@ -934,11 +1025,18 @@ pub fn review(
     .filter_map(|(on, warning)| on.then_some(warning))
     .collect();
 
+    // Fires first, gravest first, then what protects against them: a refusal
+    // about vents or an alarm must not sound as if fitting one were enough.
     let refusal = [
         (main == Combustion::Indoors, Reason::BurnsIndoors),
         (brazier, Reason::Brazier),
         (second, Reason::SecondStove),
         (water, Reason::WaterHeater),
+        // A heater the plan itself installs is not today's.
+        (
+            after.is_none() && main == Combustion::Flued && flames.flue_checked != Answer::Yes,
+            Reason::FlueUnchecked,
+        ),
         (
             !(vented || (!cooker && has(Measure::Ventilation))),
             Reason::NoVentilation,
@@ -946,12 +1044,6 @@ pub fn review(
         (
             !alarmed && (cooker || (main == Combustion::Flued && !has(Measure::CoAlarm))),
             Reason::NoCoAlarm,
-        ),
-        // Last, so that the house keeps saying what else it lacks. A heater
-        // the plan itself installs is not today's.
-        (
-            after.is_none() && main == Combustion::Flued && flames.flue_checked != Answer::Yes,
-            Reason::FlueUnchecked,
         ),
     ]
     .into_iter()
