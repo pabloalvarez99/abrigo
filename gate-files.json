@@ -1,4 +1,4 @@
 [
-  "web/scripts/*.mjs",
+  "web/scripts/**/*.mjs",
   "web/test/**/*.test.*"
 ]

@@ -13,7 +13,7 @@ rust() {
   cargo fmt --all --check
   cargo clippy --locked --workspace --all-targets -- -D warnings
   # The gate's own tests, then every crate but the engine's, crates/terreno included.
-  python3 -B -m unittest discover -s scripts -p 'test_*.py'
+  ./scripts/gate.py unittest
   ./scripts/gate.py rust --except abrigo-thermal
   cargo build --locked --workspace --lib --target wasm32-unknown-unknown
   ./scripts/third_party.py --check

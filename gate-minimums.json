@@ -21,5 +21,6 @@
   "engine-reference-files/DRYCOLD.mos": 1,
   "engine-reference-files/DENVER-TMY3.mos": 1,
   "engine-bestest": 2,
-  "engine-determinism": 3
+  "engine-determinism": 3,
+  "scripts-tests": 19
 }
