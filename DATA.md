@@ -36,9 +36,19 @@ Figures are typed into `crates/catalog/src` with their source and an `assumed` f
 | Reference house areas, heater use by zone | [CDT/In-Data 2019](https://www.energia.gob.cl/sites/default/files/documentos/informe_final_caracterizacion_residencial_2018.pdf), p. 296 and table 61 | Published; layers and width assumed |
 | Air leakage (n50 11.8 brick, 24.6 timber) | UBB / DECON UC, quoted in [this UC study](https://madera.uc.cl/images/recursos/estudio-guia-de-recomendaciones-para-hermeticidad-al-paso-del-aire.pdf) | Published mean; range assumed |
 | Improvement costs | [MINVU DS27 unit prices](https://www.minvu.gob.cl/wp-content/uploads/2025/03/TABLA-DE-PRECIOS-REFERENCIALES-DS-27-REGION-METROPOLITANA.pdf), [Jobbing](https://www.jobbing.cl/precios/aislar-termicamente-casa-precio) | Ranges; some assumed |
+| Subsidy DS27 (120 UF, 3 UF savings) | [MINVU programme page](https://www.minvu.gob.cl/beneficio/vivienda/programa-de-mejoramiento-de-viviendas-y-barrios-proyectos-eficiencia-energetica-e-hidrica-para-la-vivienda/); measures covered are our reading | Published; coverage assumed |
+| UF 41,654.38 CLP | mindicador.cl, 2026-12-28 | Published (secondary) |
 
 Thermal limits for new houses (art. 4.1.10 OGUC, in force since 2025-11-28), roof / wall / raised floor in W/m2K, from the [MINVU presentation](https://www.minvu.gob.cl/wp-content/uploads/2025/11/Actualizacion-RT_DITEC.pdf): Santiago (D) 0.38 / 0.80 / 0.60, Concepción (E) 0.33 / 0.60 / 0.60, Temuco (F) 0.28 / 0.45 / 0.50, Puerto Montt (G) 0.28 / 0.40 / 0.39, Coyhaique (I) 0.25 / 0.35 / 0.32.
 
+## Building footprints (not used yet)
+
+No OpenStreetMap data is in this repository or on the page. If footprints are used for neighbours' shadows, OSM is under the [ODbL](https://www.openstreetmap.org/copyright):
+
+- show "© OpenStreetMap contributors" with a link to that page wherever the data is used;
+- any altered or derived database we distribute (for example a file of pre-cut footprints) must be offered under ODbL too, apart from the MIT code;
+- fetching footprints sends the person's approximate location to a server, which the promise "your location stays on the phone" forbids. They would have to be downloaded by whole comuna, or not at all.
+
 ## Test references
 
-`crates/solar/tests/pvlib_reference.csv` is output of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py`. No pvlib code is included.
+`crates/solar/tests/pvlib_*.csv` are outputs of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py` and `scripts/pv_reference.py`. No pvlib code is included.
