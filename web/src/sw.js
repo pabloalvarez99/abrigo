@@ -30,7 +30,8 @@ self.addEventListener("fetch", (e) => {
   const cached = () => caches.match(request, { ignoreSearch: true, ignoreVary: true });
   e.respondWith(
     request.mode === "navigate"
-      ? fetch(request).catch(() => cached().then((r) => r ?? caches.match("./")))
+      ? // With a bad signal the network can hang: after 3 s the cached page wins.
+        fetch(request, { signal: AbortSignal.timeout(3000) }).catch(() => cached().then((r) => r ?? caches.match("./")).then((r) => r ?? fetch(request)))
       : cached().then(
           (r) =>
             r ??
