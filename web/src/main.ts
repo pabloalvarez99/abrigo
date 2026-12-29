@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { evaluate, rank, type Group, type Ranked } from "./rank";
+import { arrange, evaluate, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
 
@@ -101,7 +101,7 @@ function start(catalog: Catalog): void {
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
-  let ranking: { key: string; list: Promise<Ranked[] | null>; ready?: Ranked[] } | null = null;
+  let ranking: { key: string; list: Promise<Ranked[] | null> } | null = null;
 
   const draw = () => {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
@@ -142,6 +142,7 @@ function start(catalog: Catalog): void {
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
+<p>${t("checked")}</p>
 <p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
     for (const m of catalog.measures) {
@@ -168,10 +169,6 @@ function start(catalog: Catalog): void {
     }
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
-        // A card's figures include its safety companions, so ticking it ticks them.
-        if (box.checked) {
-          for (const id of ranking?.ready?.find((x) => x.id === box.value)?.needs ?? []) app.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked = true;
-        }
         scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
         void update();
       });
@@ -224,7 +221,7 @@ function start(catalog: Catalog): void {
   const keyNow = () => JSON.stringify({ ...scenario, measures: [] });
 
   /** Tries every measure on its own. `null` when an engine failed or the questions changed meanwhile. */
-  const tryAll = async (key: string): Promise<Ranked[] | null> => {
+  const tryAll = async (key: string, lead: Result["lead"]): Promise<Ranked[] | null> => {
     const asked = structuredClone(scenario);
     const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
     const list: Ranked[] = [];
@@ -244,7 +241,9 @@ function start(catalog: Catalog): void {
         }
       }),
     );
-    return failed ? null : rank(list);
+    if (failed) return null;
+    const placed = await ask<{ order: Placed[] }>({ v: 1, op: "order", lead, items: list });
+    return placed.ok ? arrange(list, placed.order) : null;
   };
 
   const prioritise = async (key: string, base: Result) => {
@@ -253,14 +252,13 @@ function start(catalog: Catalog): void {
       status.textContent = t("ranking");
       // Figures from the previous answers would be wrong now.
       for (const stale of app.querySelectorAll("[data-gain], [data-cost]")) stale.textContent = "";
-      ranking = { key, list: tryAll(key) };
+      ranking = { key, list: tryAll(key, base.lead) };
     }
     const mine = ranking;
     const list = await mine.list;
     if (!list && ranking === mine) ranking = null;
     if (key !== keyNow()) return;
     if (!list) return void (status.textContent = t("failed"));
-    mine.ready = list;
     place(catalog, scenario, list, base);
   };
 
@@ -291,7 +289,8 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     app.querySelector(best.includes(item) ? "#top" : `[data-group="${item.group}"]`)!.append(card);
   }
   const undecided = Object.values(scenario.flames).includes("unknown");
-  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : "";
+  const tied = best.some((x) => x.places[0] !== x.places[1]);
+  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : tied ? t("tied") : "";
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -312,6 +311,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
 <span>${t("inside")} <b>${range(r.night.indoorC, lang)} °C</b></span>
+${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} °C</b></span>` : ""}
 <span class="bill">${r.validated && r.monthlyClp ? `${t("billShort")} <b>${range(r.monthlyClp, lang, 0, 1000, "$")}</b>` : ""}</span><small>${t("night")}</small>`;
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {

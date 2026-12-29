@@ -5,6 +5,7 @@
 mod abi;
 mod encode;
 mod ops;
+mod order;
 
 use serde_json::{Value, json};
 
@@ -25,6 +26,7 @@ fn answer(request: &[u8]) -> Result<Value, &'static str> {
     match request["op"].as_str() {
         Some("catalog") => Ok(ops::catalog()),
         Some("climate") => ops::load_climate(&request),
+        Some("order") => order::handle(&request),
         Some("simulate") => ops::simulate(&request),
         _ => Err("unknown_op"),
     }
@@ -113,6 +115,33 @@ mod tests {
                 assert!(clp <= range["hi"].as_f64().unwrap() * 1.25, "{clp} {range}");
             }
         }
+        // Gas cooker: vents and alarm are requirements, not advice beside the card.
+        let cooking = |measures: &[&str], water_heater: &str| {
+            ask(
+                json!({"v":1,"op":"simulate","city":"concepcion","house":"timber","heater":"electric",
+                "flames":{"brazier":"no","otherStove":"no","gasCooker":"yes","waterHeater":water_heater},
+                "measures":measures}),
+            )
+        };
+        let offered = |a: &Value| {
+            a["applied"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("ceiling-insulation"))
+        };
+        assert!(!offered(&cooking(&["ceiling-insulation"], "no")));
+        assert!(!offered(&cooking(
+            &["ventilation", "ceiling-insulation"],
+            "no"
+        )));
+        assert!(!offered(&cooking(
+            &["co-alarm", "ceiling-insulation"],
+            "no"
+        )));
+        let all = ["ventilation", "co-alarm", "ceiling-insulation"];
+        assert!(offered(&cooking(&all, "no")));
+        // A water heater indoors blocks sealing and insulating whatever else is done.
+        assert!(!offered(&cooking(&all, "yes")));
         assert_eq!(billed(json!([{"month":13,"clp":1}]))["error"], "bad_bills");
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }

@@ -1,4 +1,4 @@
-// «What to fix first»: each measure tried on its own, with what safety requires, ranked by yield per peso.
+// «What to fix first»: each measure tried on its own, with what safety requires, ordered by the engine by yield per peso.
 import type { Range, Result } from "./contract";
 
 export const CHEAP_CLP = 200_000;
@@ -12,8 +12,10 @@ export interface Ranked {
   cost: Range | null;
   saving: Range | null;
   warmer: Range;
-  /** Saves money or warms the house noticeably. */
+  /** Set by the order: it helps this house noticeably. */
   worth: boolean;
+  /** Best and worst place the margins allow, inside the engine's group. */
+  places: [number, number];
   /** Set when it cannot be done safely as things are. */
   refused: boolean;
 }
@@ -44,19 +46,19 @@ export async function evaluate(id: string, free: boolean, simulate: Simulate): P
     cost,
     saving,
     warmer,
-    worth: !refused && ((saving?.mid ?? 0) >= 500 || warmer.mid >= 0.2),
+    worth: false,
+    places: [1, 1],
     refused,
   };
 }
 
-/** Pesos saved per month per peso spent, then degrees per peso. Free measures divide by one peso. */
-export function rank(list: Ranked[]): Ranked[] {
-  const per = (value: number, r: Ranked) => Math.max(0, value) / Math.max(1, r.cost?.mid ?? 0);
-  return [...list].sort(
-    (a, b) =>
-      Number(b.worth) - Number(a.worth) ||
-      per(b.saving?.mid ?? 0, b) - per(a.saving?.mid ?? 0, a) ||
-      per(b.warmer.mid, b) - per(a.warmer.mid, a) ||
-      a.id.localeCompare(b.id),
-  );
+export interface Placed {
+  id: string;
+  worth: boolean;
+  places: [number, number];
+}
+
+/** Puts the appraisals in the order the engine's economics gave. */
+export function arrange(list: Ranked[], order: Placed[]): Ranked[] {
+  return order.map(({ id, worth, places }) => ({ ...list.find((x) => x.id === id)!, worth, places }));
 }

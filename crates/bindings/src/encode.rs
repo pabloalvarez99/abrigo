@@ -22,7 +22,8 @@ pub fn assessment(a: &Assessment) -> Value {
     };
     json!({
         "ok": true,
-        "night": {"outdoorC": a.outdoor_c, "indoorC": range(a.indoor_c)},
+        "night": {"outdoorC": a.outdoor_c, "indoorC": range(a.indoor_c),
+            "coldestC": range(a.indoor_coldest_c)},
         "lossW": {
             "roof": range(loss.roof), "walls": range(loss.walls), "windows": range(loss.windows),
             "floor": range(loss.floor), "air": range(loss.air),

@@ -26,7 +26,7 @@ export type Heats = (typeof HEATS)[number];
 export interface Bill { month: number; clp: number }
 
 export interface Result {
-  night: { outdoorC: number; indoorC: Range };
+  night: { outdoorC: number; coldestC: Range | null; indoorC: Range };
   lossW: Record<Element, Range>;
   lead: "warmth" | "money";
   comfort: { setpointC: number; reaches: "yes" | "sometimes" | "no" };
@@ -49,5 +49,6 @@ export interface Result {
 export type Request =
   | { v: 1; op: "catalog" }
   | { v: 1; op: "climate"; city: string; csv: string }
-  | ({ v: 1; op: "simulate" } & Scenario);
+  | ({ v: 1; op: "simulate" } & Scenario)
+  | { v: 1; op: "order"; lead: "warmth" | "money"; items: { id: string; refused: boolean; cost: Range | null; saving: Range | null; warmer: Range }[] };
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
