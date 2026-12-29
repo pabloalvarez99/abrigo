@@ -145,6 +145,36 @@ mod tests {
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }
 
+    /// The stove the person picks reaches the rule; leaving it out is not
+    /// taken for a closed one.
+    #[test]
+    fn a_wood_home_is_closed_up_only_around_a_stove_it_has_named() {
+        let ask = |request: Value| -> Value {
+            serde_json::from_str(&handle(request.to_string().as_bytes())).unwrap()
+        };
+        let csv = include_str!("../../../data/climate/concepcion.csv");
+        ask(json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
+        let run = |stove: Value| {
+            ask(
+                json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+                "heater":"wood","woodStove":stove,"measures":["ceiling-insulation"],
+                "flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                    "waterHeater":"no","vents":"yes","coAlarm":"yes"}}),
+            )
+        };
+        for stove in [Value::Null, json!("salamander"), json!("fireplace")] {
+            assert_eq!(run(stove.clone())["applied"], json!([]), "{stove}");
+        }
+        for stove in ["certified", "double", "single", "cooker"] {
+            assert_eq!(
+                run(json!(stove))["applied"],
+                json!(["ceiling-insulation"]),
+                "{stove}"
+            );
+        }
+        assert_eq!(run(json!("toaster"))["error"], "unknown_stove");
+    }
+
     #[test]
     fn bad_requests_answer_with_a_code() {
         for (request, code) in [
