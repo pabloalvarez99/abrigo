@@ -77,7 +77,53 @@ pub enum Measure {
     Draughtproofing,
 }
 
+/// What a measure is for. Say it from here: it is not to be guessed from what
+/// the measure yields.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// Removes a danger or is what makes other works safe. Never ranked by
+    /// what it saves.
+    Safety,
+    /// Spends less or keeps warmer.
+    Saving,
+}
+
+impl Kind {
+    pub fn id(self) -> &'static str {
+        match self {
+            Kind::Safety => "seguridad",
+            Kind::Saving => "ahorro",
+        }
+    }
+}
+
 impl Measure {
+    /// `vents_indoors`: the house's main heater releases its fumes inside.
+    /// Replacing such a heater is a matter of safety; replacing any other is not.
+    pub fn kind(self, vents_indoors: bool) -> Kind {
+        match self {
+            Measure::RemoveBrazier
+            | Measure::RemoveSecondStove
+            | Measure::WaterHeaterOutside
+            | Measure::CoAlarm
+            | Measure::Ventilation => Kind::Safety,
+            Measure::ElectricHeater | Measure::HeatPump | Measure::FluedHeater => {
+                if vents_indoors {
+                    Kind::Safety
+                } else {
+                    Kind::Saving
+                }
+            }
+            Measure::NightCurtains
+            | Measure::LowerThermostat
+            | Measure::CeilingInsulation
+            | Measure::WallInsulation
+            | Measure::FloorInsulation
+            | Measure::DoubleGlazing
+            | Measure::Draughtproofing => Kind::Saving,
+        }
+    }
+
     /// In the order they should be carried out: combustion, then air, then the
     /// rest, sealing last.
     pub const ALL: [Measure; 15] = [
