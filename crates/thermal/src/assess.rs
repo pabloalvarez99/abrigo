@@ -171,7 +171,10 @@ pub struct Assessment {
     pub monthly_clp: Option<Range>,
     /// Against the house as it is, at the same comfort.
     pub saving_clp: Option<Range>,
-    /// Against the house as it is, burning the same fuel.
+    /// Against the house as it is, spending the same money on heating. With the
+    /// same fuel that is the same amount of it; with another, whatever today's
+    /// spend buys of the new one. Zero when the fuel changes and either price
+    /// is unknown.
     pub warmer_c: Range,
     pub humidity: Humidity,
     /// The house as it is, central estimate.
@@ -956,6 +959,17 @@ fn assess_in(
         (out, figures)
     });
 
+    // Units of the new fuel bought with what one unit of today's costs.
+    let same_money = |fuel: Fuel| {
+        if fuel == spec.heater.fuel {
+            Some(1.0)
+        } else {
+            price(spec.heater.fuel)
+                .zip(price(fuel))
+                .map(|(old, new)| old / new)
+        }
+    };
+
     let changed_by = |reviewed: &Review| {
         let plan = reviewed.plan.measures();
         let heater = heater_after(spec.heater, plan);
@@ -988,14 +1002,17 @@ fn assess_in(
                 habit: variant.habit,
             };
             let changed = run(&after, climate, july(), &suns, new_use, &tune);
-            // The same fuel as today, through the new appliance.
-            let same_fuel: Vec<f64> = base[i]
+            // Today's spend, through the new appliance.
+            let ratio = same_money(heater.fuel);
+            let spent: Vec<f64> = base[i]
                 .0
                 .iter()
-                .map(|h| h.heating_w / spec.heater.efficiency * heater.efficiency)
+                .map(|h| {
+                    h.heating_w / spec.heater.efficiency * ratio.unwrap_or(0.0) * heater.efficiency
+                })
                 .collect();
             let fixed_use = Use {
-                heating: Heating::Fixed(&same_fuel),
+                heating: Heating::Fixed(&spent),
                 ..new_use
             };
             let warmed = run(&after, climate, july(), &suns, fixed_use, &tune);
@@ -1011,7 +1028,16 @@ fn assess_in(
                     (variant.habit, set),
                 )
             };
-            (of(&changed), of(&warmed))
+            let warmed = if same_money(heater.fuel).is_some() {
+                of(&warmed)
+            } else {
+                // Unknown prices: claim no warmth either way.
+                Figures {
+                    indoor_c: base[i].1.indoor_c,
+                    ..of(&warmed)
+                }
+            };
+            (of(&changed), warmed)
         })
     };
 

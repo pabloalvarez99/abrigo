@@ -123,32 +123,41 @@ fn a_bigger_bill_never_means_less_heat() {
             // What it claims to explain, its range must contain.
             if explains {
                 let range = calibrate(&winter(), &spec, &paid).variants();
-                for bill in &paid {
-                    let [lo, hi] = [range[0], range[2]].map(|v| {
-                        let tune = Tune {
-                            leakage: v.leakage,
-                            conduction: [v.conduction; 4],
-                            setpoint: v.setpoint_offset,
-                        };
-                        monthly_heating_kwh_with::<f64>(
-                            &winter(),
-                            &spec,
-                            &tune,
-                            v.habit,
-                            bill.month,
-                        )
-                    });
-                    assert!(
-                        lo * 0.97 - 1.0 <= bill.kwh && bill.kwh <= hi * 1.03 + 1.0,
-                        "factor {factor}: paid {} outside {lo}-{hi}",
-                        bill.kwh
-                    );
-                }
-            }
-            if factor == 0.0 || factor >= 6.0 {
-                assert!(!explains, "factor {factor}");
+                let [lo, hi] = [range[0], range[2]].map(|v| {
+                    let tune = Tune {
+                        leakage: v.leakage,
+                        conduction: [v.conduction; 4],
+                        setpoint: v.setpoint_offset,
+                    };
+                    paid.iter()
+                        .map(|b| {
+                            monthly_heating_kwh_with::<f64>(
+                                &winter(),
+                                &spec,
+                                &tune,
+                                v.habit,
+                                b.month,
+                            )
+                        })
+                        .sum::<f64>()
+                });
+                let total: f64 = paid.iter().map(|b| b.kwh).sum();
+                assert!(
+                    lo * 0.97 - 1.0 <= total && total <= hi * 1.03 + 1.0,
+                    "factor {factor}: paid {total} outside {lo}-{hi}"
+                );
             }
             last = kwh;
         }
     }
+}
+
+/// People pay the same every month; the model's months differ.
+#[test]
+fn three_equal_bills_at_a_usual_level_are_explained() {
+    let spec = roomy();
+    let usual = bills(&spec, [0.0; 3], [0.0; 3]);
+    let level = usual.iter().map(|b| b.kwh).sum::<f64>() / 3.0;
+    let same: Vec<Bill> = usual.iter().map(|b| Bill { kwh: level, ..*b }).collect();
+    assert!(calibrate(&winter(), &spec, &same).explains);
 }

@@ -174,3 +174,28 @@ fn dangers_lead_and_are_not_told_by_their_yield() {
     assert_eq!(Measure::HeatPump.kind(false), Kind::Saving);
     assert_eq!(Kind::Safety.id(), "seguridad");
 }
+
+/// Swapping wood for dearer electricity is neither a saving nor warmth for the
+/// same money.
+#[test]
+fn a_dearer_fuel_is_never_offered_as_a_gain() {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+    };
+    let spec = house(Fuel::Firewood, true);
+    let price = |f| Some(if f == Fuel::Electricity { 250.0 } else { 35.0 });
+    let all = appraise_all(&winter(), &spec, flames, &price);
+    for lead in [Benefit::Money, Benefit::Warmth] {
+        let out = order(&all, lead);
+        let electric = out
+            .iter()
+            .find(|p| p.appraisal.measure == Measure::ElectricHeater)
+            .unwrap();
+        assert!(electric.appraisal.saving_clp.unwrap().hi < 0.0);
+        assert!(electric.appraisal.warmer_c.hi < 0.0, "{electric:?}");
+        assert_eq!(electric.group, Group::NotWorth);
+    }
+}

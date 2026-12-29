@@ -197,12 +197,14 @@ pub fn order(appraisals: &[Appraisal], lead: Benefit) -> Vec<Placed> {
         .map(|a| {
             let (value, least) = gain(a, lead);
             let warms = a.warmer_c.mid >= MIN_WARMER_C;
+            // Whatever the truth, running it costs more than today.
+            let dearer = a.saving_clp.is_some_and(|s| s.hi < 0.0);
             let group = if a.refused.is_some() {
                 Group::Refused
             } else if a.kind == Kind::Safety && a.needed {
                 Group::Safety
             // A safety measure with no danger to remove is not worth ranking.
-            } else if a.kind == Kind::Safety || (value.mid < least && !warms) {
+            } else if a.kind == Kind::Safety || dearer || (value.mid < least && !warms) {
                 Group::NotWorth
             } else if a.cost.hi <= NEARLY_FREE_CLP {
                 Group::NearlyFree

@@ -50,8 +50,10 @@ pub struct Fit {
     pub predicted: Vec<f64>,
     /// The hours that fit best.
     pub habit: Habit,
-    /// Whether every bill falls inside what [`Fit::variants`] predicts for its
-    /// month. When false, do not say the estimate was adjusted to the bills.
+    /// Whether every bill is within two standard deviations of the fit and their
+    /// total falls inside what [`Fit::variants`] predicts for those months.
+    /// Single months may differ: the typical year is not the year billed. When
+    /// false, do not say the estimate was adjusted to the bills.
     pub explains: bool,
     /// How much the low and high guesses are pushed apart so that their range
     /// carries the noise of a bill and not only the doubt about the house.
@@ -367,17 +369,19 @@ fn stretch(
     }
 }
 
-/// Whether every bill lies between the lowest and highest prediction.
+/// Whether what was paid in all lies between the lowest and highest prediction.
 fn covers(climate: &Climate, spec: &HouseSpec, bills: &[Bill], variants: &[Variant; 3]) -> bool {
-    bills.iter().all(|&bill| {
-        let predicted = [variants[0], variants[2]].map(|v| {
-            let tune = tune(v.leakage, v.conduction, v.setpoint_offset);
-            monthly_heating_kwh_with(climate, spec, &tune, v.habit, bill.month)
-        });
-        let slack = 0.02 * bill.kwh + 1.0;
-        bill.kwh >= predicted[0].min(predicted[1]) - slack
-            && bill.kwh <= predicted[0].max(predicted[1]) + slack
-    })
+    let total = |v: Variant| {
+        let tune = tune(v.leakage, v.conduction, v.setpoint_offset);
+        bills
+            .iter()
+            .map(|b| monthly_heating_kwh_with(climate, spec, &tune, v.habit, b.month))
+            .sum::<f64>()
+    };
+    let (a, b) = (total(variants[0]), total(variants[2]));
+    let paid: f64 = bills.iter().map(|b| b.kwh).sum();
+    let slack = 0.02 * paid + 1.0;
+    paid >= a.min(b) - slack && paid <= a.max(b) + slack
 }
 
 #[cfg(test)]
