@@ -131,6 +131,10 @@ pub struct HourResult<S> {
     pub air_c: Vec<S>,
     /// Coldest inner face of an opaque surface in each zone, °C.
     pub coldest_surface_c: Vec<f64>,
+    /// Inner face of the glass in each zone, °C, and its convective
+    /// conductance, W/K (zero without windows).
+    pub glass_c: Vec<f64>,
+    pub glass_w_per_k: Vec<f64>,
     pub heating_w: S,
     pub cooling_w: S,
     /// Heat flowing from the rooms into the inner face of each kind of
@@ -445,6 +449,8 @@ pub fn simulate<S: Scalar>(
         let mut result = HourResult {
             air_c: vec![S::zero(); zones],
             coldest_surface_c: vec![f64::INFINITY; zones],
+            glass_c: vec![0.0; zones],
+            glass_w_per_k: vec![0.0; zones],
             heating_w: S::zero(),
             cooling_w: S::zero(),
             inner_w: [S::zero(); 6],
@@ -696,6 +702,11 @@ pub fn simulate<S: Scalar>(
                     let k = element_index(s.element);
                     result.inner_w[k] = result.inner_w[k] + into;
                 }
+                if s.glazing.is_some() {
+                    let z = face.zone;
+                    result.glass_c[z] += convection[f] * t.value() / f64::from(substeps);
+                    result.glass_w_per_k[z] += convection[f] / f64::from(substeps);
+                }
                 if s.glazing.is_none() {
                     let coldest = &mut result.coldest_surface_c[face.zone];
                     *coldest = coldest.min(t.value());
@@ -727,6 +738,11 @@ pub fn simulate<S: Scalar>(
         }
 
         if keep {
+            for (t, g) in result.glass_c.iter_mut().zip(&result.glass_w_per_k) {
+                if *g > 0.0 {
+                    *t /= g;
+                }
+            }
             let per = S::from_f64(1.0 / f64::from(substeps));
             for t in result.air_c.iter_mut() {
                 *t = *t * per;

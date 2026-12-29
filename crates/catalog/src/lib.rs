@@ -5,14 +5,24 @@
 
 mod city;
 mod climate;
+mod costs;
+mod heaters;
 mod house;
+mod houses;
 mod material;
+mod measured;
+mod prices;
 pub mod typical;
 
 pub use city::{CITIES, City};
 pub use climate::{Climate, Hour, ParseError};
+pub use costs::{Cost, measure_cost};
+pub use heaters::{HEATERS, HeaterKind, usual_heater};
 pub use house::{Fuel, Glazing, Heater, HouseSpec};
+pub use houses::{HouseKind, houses};
 pub use material::{Layer, Material, materials};
+pub use measured::{Measured, measured_heating};
+pub use prices::{Price, fuel_price};
 
 /// Where a figure comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

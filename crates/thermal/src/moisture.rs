@@ -35,7 +35,19 @@ pub const CORNER_FACTOR: f64 = 0.7;
 /// multiplies the moisture capacity of the room air by this. An assumption.
 pub const BUFFERING: f64 = 10.0;
 
-/// Advances a zone's humidity ratio by `seconds` (implicit Euler).
+/// A cold face that vapour can condense on, such as single glazing.
+#[derive(Clone, Copy, Debug)]
+pub struct ColdFace {
+    /// Humidity ratio of saturated air at its temperature.
+    pub saturation_w: f64,
+    /// Mass transfer to it, kg/s of air equivalent: by the Lewis relation, its
+    /// convective conductance (W/K) over the heat capacity of air.
+    pub exchange_kg_s: f64,
+}
+
+/// Advances a zone's humidity ratio by `seconds` (implicit Euler). Vapour
+/// condenses on `cold` while the air is damper than saturation there; what
+/// drips is not evaporated back.
 pub fn step(
     w: f64,
     outdoor_w: f64,
@@ -43,9 +55,18 @@ pub fn step(
     release_kg_s: f64,
     air_mass_kg: f64,
     seconds: f64,
+    cold: Option<ColdFace>,
 ) -> f64 {
     let capacity = air_mass_kg * BUFFERING / seconds;
-    (capacity * w + air_flow_kg_s * outdoor_w + release_kg_s) / (capacity + air_flow_kg_s)
+    let supply = capacity * w + air_flow_kg_s * outdoor_w + release_kg_s;
+    let dry = supply / (capacity + air_flow_kg_s);
+    match cold {
+        Some(c) if dry > c.saturation_w => {
+            (supply + c.exchange_kg_s * c.saturation_w)
+                / (capacity + air_flow_kg_s + c.exchange_kg_s)
+        }
+        _ => dry,
+    }
 }
 
 /// Relative humidity at the coldest corner.
@@ -72,9 +93,20 @@ mod tests {
         let (outdoor, flow, release) = (0.005, 0.02, 1e-4);
         let mut w = outdoor;
         for _ in 0..24 * 30 {
-            w = step(w, outdoor, flow, release, 150.0, 3600.0);
+            w = step(w, outdoor, flow, release, 150.0, 3600.0, None);
         }
         assert!((w - (outdoor + release / flow)).abs() < 1e-12);
+        // With a cold pane, the balance includes what condenses on it.
+        let pane = ColdFace {
+            saturation_w: 0.006,
+            exchange_kg_s: 0.03,
+        };
+        for _ in 0..24 * 30 {
+            w = step(w, outdoor, flow, release, 150.0, 3600.0, Some(pane));
+        }
+        let condensed = pane.exchange_kg_s * (w - pane.saturation_w);
+        assert!(condensed > 0.0);
+        assert!((release + flow * (outdoor - w) - condensed).abs() < 1e-12);
         let rh = relative_humidity(humidity_ratio(20.0, 0.5, 101_325.0), 20.0, 101_325.0);
         assert!((rh - 0.5).abs() < 1e-12);
     }

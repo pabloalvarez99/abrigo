@@ -23,6 +23,22 @@ What it is and is not:
 
 PVGIS was the first choice and was offline until 2027-01-04.
 
+## Prices, houses and costs (read 2026-12-28)
+
+Figures are typed into `crates/catalog/src` with their source and an `assumed` flag. No raw page or file of these sources is redistributed.
+
+| What | Source | Measured or assumed |
+|---|---|---|
+| Paraffin, CLP/L per city | [CNE Bencina en Línea](https://www.bencinaenlinea.cl/), median of stations, December 2026 | Published |
+| LPG 15 kg cylinder | Distributor prices reported to CNE, national average, via [ValorHoy](https://valorhoy.cl/gas-licuado) | Published (secondary) |
+| Electricity | BT1 tariffs of November-December 2026 via [indicadores.cl](https://indicadores.cl/precio-kwh/); Concepción uses Coronel | Published (secondary) |
+| Firewood, pellet, charcoal | [SERNAC surveys](https://www.sernac.cl/portal/604/w3-propertyvalue-7725.html) and estimates | Assumed |
+| Reference house areas, heater use by zone | [CDT/In-Data 2019](https://www.energia.gob.cl/sites/default/files/documentos/informe_final_caracterizacion_residencial_2018.pdf), p. 296 and table 61 | Published; layers and width assumed |
+| Air leakage (n50 11.8 brick, 24.6 timber) | UBB / DECON UC, quoted in [this UC study](https://madera.uc.cl/images/recursos/estudio-guia-de-recomendaciones-para-hermeticidad-al-paso-del-aire.pdf) | Published mean; range assumed |
+| Improvement costs | [MINVU DS27 unit prices](https://www.minvu.gob.cl/wp-content/uploads/2025/03/TABLA-DE-PRECIOS-REFERENCIALES-DS-27-REGION-METROPOLITANA.pdf), [Jobbing](https://www.jobbing.cl/precios/aislar-termicamente-casa-precio) | Ranges; some assumed |
+
+Thermal limits for new houses (art. 4.1.10 OGUC, in force since 2025-11-28), roof / wall / raised floor in W/m2K, from the [MINVU presentation](https://www.minvu.gob.cl/wp-content/uploads/2025/11/Actualizacion-RT_DITEC.pdf): Santiago (D) 0.38 / 0.80 / 0.60, Concepción (E) 0.33 / 0.60 / 0.60, Temuco (F) 0.28 / 0.45 / 0.50, Puerto Montt (G) 0.28 / 0.40 / 0.39, Coyhaique (I) 0.25 / 0.35 / 0.32.
+
 ## Test references
 
-`crates/solar/tests/pvlib_reference.csv` is output of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py`. No pvlib code is included.
+`crates/solar/tests/pvlib_*.csv` are outputs of pvlib 0.16.2 (BSD-3-Clause) on random inputs, written by `scripts/solar_reference.py` and `scripts/pv_reference.py`. No pvlib code is included.

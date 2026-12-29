@@ -30,6 +30,18 @@ impl Fuel {
         Fuel::Charcoal,
     ];
 
+    /// Water vapour released by burning it, kg per kWh of heat (stoichiometry,
+    /// plus the wood's own moisture at 25 %).
+    pub const fn water_kg_per_kwh(self) -> f64 {
+        match self {
+            Fuel::Lpg => 0.125,
+            Fuel::Kerosene => 0.11,
+            Fuel::Firewood | Fuel::Pellet => 0.12,
+            Fuel::Charcoal => 0.05,
+            Fuel::Electricity => 0.0,
+        }
+    }
+
     pub const fn is_combustion(self) -> bool {
         !matches!(self, Fuel::Electricity)
     }
@@ -68,7 +80,7 @@ pub struct HouseSpec {
     /// Between the ventilated attic and the sky.
     pub roof: Vec<Layer>,
     pub floor: Vec<Layer>,
-    /// Front, right, back, left.
+    /// Front, right, back, left: facing `front_azimuth_deg`, then +90, +180 and +270 degrees.
     pub window_area_m2: [f64; 4],
     pub glazing: Glazing,
     pub door_area_m2: f64,
@@ -77,4 +89,6 @@ pub struct HouseSpec {
     pub ach50_range: (f64, f64),
     pub occupants: f64,
     pub heater: Heater,
+    /// A brazier or unflued stove burning indoors besides the main heater.
+    pub other_indoor_flame: bool,
 }
