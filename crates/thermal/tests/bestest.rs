@@ -2,7 +2,7 @@
 //! of eight reference programs on the DRYCOLD weather year. Specification in
 //! Part I of the report; ranges from the tables of Part III.
 
-use abrigo_solar::{Irradiance, Plane, Sun, perez};
+use abrigo_solar::{Irradiance, Plane, Site, Sun, Utc, perez, sun_position};
 use abrigo_thermal::model::{Building, Element, Layer, Leakage, Outside, Surface, Zone};
 use abrigo_thermal::optics::{Glazing, Pane};
 use abrigo_thermal::sim::{Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate};
@@ -17,8 +17,21 @@ struct Weather {
     light: Irradiance,
 }
 
-fn weather() -> Vec<Weather> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.cache/DRYCOLD.mos");
+/// Which year of weather, and so which way its clock runs.
+#[derive(Clone, Copy, PartialEq)]
+enum Year {
+    /// 1995 definitions: times are solar.
+    DryCold,
+    /// Revised ASHRAE 140: Denver TMY3 in local standard time.
+    Denver,
+}
+
+fn weather(year: Year) -> Vec<Weather> {
+    let file = match year {
+        Year::DryCold => "../../.cache/DRYCOLD.mos",
+        Year::Denver => "../../.cache/DENVER-TMY3.mos",
+    };
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}. Run scripts/fetch-bestest.sh", path.display()));
     let hours: Vec<Weather> = text
@@ -138,13 +151,46 @@ fn case(heavy: bool) -> Building {
     }
 }
 
+/// The sun in the middle of the hour a row of the Denver file covers.
+fn denver_sun(hour_index: usize) -> Sun {
+    const DAYS: [usize; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    // Radiation is for the hour before the stamp; Denver is seven hours behind
+    // UTC.
+    let utc = (hour_index as f64 - 0.5 + 7.0 + 8760.0) % 8760.0;
+    let mut day = (utc / 24.0) as usize;
+    let mut month = 0;
+    while day >= DAYS[month] {
+        day -= DAYS[month];
+        month += 1;
+    }
+    let site = Site {
+        lat_deg: 39.83,
+        lon_deg: -104.65,
+        elevation_m: 1650.0,
+    };
+    sun_position(
+        site,
+        Utc {
+            year: 2025,
+            month: month as u8 + 1,
+            day: day as u8 + 1,
+            hour: utc % 24.0,
+        },
+    )
+}
+
 fn run(building: &Building, thermostat: bool) -> Vec<HourResult<f64>> {
-    run_under(building, thermostat, true)
+    run_under(building, thermostat, true, Year::DryCold)
 }
 
 /// `cold_sky` false makes the sky as warm as the air, to see what it weighs.
-fn run_under(building: &Building, thermostat: bool, cold_sky: bool) -> Vec<HourResult<f64>> {
-    let weather = weather();
+fn run_under(
+    building: &Building,
+    thermostat: bool,
+    cold_sky: bool,
+    year: Year,
+) -> Vec<HourResult<f64>> {
+    let weather = weather(year);
     let planes: Vec<Plane> = building
         .surfaces
         .iter()
@@ -171,7 +217,10 @@ fn run_under(building: &Building, thermostat: bool, cold_sky: bool) -> Vec<HourR
             } else {
                 5.6704e-8 * (w.dry_bulb + 273.15).powi(4)
             };
-            let sun = sun(i);
+            let sun = match year {
+                Year::DryCold => sun(i),
+                Year::Denver => denver_sun(i),
+            };
             for (light, plane) in hour.incident.iter_mut().zip(&planes) {
                 let on = perez(sun, w.light, *plane, 0.2);
                 *light = Incident {
@@ -266,7 +315,82 @@ fn case_900_heavy_construction() {
 #[test]
 fn the_cold_sky_weighs_about_a_kelvin_on_the_coldest_hour() {
     let with = temperatures(&run(&case(false), false))[0];
-    let without = temperatures(&run_under(&case(false), false, false))[0];
+    let without = temperatures(&run_under(&case(false), false, false, Year::DryCold))[0];
     println!("600FF minimum: {with:.2} with the sky, {without:.2} without");
     assert!((0.8..1.7).contains(&(without - with)));
 }
+
+/// The revised ASHRAE 140 cases, as far as we can run them: their weather year,
+/// with every other input still as in 1995. Reference ranges as quoted in the
+/// LBNL Modelica Buildings library. What falls outside is recorded here, so a
+/// change in either direction is noticed; see `docs/VALIDATION.md`.
+#[test]
+fn revised_weather_against_the_newer_ranges() {
+    let mut results = Vec::new();
+    for (heavy, name) in [(false, "600"), (true, "900")] {
+        let held = run_under(&case(heavy), true, true, Year::Denver);
+        let free = run_under(&case(heavy), false, true, Year::Denver);
+        let [h, c, ph, pc] = loads(&held);
+        let [min, max, mean] = temperatures(&free);
+        let ranges: [(f64, f64); 7] = if heavy {
+            [
+                (1.379, 1.814),
+                (2.267, 2.714),
+                (2.443, 2.778),
+                (2.556, 3.376),
+                (0.6, 2.2),
+                (43.3, 46.0),
+                (24.5, 25.7),
+            ]
+        } else {
+            [
+                (3.993, 4.504),
+                (5.432, 6.162),
+                (3.020, 3.359),
+                (5.422, 6.481),
+                (-13.8, -9.9),
+                (62.4, 68.4),
+                (24.3, 26.1),
+            ]
+        };
+        let names = [
+            "heating MWh",
+            "cooling MWh",
+            "peak heating kW",
+            "peak cooling kW",
+            "free minimum C",
+            "free maximum C",
+            "free mean C",
+        ];
+        for ((what, got), (lo, hi)) in names
+            .into_iter()
+            .zip([h, c, ph, pc, min, max, mean])
+            .zip(ranges)
+        {
+            results.push((format!("{name} {what}"), got, lo, hi));
+        }
+    }
+    let mut outside = Vec::new();
+    for (name, got, lo, hi) in &results {
+        let off = if got < lo {
+            got - lo
+        } else if got > hi {
+            got - hi
+        } else {
+            0.0
+        };
+        println!("{name:22} {got:8.3} [{lo:7.3}, {hi:7.3}] {off:+.3}");
+        if off != 0.0 {
+            outside.push(name.as_str());
+        }
+    }
+    assert_eq!(outside, OUTSIDE_NEWER);
+}
+
+/// Figures outside the newer ranges today.
+const OUTSIDE_NEWER: [&str; 4] = [
+    "600 heating MWh",
+    "600 cooling MWh",
+    "900 heating MWh",
+    "900 peak heating kW",
+];
