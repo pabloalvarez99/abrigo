@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, unanswered, UNKNOWN, UNVENTED } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, unanswered, UNKNOWN, UNVENTED, warning } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
@@ -19,6 +19,16 @@ describe("warnings shown without the engine", () => {
       expect({ url: theirs.url, text: theirs.text }, code).toEqual(ours);
     }
     expect(Object.keys(LIFE).sort()).toEqual(lifeCodes(all, "kerosene").sort());
+  });
+
+  it("say the open stove's own words for it, not the paraffin ones", () => {
+    const { warnings } = ask<{ warnings: { code: string; url: string; text: { es: string; en: string } }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: "wood", woodStove: "fireplace", heats: "part", flames: all, bills: [], measures: [] });
+    const theirs = warnings.find((w) => w.code === "co-indoors")!;
+    expect({ url: theirs.url, text: theirs.text }).toEqual(OPEN_STOVE);
+    for (const stove of OPEN) for (const heater of ["", "wood"]) expect(warning("co-indoors", heater, stove)).toBe(OPEN_STOVE);
+    // A drawing left behind does not speak for a paraffin heater, nor for none drawn.
+    for (const heater of ["kerosene", "lpg", "brazier", UNKNOWN]) expect(warning("co-indoors", heater, "fireplace"), heater).toBe(LIFE["co-indoors"]);
+    expect(warning("co-indoors", "", "")).toBe(LIFE["co-indoors"]);
   });
 
   it("count an unknown heater as fire, and seal nothing around it", () => {
