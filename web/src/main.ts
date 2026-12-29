@@ -3,6 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
+import { LIFE, lifeCodes, UNVENTED } from "./life";
 import { ICONS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -52,15 +53,54 @@ const t = (key: Key) => STRINGS[lang][key];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** What the person has marked about fire and heating; it outlives a failed or slow engine. */
+const marked: { flames: Scenario["flames"]; heater: string | null } = {
+  flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown", vents: "unknown", coAlarm: "unknown" },
+  heater: null,
+};
+
+/** Puts up the warnings for what is marked, at once and without calculating. */
+function showLife(heater: string): void {
+  const box = app.querySelector<HTMLElement>("#life")!;
+  box.innerHTML = lifeCodes(marked.flames, heater)
+    .map((code) => LIFE[code]!)
+    .map((w) => `<p>${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`)
+    .join("");
+}
+
+/** The questions a warning depends on, for while there is no engine to draw the page. */
+function early(body: string): void {
+  const select = (name: string, label: string, options: [string, string][], chosen: string) =>
+    `<label>${label}<select name="${name}">${options.map(([id, text]) => `<option value="${id}"${id === chosen ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  app.innerHTML = `${header()}
+<section id="life" role="alert"></section>
+${body}
+<fieldset class="fires"><legend>${t("fires")}</legend>${(["brazier", "otherStove", "waterHeater"] as const)
+    .map((f) => select(f, t(f), ANSWERS.map((id) => [id, t(id)]), marked.flames[f]))
+    .join("")}${select("heater", t("unventedAsk"), [["", t("no")], ["kerosene", t("kerosene")], ["lpg", t("lpg")], ["brazier", t("brazierHeat")]], UNVENTED.includes(marked.heater ?? "") ? marked.heater! : "")}</fieldset>`;
+  for (const s of app.querySelectorAll("select")) {
+    s.addEventListener("change", () => {
+      if (s.name === "heater") marked.heater = s.value || null;
+      else marked.flames[s.name as Flame] = s.value as FlameAnswer;
+      showLife(marked.heater ?? "");
+    });
+  }
+  showLife(marked.heater ?? "");
+}
+
 async function load(): Promise<void> {
-  app.innerHTML = `<p class="notice">${t("loading")}</p>`;
+  const loading = () => {
+    early(`<p class="notice">${t("loading")}</p>`);
+    bindLanguage(loading);
+  };
+  loading();
   const catalog = await ask<Catalog>({ v: 1, op: "catalog" });
   if (!catalog.ok) return message();
   start(catalog);
 }
 
 function message(): void {
-  app.innerHTML = `${header()}<p class="notice" role="alert">${t("failed")}</p><button type="button" id="retry">${t("retry")}</button>`;
+  early(`<p class="notice" role="alert">${t("failed")}</p><button type="button" id="retry">${t("retry")}</button>`);
   bindLanguage(message);
   document.querySelector("#retry")!.addEventListener("click", () => void load());
 }
@@ -73,7 +113,6 @@ function offerRetry(retry: () => void): void {
   app.querySelector<HTMLElement>("#money")!.hidden = false;
   // Advice worked out for other answers can be dangerous for these: none stays.
   // Warnings already up stay: they only ever ask for care.
-  app.querySelector(".actions")!.classList.remove("stale");
   const air = app.querySelector<HTMLElement>("#air")!;
   if (!air.firstChild) air.innerHTML = `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>`;
   for (const id of ["#now", "#notes", "#ranking", "#sheet"]) app.querySelector(id)!.textContent = "";
@@ -100,12 +139,12 @@ function bindLanguage(redraw: () => void): void {
 function start(catalog: Catalog): void {
   const first = <T>(list: T[]): T => list[0]!;
   const city = catalog.cities.find((c) => c.id === "concepcion") ?? first(catalog.cities);
-  let chosenHeater = false;
+  let chosenHeater = marked.heater !== null;
   const scenario: Scenario = {
     city: city.id,
     house: (catalog.houses.find((h) => h.id === "timber") ?? first(catalog.houses)).id,
-    heater: city.usualHeater,
-    flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown", vents: "unknown", coAlarm: "unknown" },
+    heater: marked.heater ?? city.usualHeater,
+    flames: marked.flames,
     measures: [],
     bills: [],
     heats: "part",
@@ -121,6 +160,7 @@ function start(catalog: Catalog): void {
   const blank = () => {
     for (const id of ["#top", "#rest", "#now", "#money"]) app.querySelector<HTMLElement>(id)!.hidden = true;
     for (const id of ["#notes", "#temps", "#ranking"]) app.querySelector(id)!.textContent = "";
+    for (const leak of app.querySelectorAll<SVGElement>("[data-leak]")) leak.style.setProperty("--k", "0");
     for (const id of ["#summer-body", "#room-body"]) {
       const body = app.querySelector<HTMLElement>(id);
       if (!body) continue;
@@ -135,8 +175,10 @@ function start(catalog: Catalog): void {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
+<section id="life" role="alert"></section>
+<div id="now"></div>
 <p class="lede">${t("lede")}</p>
-<p class="caveat">${t("caveat")} ${t("checked")}</p>
+<p class="caveat">${t("caveat")}</p>
 <div id="notes" aria-live="polite"></div>
 <div class="stage">
 <div class="center">
@@ -151,7 +193,6 @@ function start(catalog: Catalog): void {
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
 <p id="ranking" role="status"></p>
-<div id="now"></div>
 <div id="top"></div>
 <details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
       .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
@@ -174,6 +215,7 @@ function start(catalog: Catalog): void {
 </div>
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
+<details id="trust"><summary>${t("trust")}</summary><p>${t("checked")}</p></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
 <p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
@@ -198,6 +240,8 @@ function start(catalog: Catalog): void {
           scenario.heater = catalog.cities.find((c) => c.id === scenario.city)!.usualHeater;
           app.querySelector<HTMLSelectElement>("select[name=heater]")!.value = scenario.heater;
         }
+        // The warnings go up now; the figures may take a while, or never come.
+        showLife(scenario.heater);
         void update();
       });
     }
@@ -224,6 +268,7 @@ function start(catalog: Catalog): void {
         box.focus();
       });
     }
+    showLife(scenario.heater);
     void update();
   };
 
@@ -243,7 +288,7 @@ function start(catalog: Catalog): void {
     if (answers !== shownFor) {
       shownFor = answers;
       blank();
-    } else app.querySelector(".actions")!.classList.add("stale");
+    } else for (const id of ["#temps", "#money"]) app.querySelector(id)!.textContent = "";
     if (scenario.flames.brazier === "no") untick("remove-brazier");
     if (scenario.flames.otherStove === "no") untick("remove-second-stove");
     if (scenario.flames.waterHeater === "no") untick("water-heater-outside");
@@ -366,7 +411,6 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   const applied = r.applied;
   const svg = app.querySelector("svg")!;
   svg.classList.toggle("insulated", applied.includes("ceiling-insulation"));
-  $(".actions").classList.remove("stale");
   $("#now").hidden = false;
   $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
@@ -402,19 +446,21 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   // Warnings for the house as it is stay up: ticking a new heater has not installed it.
   const warnings = [...new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w])).values()].sort((a, b) => urgency(a.code) - urgency(b.code));
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
-  const [worst, ...others] = warnings;
+  // What is already up top, from the answers themselves, is not said twice.
+  const up = lifeCodes(scenario.flames, scenario.heater);
+  const [worst, ...others] = warnings.filter((w) => !up.includes(w.code));
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
-  const air = worst
-    ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
+  const air = warnings.length
+    ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${worst ? say(worst) : ""}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
   // What costs nothing and can be done tonight, in the official words, ahead of anything to buy.
-  const tonight = [...(scenario.flames.brazier === "yes" ? base.warnings.filter((w) => w.code === "co-brazier") : []), ...base.steps];
+  const tonight = base.steps;
   $("#now").innerHTML = tonight.length
     ? `<div class="now"><h3>${t("today")}</h3>${tonight.map((s) => `<p>${esc(s.text[lang])} <a href="${esc(s.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("")}</div>`
     : "";
   // Rewriting the same text would make a screen reader read it all again on every tap.
   const box = $("#air");
-  const said = warnings.map((w) => `${lang}:${w.code}`).join();
+  const said = [lang, ...up, "|", ...warnings.map((w) => w.code)].join();
   if (box.dataset.said !== said) {
     box.dataset.said = said;
     box.innerHTML = air;
