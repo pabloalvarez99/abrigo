@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Size against time and memory: one simulated year per house, one thread.
-# Also the latency of one tap on the page (a full `assess`). Writes docs/scale.csv.
+# Size against time and memory: one simulated year per house. Also the latency
+# of one tap on the page (a full `assess`). Writes docs/scale.csv and checks that
+# the result does not depend on the number of threads.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=${CARGO_TARGET_DIR:-target}
 cargo build --locked --release -p abrigo-thermal --example scale --example latency
 mkdir -p docs
 {
-  echo "# $(nproc) threads available, 1 used; $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
+  echo "# $(nproc) threads available; $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
   echo "# $("$target/release/examples/latency")"
-  echo "houses,seconds,ms_per_house,peak_mib,mean_kwh"
-  for n in 1 10 100 1000 10000; do "$target/release/examples/scale" "$n"; done
+  echo "houses,threads,seconds,houses_per_s,peak_mib,mean_kwh"
+  for n in 10 100 1000 10000; do "$target/release/examples/scale" "$n" 1; done
+  for t in 2 4 8 16; do "$target/release/examples/scale" 10000 "$t"; done
+  "$target/release/examples/scale" 100000 16
 } | tee docs/scale.csv
+if [ "$(awk -F, '$1==10000 {print $6}' docs/scale.csv | sort -u | wc -l)" != 1 ]; then
+  echo "the result depends on the thread count" >&2
+  exit 1
+fi

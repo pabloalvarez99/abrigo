@@ -87,3 +87,10 @@ seven assumed hours. That points to stoves that are not let go out, in larger
 homes, with wet wood, but we have no measurement of hours, indoor temperature or
 wood moisture there, and we did not tune anything to match. Firewood gathered
 outside the market would raise real use, not lower it, so it cannot close the gap.
+
+## Damp and mould: not validated
+
+The moisture balance is checked against its own steady solutions only. It gives
+high night-time indoor humidity (often 75-95 %) and has not been compared with
+any measured house. Use it to compare a house before and after, never as a
+reading of how humid a home is.

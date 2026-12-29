@@ -77,7 +77,53 @@ pub enum Measure {
     Draughtproofing,
 }
 
+/// What a measure is for. Say it from here: it is not to be guessed from what
+/// the measure yields.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// Removes a danger or is what makes other works safe. Never ranked by
+    /// what it saves.
+    Safety,
+    /// Spends less or keeps warmer.
+    Saving,
+}
+
+impl Kind {
+    pub fn id(self) -> &'static str {
+        match self {
+            Kind::Safety => "seguridad",
+            Kind::Saving => "ahorro",
+        }
+    }
+}
+
 impl Measure {
+    /// `vents_indoors`: the house's main heater releases its fumes inside.
+    /// Replacing such a heater is a matter of safety; replacing any other is not.
+    pub fn kind(self, vents_indoors: bool) -> Kind {
+        match self {
+            Measure::RemoveBrazier
+            | Measure::RemoveSecondStove
+            | Measure::WaterHeaterOutside
+            | Measure::CoAlarm
+            | Measure::Ventilation => Kind::Safety,
+            Measure::ElectricHeater | Measure::HeatPump | Measure::FluedHeater => {
+                if vents_indoors {
+                    Kind::Safety
+                } else {
+                    Kind::Saving
+                }
+            }
+            Measure::NightCurtains
+            | Measure::LowerThermostat
+            | Measure::CeilingInsulation
+            | Measure::WallInsulation
+            | Measure::FloorInsulation
+            | Measure::DoubleGlazing
+            | Measure::Draughtproofing => Kind::Saving,
+        }
+    }
+
     /// In the order they should be carried out: combustion, then air, then the
     /// rest, sealing last.
     pub const ALL: [Measure; 15] = [
@@ -304,6 +350,12 @@ pub enum Warning {
     NoExtractor,
     /// The home is colder than is healthy.
     ColdHome,
+    /// The plan leaves the house damper than it is now.
+    MoreDamp,
+    /// The works asked for, done without vents, would leave it damper.
+    DampIfUnvented,
+    /// Closed curtains leave the glass behind them colder and wetter.
+    CurtainsDamp,
 }
 
 impl Warning {
@@ -318,6 +370,9 @@ impl Warning {
             Warning::NoExtractorFlue => "no-extractor-flue",
             Warning::NoExtractor => "no-extractor",
             Warning::ColdHome => "cold-home",
+            Warning::MoreDamp => "more-damp",
+            Warning::DampIfUnvented => "damp-if-unvented",
+            Warning::CurtainsDamp => "curtains-damp",
         }
     }
 
@@ -329,6 +384,9 @@ impl Warning {
                 "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html"
             }
             Warning::ColdHome => "https://www.ncbi.nlm.nih.gov/books/NBK535294/",
+            Warning::MoreDamp | Warning::DampIfUnvented | Warning::CurtainsDamp => {
+                "https://www.who.int/publications/i/item/9789289041683"
+            }
             _ => "https://energia.gob.cl/node/22743",
         }
     }
@@ -355,7 +413,7 @@ impl Warning {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
             }
             Warning::GasCooker => {
-                "No calefacciones con la cocina ni el horno. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
+                "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
             Warning::FluedFire => {
                 "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
@@ -365,6 +423,15 @@ impl Warning {
             }
             Warning::NoExtractor => {
                 "Para ventilar usa rejillas permanentes, no extractor. La campana de cocina saca vapor, pero no reemplaza la entrada de aire."
+            }
+            Warning::MoreDamp => {
+                "Ojo: con estos cambios la casa queda más húmeda que hoy, y la humedad trae hongos. Ventila cada día y seca lo que se moje."
+            }
+            Warning::DampIfUnvented => {
+                "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda y pueden salir hongos."
+            }
+            Warning::CurtainsDamp => {
+                "Detrás de cortinas cerradas el vidrio queda más frío y se moja. Ábrelas en la mañana y seca el vidrio."
             }
             Warning::ColdHome => {
                 "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano. Lo primero es abrigarla, no gastar menos. Con niños, personas mayores o enfermas puede hacer falta más."
@@ -387,7 +454,7 @@ impl Warning {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
             }
             Warning::GasCooker => {
-                "Never heat the house with the cooker or oven. Never seal the kitchen: leave its vents and gaps open."
+                "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open."
             }
             Warning::FluedFire => {
                 "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."
@@ -397,6 +464,15 @@ impl Warning {
             }
             Warning::NoExtractor => {
                 "Ventilate with permanent vents, not an extractor fan. A cooker hood removes steam but does not replace an air inlet."
+            }
+            Warning::MoreDamp => {
+                "Careful: with these changes the house ends up damper than today, and damp brings mould. Air it daily and dry what gets wet."
+            }
+            Warning::DampIfUnvented => {
+                "Sealing or insulating without vents will leave the house damper and mould can grow."
+            }
+            Warning::CurtainsDamp => {
+                "Behind closed curtains the glass gets colder and wetter. Open them in the morning and dry the glass."
             }
             Warning::ColdHome => {
                 "Your home is below the 18 °C the WHO proposes as a healthy minimum. Warming it comes before spending less. Children, older or ill people may need more."

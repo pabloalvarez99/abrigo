@@ -5,7 +5,7 @@ mod fixture;
 
 use abrigo_catalog::Fuel;
 use abrigo_economics::{Appraisal, Group, appraise_all, order, surely_ahead};
-use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::safety::{Answer, Flames, Kind, Measure};
 use abrigo_thermal::{Benefit, Range};
 use fixture::{house, winter};
 
@@ -88,6 +88,8 @@ fn noise_inside_the_margins_never_reverses_a_sure_order() {
 fn two_things_the_data_cannot_tell_apart_share_their_places() {
     let like = |measure, saving: (f64, f64, f64)| Appraisal {
         measure,
+        kind: Kind::Saving,
+        needed: false,
         needs: Vec::new(),
         refused: None,
         cost: exact(100_000.0),
@@ -137,5 +139,63 @@ fn what_safety_requires_is_priced_in_and_cheap_things_go_apart() {
         if p.group == Group::NearlyFree {
             assert!(p.appraisal.cost.hi <= abrigo_economics::NEARLY_FREE_CLP);
         }
+    }
+}
+
+/// Safety is said by the engine, and leads even when it saves nothing.
+#[test]
+fn dangers_lead_and_are_not_told_by_their_yield() {
+    let flames = Flames {
+        brazier: Answer::Yes,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+    };
+    let spec = house(Fuel::Kerosene, false);
+    let out = order(
+        &appraise_all(&winter(), &spec, flames, &|_| Some(150.0)),
+        Benefit::Money,
+    );
+    let of = |m| out.iter().find(|p| p.appraisal.measure == m).unwrap();
+    for m in [
+        Measure::RemoveBrazier,
+        Measure::CoAlarm,
+        Measure::Ventilation,
+        Measure::ElectricHeater,
+    ] {
+        assert_eq!(of(m).appraisal.kind, Kind::Safety, "{m:?}");
+        assert_eq!(of(m).group, Group::Safety, "{m:?}");
+    }
+    assert_eq!(out[0].group, Group::Safety);
+    // Nothing to remove, nothing to lead with.
+    assert_eq!(of(Measure::RemoveSecondStove).group, Group::NotWorth);
+    assert_eq!(of(Measure::NightCurtains).appraisal.kind, Kind::Saving);
+    // With a flued heater, changing it is about money.
+    assert_eq!(Measure::HeatPump.kind(false), Kind::Saving);
+    assert_eq!(Kind::Safety.id(), "seguridad");
+}
+
+/// Swapping wood for dearer electricity is neither a saving nor warmth for the
+/// same money.
+#[test]
+fn a_dearer_fuel_is_never_offered_as_a_gain() {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+    };
+    let spec = house(Fuel::Firewood, true);
+    let price = |f| Some(if f == Fuel::Electricity { 250.0 } else { 35.0 });
+    let all = appraise_all(&winter(), &spec, flames, &price);
+    for lead in [Benefit::Money, Benefit::Warmth] {
+        let out = order(&all, lead);
+        let electric = out
+            .iter()
+            .find(|p| p.appraisal.measure == Measure::ElectricHeater)
+            .unwrap();
+        assert!(electric.appraisal.saving_clp.unwrap().hi < 0.0);
+        assert!(electric.appraisal.warmer_c.hi < 0.0, "{electric:?}");
+        assert_eq!(electric.group, Group::NotWorth);
     }
 }
