@@ -15,6 +15,8 @@ const ONLY_A_COOKER: Flames = Flames {
     other_stove: Answer::No,
     gas_cooker: Answer::Yes,
     water_heater: Answer::No,
+    vents: Answer::Yes,
+    co_alarm: Answer::Yes,
 };
 
 fn run(spec: &HouseSpec, measures: &[Measure]) -> Assessment {
@@ -112,6 +114,8 @@ fn assess_never_applies_sealing_against_the_rule() {
                             other_stove,
                             gas_cooker,
                             water_heater,
+                            vents: Answer::Yes,
+                            co_alarm: Answer::Yes,
                         };
                         let out = run_with(&spec, flames, &wanted);
                         let may_seal = [brazier, other_stove, water_heater]
@@ -213,8 +217,17 @@ fn works_that_would_make_the_house_damper_are_flagged() {
     // A leaky timber-like house has the most air to lose.
     spec.ach50 = 24.0;
     spec.ach50_range = (18.0, 30.0);
-    let out = run(&spec, &[Measure::Draughtproofing]);
+    let unconfirmed = Flames {
+        vents: Answer::Unknown,
+        ..ONLY_A_COOKER
+    };
+    let out = run_with(&spec, unconfirmed, &[Measure::Draughtproofing]);
     assert!(out.applied.is_empty());
+    // With vents already in place the work goes ahead and the warning would be
+    // wrong.
+    let vented = run(&spec, &[Measure::Draughtproofing]);
+    assert!(!vented.applied.is_empty());
+    assert!(!vented.warnings.contains(&Warning::DampIfUnvented));
     assert!(out.warnings.contains(&Warning::DampIfUnvented));
     assert!(!out.warnings.contains(&Warning::MoreDamp));
     // Nothing asked, nothing to warn about.
@@ -278,4 +291,33 @@ fn homes_with_neighbours_lose_less_and_are_not_offered_what_they_lack() {
     assert!(per_degree(&b) < 0.75 * per_degree(&a));
     assert!(b.monthly_kwh.mid < a.monthly_kwh.mid);
     assert!(b.indoor_c.mid > a.indoor_c.mid);
+}
+
+/// A home that does reach 18 °C may be told to turn down a degree, and never to
+/// below that, over a range of winters.
+#[test]
+fn turning_down_is_offered_only_above_eighteen() {
+    let spec = house(Fuel::Electricity, false);
+    let (mut offered, mut refused) = (0, 0);
+    for warmer in [-6.0, 0.0, 4.0, 8.0, 10.0] {
+        let mut climate = winter();
+        for h in &mut climate.hours {
+            h.temp_c += warmer;
+        }
+        let a = assess(
+            &climate,
+            &spec,
+            ONLY_A_COOKER,
+            &[Measure::LowerThermostat],
+            &|_| Some(200.0),
+        );
+        if a.applied.contains(&Measure::LowerThermostat) {
+            offered += 1;
+            assert!(a.indoor_c.lo >= 18.0, "{warmer}: {:?}", a.indoor_c);
+        } else {
+            refused += 1;
+            assert_eq!(a.blocked, [(Measure::LowerThermostat, Reason::TooCold)]);
+        }
+    }
+    assert!(offered > 0 && refused > 0, "{offered} {refused}");
 }

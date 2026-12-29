@@ -42,6 +42,10 @@ pub struct ZoneHour {
     pub heat_fixed_w: f64,
     /// Air changes per hour on top of the envelope leakage.
     pub ventilation_ach: f64,
+    /// Air changes per hour through windows that are opened only while the
+    /// room is above `window_above_c` and warmer than outdoors.
+    pub window_ach: f64,
+    pub window_above_c: f64,
 }
 
 impl Default for ZoneHour {
@@ -56,6 +60,8 @@ impl Default for ZoneHour {
             heat_radiant_fraction: 0.0,
             heat_fixed_w: 0.0,
             ventilation_ach: 0.0,
+            window_ach: 0.0,
+            window_above_c: 0.0,
         }
     }
 }
@@ -625,8 +631,11 @@ pub fn simulate<S: Scalar>(
                             / 1000.0
                     }
                 };
+                let now = air[z].value();
+                let open = now > use_.window_above_c && now > outdoor;
+                let windows = if open { use_.window_ach } else { 0.0 };
                 let flow = S::from_f64(envelope) * tune.leakage
-                    + S::from_f64(use_.ventilation_ach * zone.volume / 3600.0);
+                    + S::from_f64((use_.ventilation_ach + windows) * zone.volume / 3600.0);
                 leak[z] = flow * S::from_f64(density * AIR_HEAT_CAPACITY);
                 let store =
                     S::from_f64((density * AIR_HEAT_CAPACITY * zone.volume + zone.furniture) / dt);

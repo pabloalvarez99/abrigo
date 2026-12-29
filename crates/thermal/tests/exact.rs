@@ -274,6 +274,8 @@ fn busy_hour(i: usize, hour: &mut Hour) {
         heat_radiant_fraction: 0.4,
         heat_fixed_w: if i % 24 > 20 { 500.0 } else { 0.0 },
         ventilation_ach: 0.1,
+        window_ach: 2.0,
+        window_above_c: 20.0,
     };
 }
 

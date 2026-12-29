@@ -10,6 +10,7 @@ pub mod optics;
 pub mod safety;
 pub mod scalar;
 pub mod sim;
+pub mod summer;
 
 pub use assess::{
     Assessment, Benefit, Comfort, Habit, Humidity, Loss, MouldRisk, ONE_ROOM, Range, Reach,

@@ -6,16 +6,28 @@ use abrigo_thermal::safety::{
 
 const MAINS: [Combustion; 3] = [Combustion::None, Combustion::Flued, Combustion::Indoors];
 const ANSWERS: [Answer; 3] = [Answer::No, Answer::Yes, Answer::Unknown];
+/// What the household says about its vents and its alarm.
+const PROTECTION: [(Answer, Answer); 5] = [
+    (Answer::Unknown, Answer::Unknown),
+    (Answer::No, Answer::No),
+    (Answer::Yes, Answer::No),
+    (Answer::No, Answer::Yes),
+    (Answer::Yes, Answer::Yes),
+];
 
 fn all_flames() -> impl Iterator<Item = Flames> {
     ANSWERS.into_iter().flat_map(|brazier| {
         ANSWERS.into_iter().flat_map(move |other_stove| {
             ANSWERS.into_iter().flat_map(move |gas_cooker| {
-                ANSWERS.into_iter().map(move |water_heater| Flames {
-                    brazier,
-                    other_stove,
-                    gas_cooker,
-                    water_heater,
+                ANSWERS.into_iter().flat_map(move |water_heater| {
+                    PROTECTION.into_iter().map(move |(vents, co_alarm)| Flames {
+                        brazier,
+                        other_stove,
+                        gas_cooker,
+                        water_heater,
+                        vents,
+                        co_alarm,
+                    })
                 })
             })
         })
@@ -36,7 +48,7 @@ const WORK_ON_THE_ENVELOPE: [Measure; 5] = [
 const WARM: Option<f64> = Some(21.0);
 
 /// Every main heater × every answer about the other four fires × every set of
-/// measures: 3 × 81 × 32768 cases.
+/// measures: 3 × 81 × 5 × 32768 cases.
 #[test]
 fn no_combination_seals_a_house_without_solving_combustion_and_air() {
     let subsets: Vec<Vec<Measure>> = (0u32..1 << Measure::ALL.len())
@@ -76,11 +88,18 @@ fn no_combination_seals_a_house_without_solving_combustion_and_air() {
                 if plan.iter().any(works) || r.plan.leakage_factor() < 1.0 {
                     sealed += 1;
                     assert!(!unsafe_fire, "{main:?} {flames:?} {wanted:?}");
-                    assert!(has(Measure::Ventilation), "{main:?} {flames:?} {wanted:?}");
-                    assert!(
-                        !needs_alarm || has(Measure::CoAlarm),
-                        "{main:?} {flames:?} {wanted:?}"
-                    );
+                    let vented = flames.vents == Answer::Yes;
+                    let alarmed = flames.co_alarm == Answer::Yes;
+                    if flames.gas_cooker == Answer::No {
+                        assert!(vented || has(Measure::Ventilation), "{flames:?} {wanted:?}");
+                        assert!(
+                            !needs_alarm || alarmed || has(Measure::CoAlarm),
+                            "{main:?} {flames:?} {wanted:?}"
+                        );
+                    } else {
+                        // A cooker: promising to fit them is not enough.
+                        assert!(vented && alarmed, "{main:?} {flames:?} {wanted:?}");
+                    }
                     // Everything that makes it safe comes before any sealing.
                     let first = plan.iter().position(works).unwrap_or(plan.len());
                     assert!(plan[first..].iter().all(|m| works(m)
@@ -122,7 +141,7 @@ fn no_combination_seals_a_house_without_solving_combustion_and_air() {
             }
         }
     }
-    assert_eq!(cases, 3 * 81 * 32_768);
+    assert_eq!(cases, 3 * 81 * 5 * 32_768);
     // The rule is not satisfied by refusing everything.
     assert!(sealed > 0);
 }
@@ -145,6 +164,8 @@ fn a_typical_paraffin_house_has_a_way_to_seal() {
         other_stove: Answer::No,
         gas_cooker: Answer::Yes,
         water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
     };
     let r = review(
         Combustion::Indoors,
@@ -220,6 +241,8 @@ fn nobody_in_a_cold_home_is_told_to_turn_the_heating_down() {
         other_stove: Answer::No,
         gas_cooker: Answer::No,
         water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
     };
     for bits in 0..1u32 << Measure::ALL.len() {
         let wanted: Vec<Measure> = Measure::ALL
@@ -250,26 +273,38 @@ fn each_fire_is_handled_as_decided() {
         other_stove: Answer::No,
         gas_cooker: Answer::No,
         water_heater: Answer::No,
+        vents: Answer::Unknown,
+        co_alarm: Answer::Unknown,
     };
     let cooker = Flames {
         gas_cooker: Answer::Yes,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
         ..none
     };
     let seal = Measure::Draughtproofing;
     let (vents, alarm) = (Measure::Ventilation, Measure::CoAlarm);
     let run = |main, flames, wanted: &[Measure]| review(main, flames, WARM, wanted);
 
-    // A gas cooker: vents and alarm are requirements, and they go first.
-    for (wanted, reason) in [
-        (vec![seal], Reason::NoVentilation),
-        (vec![seal, alarm], Reason::NoVentilation),
-        (vec![seal, vents], Reason::NoCoAlarm),
-    ] {
-        let r = run(Combustion::None, cooker, &wanted);
-        assert_eq!(r.blocked, [(seal, reason)]);
+    // A gas cooker: vents and alarm must already be there. Planning them, not
+    // knowing or saying no leaves the works blocked, with the reason.
+    for said in [Answer::No, Answer::Unknown] {
+        for (vents_there, alarm_there, reason) in [
+            (said, said, Reason::NoVentilation),
+            (said, Answer::Yes, Reason::NoVentilation),
+            (Answer::Yes, said, Reason::NoCoAlarm),
+        ] {
+            let flames = Flames {
+                vents: vents_there,
+                co_alarm: alarm_there,
+                ..cooker
+            };
+            let r = run(Combustion::None, flames, &[seal, vents, alarm]);
+            assert_eq!(r.blocked, [(seal, reason)]);
+        }
     }
-    let r = run(Combustion::None, cooker, &[seal, vents, alarm]);
-    assert_eq!(r.plan.measures(), [alarm, vents, seal]);
+    let r = run(Combustion::None, cooker, &[seal]);
+    assert_eq!(r.plan.measures(), [seal]);
     let gas = Warning::GasCooker;
     assert!(r.plan.warnings().contains(&gas));
     assert!(gas.text_es().contains("La cocina nunca se sella"));
@@ -306,5 +341,34 @@ fn each_fire_is_handled_as_decided() {
             let r = run(main, flames, &[measure, vents, alarm]);
             assert_eq!(r.blocked, [(measure, reason)]);
         }
+    }
+}
+
+/// Free steps come with their official page and follow what is in the house.
+#[test]
+fn first_steps_fit_the_house() {
+    use abrigo_catalog::Fuel;
+    use abrigo_thermal::safety::first_steps;
+    let none = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+        vents: Answer::No,
+        co_alarm: Answer::No,
+    };
+    let ids = |fuel, unflued, flames| -> Vec<&str> {
+        first_steps(fuel, unflued, flames)
+            .iter()
+            .map(|s| s.id)
+            .collect()
+    };
+    assert_eq!(ids(Fuel::Kerosene, true, none)[0], "paraffin-light-outside");
+    assert!(ids(Fuel::Lpg, true, none).contains(&"blue-flame"));
+    assert!(ids(Fuel::Electricity, false, none).is_empty());
+    assert!(ids(Fuel::Kerosene, false, none).is_empty());
+    for step in first_steps(Fuel::Kerosene, true, Flames::default()) {
+        assert!(step.source_url.starts_with("https://") && step.source_url.contains(".cl/"));
+        assert!(!step.text_es.is_empty() && !step.text_en.is_empty());
     }
 }

@@ -93,6 +93,8 @@ fn flames(value: &Value) -> Result<Flames, &'static str> {
         other_stove: answer("otherStove")?,
         gas_cooker: answer("gasCooker")?,
         water_heater: answer("waterHeater")?,
+        vents: answer("vents")?,
+        co_alarm: answer("coAlarm")?,
     })
 }
 
