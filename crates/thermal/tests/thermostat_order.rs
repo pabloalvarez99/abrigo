@@ -1,7 +1,7 @@
 //! "Heat one degree less" must not rest on works not done yet: the sheet lists
 //! the steps in order, and lowering comes before the insulation it relies on.
 use abrigo_catalog::{Climate, HEATERS, houses, usual_heated_fraction};
-use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::safety::{Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, review};
 use abrigo_thermal::{Variant, assess_with};
 
 #[test]
@@ -56,4 +56,31 @@ fn turning_down_does_not_rest_on_works_not_done_yet() {
         step + 1,
         all.applied
     );
+}
+
+/// Whatever else is asked for, turning down is listed after it.
+#[test]
+fn turning_down_is_listed_last() {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
+    };
+    let plan = review(
+        Combustion::None,
+        flames,
+        Some(MIN_HEALTHY_C),
+        &[
+            Measure::LowerThermostat,
+            Measure::WallInsulation,
+            Measure::DoubleGlazing,
+            Measure::NightCurtains,
+        ],
+    )
+    .plan;
+    assert_eq!(plan.measures().len(), 4);
+    assert_eq!(plan.measures().last(), Some(&Measure::LowerThermostat));
 }

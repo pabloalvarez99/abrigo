@@ -856,7 +856,8 @@ fn thermostat<S: Scalar>(
     // not needed.
     let mut states = vec![State::Off; zones.len()];
     // Each pass moves at least one zone; three states a side bound the walk.
-    for _ in 0..4 * zones.len() + 4 {
+    let passes = 4 * zones.len() + 4;
+    for pass in 1..=passes {
         let mut a = matrix.to_vec();
         let mut b = rhs.to_vec();
         for (z, (use_, state)) in zones.iter().zip(&states).enumerate() {
@@ -921,9 +922,12 @@ fn thermostat<S: Scalar>(
             changed |= next != *state;
             *state = next;
         }
-        if changed {
+        if changed && pass < passes {
             continue;
         }
+        // Never seen; a page must not die of it, so the last pass is taken and
+        // held within the equipment.
+        debug_assert!(!changed, "thermostats did not settle");
 
         for (z, (use_, state)) in zones.iter().zip(&states).enumerate() {
             match *state {
@@ -931,18 +935,29 @@ fn thermostat<S: Scalar>(
                 State::HeatFull => power[z] = S::from_f64(use_.heat_max_w),
                 State::CoolFull => power[z] = S::from_f64(-use_.cool_max_w),
                 State::Heating(set) => {
-                    power[z] = b[2 * z];
+                    power[z] = held_within(b[2 * z], 0.0, use_.heat_max_w);
                     b[2 * z] = S::from_f64(set) + offset;
                 }
                 State::Cooling(set) => {
-                    power[z] = b[2 * z];
+                    power[z] = held_within(b[2 * z], -use_.cool_max_w, 0.0);
                     b[2 * z] = S::from_f64(set);
                 }
             }
         }
         return b;
     }
-    unreachable!("thermostats did not settle");
+    unreachable!("the last pass returns");
+}
+
+/// `q` unless it is beyond what the equipment gives.
+fn held_within<S: Scalar>(q: S, least: f64, most: f64) -> S {
+    if q.value() < least - SLACK {
+        S::from_f64(least)
+    } else if q.value() > most + SLACK {
+        S::from_f64(most)
+    } else {
+        q
+    }
 }
 
 /// Rounding allowed before a thermostat changes its mind, K or W.
