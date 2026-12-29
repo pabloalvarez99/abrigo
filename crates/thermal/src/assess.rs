@@ -10,7 +10,7 @@ use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{
     Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, around_open_stove,
-    review,
+    close_nothing, review,
 };
 use crate::scalar::Scalar;
 use crate::sim::{
@@ -1234,8 +1234,13 @@ fn assess_in(
     let main = combustion(&spec.heater);
     let judge = |indoor_c| {
         let reviewed = review(main, flames, indoor_c, measures);
-        if open {
+        let reviewed = if open {
             around_open_stove(reviewed)
+        } else {
+            reviewed
+        };
+        if spec.doubtful_flue {
+            close_nothing(reviewed, Reason::FlueUnchecked)
         } else {
             reviewed
         }

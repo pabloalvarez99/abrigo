@@ -210,6 +210,51 @@ mod tests {
         assert!(reason.contains("eligiendo su dibujo"), "{reason}");
     }
 
+    /// Santiago, «none of those»: the page deduced an electric heater without
+    /// ruling out a stove with a flue.
+    #[test]
+    fn electric_beside_a_stove_or_an_uncleared_flue_closes_nothing() {
+        let ask = |request: Value| -> Value {
+            serde_json::from_str(&handle(request.to_string().as_bytes())).unwrap()
+        };
+        let csv = include_str!("../../../data/climate/santiago.csv");
+        ask(json!({"v":1,"op":"climate","city":"santiago","csv":csv}));
+        let seals = |stove: Value, flue: Value| {
+            let request = json!({"v":1,"city":"santiago","house":"timber","heater":"electric",
+                "woodStove":stove,"flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                "waterHeater":"no","vents":"yes","coAlarm":"yes","flueChecked":flue}});
+            let with = |op: &str, extra: (&str, Value)| {
+                let mut r = request.clone();
+                r["op"] = json!(op);
+                r[extra.0] = extra.1;
+                ask(r)
+            };
+            let sim = with("simulate", ("measures", json!(["ceiling-insulation"])));
+            let card = with("appraise", ("measure", json!("ceiling-insulation")));
+            let applied = sim["applied"] == json!(["ceiling-insulation"]);
+            assert_eq!(card["refused"], json!(!applied), "{card}");
+            applied
+        };
+        for flue in ["unknown", "no"] {
+            assert!(!seals(Value::Null, json!(flue)), "{flue}");
+        }
+        for stove in [
+            "certified",
+            "double",
+            "single",
+            "cooker",
+            "salamander",
+            "fireplace",
+        ] {
+            for flue in [json!("yes"), Value::Null] {
+                assert!(!seals(json!(stove), flue), "{stove}");
+            }
+        }
+        // The control: nothing points to a flue.
+        assert!(seals(Value::Null, Value::Null));
+        assert!(seals(Value::Null, json!("yes")));
+    }
+
     #[test]
     fn bad_requests_answer_with_a_code() {
         for (request, code) in [
