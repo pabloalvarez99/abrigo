@@ -40,7 +40,7 @@ describe("warnings shown without the engine", () => {
       return blocked.map((b) => b.measure).sort();
     };
     const both = ["ceiling-insulation", "draughtproofing"];
-    for (const usual of ["electric", "firewood", "kerosene"]) {
+    for (const usual of ["electric", "wood", "kerosene"]) {
       expect(refused("", no, usual), usual).toEqual(both);
       for (const flame of ["brazier", "otherStove", "gasCooker", "waterHeater"]) expect(refused("electric", { ...no, [flame]: "" }, usual), flame).toEqual(both);
     }
