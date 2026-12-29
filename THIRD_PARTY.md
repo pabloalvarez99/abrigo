@@ -24,6 +24,8 @@ Details in `DATA.md`.
 | `data/climate/*.csv` | Open-Meteo historical weather API (ERA5, ERA5-Land), years 2015-2024 | fetched 2026-12-28 | CC BY 4.0 | Allowed | "Weather data by Open-Meteo.com (ERA5, Copernicus), CC BY 4.0" |
 | `crates/solar/tests/pvlib_reference.csv`, `pvlib_pv.csv` | Outputs of pvlib 0.16.2 on random inputs (`scripts/solar_reference.py`, `scripts/pv_reference.py`) | 2026-12-28 | pvlib is BSD-3-Clause; no pvlib code is included | Allowed | None |
 | `docs/scale.csv` | Measured here by `scripts/scale.sh` | 2026-12-28 | MIT, as the code | Allowed | None |
+| `docs/horizon.csv` | Measured here by `tools/horizon` from Copernicus DEM GLO-30 (public S3 bucket; tiles are cached outside the repository) | 2026-12-29 | [Copernicus WorldDEM-30 licence](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | Allowed with the notices | Both notices below |
+| `crates/terreno/**/tests/data` | Test rasters of the vendored `terreno` library; see `crates/terreno/DATA.md` | 2026-12-28 | As listed there | As listed there | As listed there |
 | `.cache/DRYCOLD.mos` (not committed) | BESTEST weather year as converted by the [Modelica Buildings Library](https://github.com/lbl-srg/modelica-buildings), fetched by `scripts/fetch-bestest.sh` | pinned by SHA-256 | [Modified BSD](https://github.com/lbl-srg/modelica-buildings/blob/master/Buildings/legal.html) | Allowed with the notice; we only download it | Library copyright notice, if redistributed |
 | Figures typed into `crates/catalog/src` and tests | Official surveys, tariffs, price lists and reports, listed below | read 2026-12-28 | The publishers state no open licence | Only individual figures, cited; no file or page is copied | Name the source next to the figure |
 | BESTEST acceptance ranges in `crates/thermal/tests/bestest.rs` | NREL/TP-472-6231 (1995) | 1995 | U.S. Department of Energy report | Figures, cited | Name the report |
@@ -32,6 +34,8 @@ Details in `DATA.md`.
 
 | Crate | Version | Licence |
 |---|---|---|
+| adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | serde | 1.0.230 | MIT OR Apache-2.0 |

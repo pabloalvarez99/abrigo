@@ -1,0 +1,18 @@
+# Offline tool, outside the main workspace: how much the real skyline matters.
+[workspace]
+
+[package]
+name = "abrigo-horizon-tool"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+abrigo-catalog = { path = "../../crates/catalog" }
+abrigo-solar = { path = "../../crates/solar" }
+terreno-cog = { path = "../../crates/terreno/crates/cog" }
+terreno-height = { path = "../../crates/terreno/crates/height" }
+
+[profile.release]
+lto = true

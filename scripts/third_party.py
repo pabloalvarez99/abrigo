@@ -15,12 +15,19 @@ OUT = ROOT / "THIRD_PARTY.md"
 PERMISSIVE = ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Zlib", "Unicode-3.0"]
 
 
+# Offline tools with their own workspace: build only.
+TOOLS = ["tools/horizon/Cargo.toml"]
+
+
 def cargo(*args):
     return subprocess.run(["cargo", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
 def metadata():
-    packages = json.loads(cargo("metadata", "--locked", "--format-version", "1"))["packages"]
+    packages = []
+    for manifest in ["Cargo.toml", *TOOLS]:
+        out = cargo("metadata", "--locked", "--format-version", "1", "--manifest-path", manifest)
+        packages += json.loads(out)["packages"]
     return {(p["name"], p["version"]): p for p in packages if p["source"]}
 
 
@@ -63,7 +70,10 @@ def data_table():
 def build():
     crates = metadata()
     shipped = sorted(k for k in names("-p", "abrigo-bindings", "--target", "wasm32-unknown-unknown", "-e", "normal") if k in crates)
-    others = sorted(k for k in names("--workspace", "--target", "all", "-e", "normal,build,dev") if k in crates and k not in shipped)
+    used = names("--workspace", "--target", "all", "-e", "normal,build,dev")
+    for manifest in TOOLS:
+        used |= names("--manifest-path", manifest, "--target", "all", "-e", "normal,build,dev")
+    others = sorted(k for k in used if k in crates and k not in shipped)
     row = lambda k: [k[0], k[1], crates[k]["license"]]
     lock = json.loads((ROOT / "web/package-lock.json").read_text())["packages"]
     runtime = json.loads((ROOT / "web/package.json").read_text()).get("dependencies", {})
