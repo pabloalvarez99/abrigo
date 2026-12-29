@@ -102,3 +102,11 @@ The moisture balance is checked against its own steady solutions only. It gives
 high night-time indoor humidity (often 75-95 %) and has not been compared with
 any measured house. Use it to compare a house before and after, never as a
 reading of how humid a home is.
+
+## Speed, for a whole comuna
+
+`scripts/scale.sh` writes `docs/scale.csv`: one simulated year per house. On a
+Ryzen 7 7700X that was already busy (load 32 on 16 threads) it did 17 houses a
+second on one thread and 150 on sixteen, about 11 minutes for 100,000 houses,
+in under 70 MiB. The mean is identical for every thread count. An idle machine
+should do better; it has not been measured with this version.
