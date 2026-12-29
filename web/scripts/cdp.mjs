@@ -1,6 +1,6 @@
 // A minimal DevTools client for headless Chromium, no GPU, no dependencies.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,10 +31,16 @@ function chromiumPath() {
   return found;
 }
 
-export async function browser() {
+/** `blockStorage` sets «block all site data», as a careful person may. */
+export async function browser({ blockStorage = false } = {}) {
+  const profile = mkdtempSync(join(tmpdir(), "abrigo-cdp-"));
+  if (blockStorage) {
+    mkdirSync(join(profile, "Default"));
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ profile: { default_content_setting_values: { cookies: 2 } } }));
+  }
   const chrome = spawn(chromiumPath(), [
     "--headless", "--disable-gpu", "--remote-debugging-port=0", "--hide-scrollbars",
-    `--user-data-dir=${mkdtempSync(join(tmpdir(), "cdp-"))}`, "about:blank",
+    `--user-data-dir=${profile}`, "about:blank",
   ]);
   const endpoint = await new Promise((resolve) => chrome.stderr.on("data", (d) => {
     const m = /DevTools listening on (ws:\S+)/.exec(String(d));
@@ -45,13 +51,41 @@ export async function browser() {
   await new Promise((r) => (ws.onopen = r));
   let id = 0;
   const waiting = new Map();
+  const errors = [];
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
-    if (m.method === "Runtime.exceptionThrown") console.error(m.params.exceptionDetails.exception?.description);
+    if (m.method === "Runtime.exceptionThrown") {
+      errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+      console.error(errors.at(-1));
+    }
     waiting.get(m.id)?.(m.result);
   };
-  const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  // A browser that stops answering must fail the check, not hang it.
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const mine = ++id;
+      const late = setTimeout(() => reject(new Error(`browser did not answer ${method}`)), 30_000);
+      waiting.set(mine, (result) => {
+        clearTimeout(late);
+        waiting.delete(mine);
+        resolve(result);
+      });
+      ws.send(JSON.stringify({ id: mine, method, params }));
+    });
   const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   await send("Runtime.enable");
-  return { send, run, close: () => { ws.close(); chrome.kill(); } };
+  // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
+  // Chromium's helpers may still be writing: a failed cleanup is retried at exit, never a failed check.
+  const remove = () => {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {}
+  };
+  process.once("exit", remove);
+  const close = () => {
+    ws.close();
+    chrome.once("exit", remove);
+    chrome.kill();
+  };
+  return { send, run, close, errors };
 }

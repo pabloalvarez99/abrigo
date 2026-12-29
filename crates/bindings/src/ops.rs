@@ -8,7 +8,7 @@ use abrigo_catalog::{
     usual_heated_fraction, usual_heater,
 };
 use abrigo_economics::appraise_with;
-use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, first_steps};
 use abrigo_thermal::{Variant, assess_with};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
@@ -180,6 +180,10 @@ struct Home<'a> {
     billed: bool,
 }
 
+fn why(reason: Reason) -> Value {
+    json!({"es": reason.text_es(), "en": reason.text_en()})
+}
+
 impl Home<'_> {
     fn guesses(&self) -> [Variant; 3] {
         self.fitted.unwrap_or_else(|| Variant::prior(&self.spec))
@@ -254,7 +258,9 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
             home.price,
             home.guesses(),
         );
-        Ok(order::card(&a, &home.spec))
+        let mut card = order::card(&a, &home.spec);
+        card["reason"] = a.refused.map_or(Value::Null, why);
+        Ok(card)
     })
 }
 
@@ -311,6 +317,21 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         });
 
         let mut answer = encode::assessment(&a);
+        // With a gas cooker the vents have to be there already: adding them to the plan unblocks nothing.
+        if home.flames.gas_cooker != Answer::No {
+            for blocked in answer["blocked"].as_array_mut().into_iter().flatten() {
+                blocked["add"] = Value::Null;
+            }
+        }
+        // What to do tonight, before anything is bought: official words, each with its page.
+        answer["steps"] = first_steps(
+            main.heater.fuel,
+            main.heater.vents_indoors(),
+            home.flames,
+        )
+        .iter()
+        .map(|s| json!({"id": s.id, "url": s.source_url, "text": {"es": s.text_es, "en": s.text_en}}))
+        .collect();
         answer["costs"] = Value::Object(costs);
         answer["calibrated"] = json!(fitted.is_some());
         answer["billsUnexplained"] = json!(home.billed && fitted.is_none());

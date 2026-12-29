@@ -10,7 +10,7 @@
     "lint": "tsc --noEmit",
     "pretest": "npm run wasm",
     "test": "vitest run",
-    "e2e": "node scripts/warnings.mjs && node scripts/a11y.mjs && node scripts/offline.mjs",
+    "e2e": "node scripts/protective.mjs && node scripts/a11y.mjs && node scripts/storage.mjs && node scripts/stale-advice.mjs && node scripts/offline.mjs",
     "prebuild": "npm run wasm",
     "build": "vite build"
   },

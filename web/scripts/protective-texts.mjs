@@ -1,0 +1,79 @@
+// Every text on the page that protects people. scripts/protective.mjs fails when one is missing in either
+// language, is not visible on a phone or a desktop, or starts lower than what it warns about.
+// The wording is copied here on purpose: changing or dropping it anywhere must be a decision made twice.
+
+const AIR = "https://energia.gob.cl/node/22743";
+const EPA = "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html";
+const WHO_COLD = "https://www.ncbi.nlm.nih.gov/books/NBK535294/";
+const WHO_DAMP = "https://www.who.int/publications/i/item/9789289041683";
+
+const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no" };
+/** The homes that make each text appear. */
+export const scenes = {
+  asArrived: {},
+  kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
+  brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
+  otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
+  waterHeater: { flames: { ...no, waterHeater: "yes" }, tick: ["ceiling-insulation"] },
+  gasCooker: { flames: { ...no, gasCooker: "yes" } },
+  gasNoFlue: { heater: "electric", flames: { ...no, gasCooker: "yes" } },
+  gasUnsure: { flames: { ...no, gasCooker: "yes", vents: "unknown" }, tick: ["ceiling-insulation"] },
+  gasNoAlarm: { flames: { ...no, gasCooker: "yes", vents: "yes", coAlarm: "no" }, tick: ["ceiling-insulation"] },
+  draughts: { flames: no, tick: ["draughtproofing"] },
+  works: { flames: no, tick: ["ceiling-insulation", "draughtproofing", "night-curtains", "lower-thermostat"] },
+  santiago: { city: "santiago", flames: no, bill: 900000 },
+};
+
+// `about` is what the text warns about: its block must not start below it.
+const LIST = "#top";
+const FIGURES = "#temps";
+const card = (id) => `.measure[data-id="${id}"] input`;
+const warning = (scene, es, en, url, extra = {}) => ({ scene, es, en, url, about: LIST, ...extra });
+
+const step = (scene, id, es, en) => ({ scene, id, es, en, about: LIST });
+
+export const texts = [
+  // What the page is not: not a measurement, not tonight, not fully validated.
+  { id: "estimate", scene: "asArrived", about: FIGURES, es: "Son estimaciones con margen, no mediciones: una noche fría de un invierno típico, no la de hoy.", en: "Estimates with a margin, not measurements: a cold night of a typical winter, not tonight." },
+  { id: "validation", scene: "asArrived", about: FIGURES, es: "14 de 14 en la prueba de 1995 (BESTEST); en la versión más nueva algunas cifras quedan fuera y lo estamos revisando.", en: "14 of 14 in the 1995 test (BESTEST); in the newer version some figures fall outside and we are reviewing them." },
+  { id: "assumed-price", scene: "asArrived", about: FIGURES, es: "El precio de este combustible es estimado: el margen real es más ancho.", en: "The price of this fuel is an estimate: the real margin is wider." },
+  { id: "out-of-reach", scene: "asArrived", about: FIGURES, es: "Con esta estufa no siempre alcanzas 19 °C.", en: "With this heater you do not always reach 19 °C." },
+  { id: "main-heater-only", scene: "asArrived", about: LIST, es: "Lo demás cuenta para la seguridad; «No sé» se toma como «Sí».", en: "The rest counts for safety; \"I don't know\" counts as \"Yes\"." },
+  { id: "bills-unexplained", scene: "santiago", about: FIGURES, es: "No logramos explicar lo que pagaste. Mostramos el rango sin tus boletas.", en: "We could not explain what you paid. The range shown ignores your bills." },
+  { id: "santiago", scene: "santiago", about: FIGURES, es: "En Santiago muchas casas usan además gas o electricidad.", en: "In Santiago many homes also use gas or electricity." },
+
+  // Who to call, and the official pages (`url`).
+  { id: "emergency", scene: "asArrived", about: LIST, es: "Dolor de cabeza, mareo o náuseas en la casa: sal al aire libre y llama al 131 (SAMU).", en: "Headache, dizziness or nausea at home: get outside and call 131 (SAMU, Chile)." },
+
+  // Carbon monoxide and air. `leads` must be readable without opening anything.
+  warning("kerosene", "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida", "Your heater vents its gases into the house. Do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
+  warning("brazier", "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
+  warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
+  warning("otherStove", "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir", "If you use another gas or paraffin stove indoors, never leave it on while asleep", AIR, { id: "co-second-stove" }),
+  warning("gasCooker", "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven", AIR, { id: "gas-cooker" }),
+  warning("asArrived", "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono.", "Sweep the flue every year and let air in. Fit a carbon monoxide alarm.", AIR, { id: "flued-fire" }),
+  warning("asArrived", "No uses extractor de aire ni campana de cocina mientras algo esté quemando", "Do not run an extractor fan or cooker hood while anything is burning", EPA, { id: "no-extractor-flue" }),
+  warning("gasNoFlue", "Para ventilar usa rejillas permanentes, no extractor.", "Ventilate with permanent vents, not an extractor fan.", EPA, { id: "no-extractor" }),
+  // Cold and damp. The engine also has `more-damp`, which no home reachable from the page raises today.
+  warning("asArrived", "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano.", "Your home is below the 18 °C the WHO proposes as a healthy minimum.", WHO_COLD, { id: "cold-home" }),
+  warning("draughts", "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda", "Sealing or insulating without vents will leave the house damper", WHO_DAMP, { id: "damp-if-unvented" }),
+  warning("works", "Detrás de cortinas cerradas el vidrio queda más frío y se moja.", "Behind closed curtains the glass gets colder and wetter.", WHO_DAMP, { id: "curtains-damp" }),
+
+  { id: "real-homes", scene: "asArrived", about: FIGURES, es: "en Santiago calculamos 0,87 veces; en Puerto Montt, 0,64, sin explicación todavía. En las cinco ciudades va de 0,64 a 1,29 veces (Concepción).", en: "in Santiago we compute 0.87 times that; in Puerto Montt 0.64, not yet explained. Across the five cities it runs from 0.64 to 1.29 times (Concepción)." },
+
+  // What to do tonight, in the official words.
+  step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
+  step("kerosene", "air-while-on", "Deja que entre aire mientras la estufa esté encendida.", "Let air in while the heater is on."),
+  step("kerosene", "yearly-service", "Haz la mantención una vez al año en un servicio técnico autorizado.", "Have it serviced once a year by an authorised technician."),
+  step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
+
+  // Why a measure is refused: read before its box.
+  { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },
+  { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
+  { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },
+  { id: "refused-water-heater", scene: "waterHeater", about: card("ceiling-insulation"), es: "un instalador autorizado debe sacarlo afuera.", en: "a licensed installer must move it outside." },
+  { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor)", en: "No sealing or insulating without permanent air vents (not an extractor fan)" },
+  { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no.", en: "With a gas cooker they must already be in place; not knowing counts as no." },
+  { id: "refused-gas-no-alarm", scene: "gasNoAlarm", about: card("ceiling-insulation"), es: "no se puede sellar ni aislar sin un detector de monóxido de carbono.", en: "no sealing or insulating without a carbon monoxide alarm." },
+  { id: "refused-cold", scene: "works", about: card("lower-thermostat"), es: "en la hora más fría de la noche tu casa no llega a 18 °C", en: "in the coldest hour of the night your home does not reach 18 °C" },
+];

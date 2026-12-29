@@ -37,7 +37,7 @@ example results. Outside:
 | 900FF hourly minimum | 0.47 °C | 0.6 | 0.13 K | below |
 
 Those examples are **not a pass criterion**. The criteria that exist are for the
-four annual loads, and all four are within them. The claim on the page stays
+four annual loads, and all four are within them. The claim of validation stays
 BESTEST 1995. A second reader (`datos`) redid the count from the table below.
 
 Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.

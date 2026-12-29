@@ -40,8 +40,11 @@ pub fn card(a: &Appraisal, spec: &HouseSpec) -> Value {
         "id": a.measure.id(),
         "kind": match a.kind { Kind::Safety => "safety", Kind::Saving => "saving" },
         "needed": a.needed,
-        "needs": a.needs.iter().map(|m| m.id()).collect::<Vec<_>>(),
+        // Nothing to do «first» for what will not be done.
+        "needs": a.needs.iter().filter(|_| a.refused.is_none()).map(|m| m.id()).collect::<Vec<_>>(),
         "refused": a.refused.is_some(),
+        // A home with others above or below has no roof or floor of its own to insulate.
+        "notHere": a.refused == Some(Reason::NotThisHouse),
         "cost": (cost.hi > 0.0).then(|| encode::range(cost)),
         "ifBought": own.filter(|_| free).map(encode::range),
         "saving": a.saving_clp.map(encode::range),
@@ -85,7 +88,14 @@ pub fn handle(request: &Value) -> Result<Value, &'static str> {
         .as_array()
         .and_then(|items| items.iter().map(appraisal).collect::<Option<Vec<_>>>())
         .ok_or("bad_request")?;
-    let placed: Vec<Value> = order(&items, lead)
+    let mut placed = order(&items, lead);
+    // Among dangers, what costs nothing comes first, then the cheapest.
+    let dangers = placed
+        .iter()
+        .take_while(|p| p.group == Group::Safety)
+        .count();
+    placed[..dangers].sort_by(|a, b| a.appraisal.cost.mid.total_cmp(&b.appraisal.cost.mid));
+    let placed: Vec<Value> = placed
         .iter()
         .map(|p| {
             json!({

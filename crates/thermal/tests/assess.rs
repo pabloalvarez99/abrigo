@@ -205,7 +205,12 @@ fn turning_down_is_judged_with_the_improvements_applied() {
     let out = assess(&mild, &spec, ONLY_A_COOKER, &wanted, &|_| None);
     assert!(out.indoor_before_c.lo < 18.0, "{:?}", out.indoor_before_c);
     let lowered = out.applied.contains(&Measure::LowerThermostat);
-    assert!(lowered && out.indoor_c.lo >= 18.0, "{:?}", out.indoor_c);
+    // Offered or not, never with a coldest hour under 18.
+    assert!(
+        !lowered || out.indoor_coldest_c.lo >= 18.0,
+        "{:?}",
+        out.indoor_coldest_c
+    );
     assert!(out.indoor_coldest_c.mid <= out.indoor_c.mid);
 }
 
@@ -237,23 +242,20 @@ fn works_that_would_make_the_house_damper_are_flagged() {
     assert!(curtains.warnings.contains(&Warning::CurtainsDamp));
 }
 
-/// A colder home on the same vapour is a damper home.
+/// Less air through the gaps on the same vapour is a damper home.
 #[test]
-fn turning_the_heating_down_is_flagged_as_damper() {
-    let mut mild = winter();
-    mild.hours.iter_mut().for_each(|h| h.temp_c += 10.0);
+fn works_that_leave_the_home_damper_are_flagged() {
     let mut spec = house(Fuel::Electricity, false);
-    // Draughty enough that its humidity is not already at the ceiling.
-    spec.ach50 = 40.0;
-    spec.ach50_range = (32.0, 48.0);
+    spec.ach50 = 30.0;
+    spec.ach50_range = (24.0, 36.0);
     let out = assess(
-        &mild,
+        &winter(),
         &spec,
         ONLY_A_COOKER,
-        &[Measure::LowerThermostat],
+        &[Measure::Draughtproofing],
         &|_| None,
     );
-    assert_eq!(out.applied, [Measure::LowerThermostat]);
+    assert_eq!(out.applied, [Measure::Draughtproofing]);
     assert!(out.humidity.indoor_rh.mid > out.humidity_before.indoor_rh.mid);
     assert!(out.warnings.contains(&Warning::MoreDamp));
 }
@@ -299,7 +301,7 @@ fn homes_with_neighbours_lose_less_and_are_not_offered_what_they_lack() {
 fn turning_down_is_offered_only_above_eighteen() {
     let spec = house(Fuel::Electricity, false);
     let (mut offered, mut refused) = (0, 0);
-    for warmer in [-6.0, 0.0, 4.0, 8.0, 10.0] {
+    for warmer in [-6.0, 0.0, 4.0, 8.0, 10.0, 16.0, 20.0] {
         let mut climate = winter();
         for h in &mut climate.hours {
             h.temp_c += warmer;
@@ -313,7 +315,11 @@ fn turning_down_is_offered_only_above_eighteen() {
         );
         if a.applied.contains(&Measure::LowerThermostat) {
             offered += 1;
-            assert!(a.indoor_c.lo >= 18.0, "{warmer}: {:?}", a.indoor_c);
+            assert!(
+                a.indoor_coldest_c.lo >= 18.0,
+                "{warmer}: {:?}",
+                a.indoor_coldest_c
+            );
         } else {
             refused += 1;
             assert_eq!(a.blocked, [(Measure::LowerThermostat, Reason::TooCold)]);

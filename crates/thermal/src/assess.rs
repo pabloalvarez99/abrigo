@@ -1200,9 +1200,10 @@ fn assess_in(
     let main = combustion(&spec.heater);
     let mut reviewed = review(main, flames, Some(MIN_HEALTHY_C), measures);
     let mut after = changed_by(&reviewed);
+    // The coldest hour of the night, not its average, in the least favourable case.
     let coldest = after
         .iter()
-        .map(|r| r.0.indoor_c)
+        .map(|r| r.0.coldest_c)
         .fold(f64::INFINITY, f64::min);
     let judged = review(main, flames, Some(coldest), measures);
     if judged.plan.measures() != reviewed.plan.measures() {

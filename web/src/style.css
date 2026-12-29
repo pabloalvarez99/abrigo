@@ -23,6 +23,9 @@ button, select { font: inherit; color: inherit; background: var(--card); border:
 #air h2 { margin: .5rem 0 0; }
 #air p { margin: .3rem 0; }
 #air .danger, #air .info { border: 0; padding: 0; }
+.caveat, #notes p { font-size: .9rem; margin: .3rem 0; color: var(--soft); }
+#notes p { color: var(--ink); border-left: 4px solid var(--line); padding-left: .5rem; }
+#air .sos { font-weight: 700; }
 .best { font-size: 1.3rem; margin: 0; }
 #ranking { color: var(--soft); margin: .2rem 0; }
 #ranking:empty { display: none; }
@@ -46,7 +49,6 @@ figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5
 figcaption b { font-size: 1.5rem; }
 figcaption .bill { width: 100%; text-align: center; }
 figcaption .bill:empty { display: none; }
-figcaption small { width: 100%; text-align: center; color: var(--soft); font-size: .85rem; }
 
 fieldset { border: 0; padding: 0; margin: 1rem 0; }
 legend { font-weight: 700; padding: 0; }
@@ -58,10 +60,16 @@ legend { font-weight: 700; padding: 0; }
 .measure small { width: 100%; font-size: 1rem; color: var(--soft); }
 .measure strong { width: 100%; color: var(--danger); }
 .measure small:empty, .measure strong:empty { display: none; }
+.measure strong[data-first] { color: var(--ink); font-size: 1rem; }
 .measure.refused { border-color: var(--danger); }
-.measure[hidden] { display: none; }
+.measure[hidden], .measure.elsewhere { display: none; }
 .measure button { width: 100%; font-weight: 700; }
 .fires { margin-top: 1.2rem; }
+.icons { display: block; color: var(--soft); }
+.icons svg { width: 40px; height: 40px; display: inline-block; margin-right: .3rem; }
+.now { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem; margin-top: .5rem; background: var(--card); }
+.now h3 { font-size: 1.1rem; margin: .5rem 0 0; }
+.now p { border: 0; padding: 0; margin: .3rem 0 .6rem; }
 .fires label { display: block; margin-top: .8rem; font-weight: 700; }
 .fires select { display: block; width: 100%; margin-top: .2rem; font-size: 1rem; font-weight: 400; }
 .fires p { color: var(--soft); font-size: 1rem; margin: .5rem 0 0; }
@@ -86,7 +94,6 @@ a { color: inherit; }
   figure svg { max-height: 30vh; }
   figcaption { font-size: .8rem; gap: 0 .8rem; line-height: 1.35; }
   figcaption b { font-size: .95rem; }
-  figcaption small { display: none; }
 }
 /* Wide screens: questions, the house in the middle, what to try. */
 @media (min-width: 70rem) {
@@ -94,8 +101,12 @@ a { color: inherit; }
   .stage { display: grid; grid-template-columns: 18rem minmax(0, 1fr) 16rem; grid-template-areas: "fires house actions" "settings house actions"; grid-template-rows: auto 1fr; gap: 0 1.5rem; align-items: start; }
   .settings { grid-area: settings; }
   .fires { grid-area: fires; margin-top: 0; }
-  .center { display: block; grid-area: house; position: sticky; top: 1rem; }
-  figure svg { max-height: 72vh; }
+  /* Warnings above the house here: level with the list they are about. */
+  .center { display: flex; flex-direction: column-reverse; grid-area: house; position: sticky; top: 1rem; }
+  /* With the list of warnings open the column can be taller than the screen: its end must stay reachable. */
+  .center:has(#air details[open]) { position: static; }
+  #air:not(:empty) { margin-top: 0; }
+  figure svg { max-height: 55vh; }
   .actions { grid-area: actions; }
   .actions fieldset { margin-top: 0; }
 }
