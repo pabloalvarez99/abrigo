@@ -191,9 +191,9 @@ mod tests {
     fn inverts() {
         let m = [[4.0, 1.0, 0.5], [1.0, 3.0, 0.2], [0.5, 0.2, 2.0]];
         let i = invert(m);
-        for r in 0..3 {
+        for (r, row) in m.iter().enumerate() {
             for c in 0..3 {
-                let p: f64 = (0..3).map(|k| m[r][k] * i[k][c]).sum();
+                let p: f64 = row.iter().zip(&i).map(|(x, col)| x * col[c]).sum();
                 assert!((p - f64::from(u8::from(r == c))).abs() < 1e-12);
             }
         }
