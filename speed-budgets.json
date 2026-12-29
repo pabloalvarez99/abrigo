@@ -1,0 +1,30 @@
+{
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "cpu": "AMD Ryzen 7 7700X 8-Core Processor",
+  "functions": {
+    "annual_heating_kwh": {
+      "instructions": 875603605,
+      "why": "First measurement on the reference machine."
+    },
+    "assess": {
+      "instructions": 1014213642,
+      "why": "First measurement on the reference machine."
+    },
+    "appraise_all": {
+      "instructions": 14766461152,
+      "why": "First measurement on the reference machine."
+    },
+    "warm_one_room": {
+      "instructions": 33571017583,
+      "why": "First measurement on the reference machine."
+    },
+    "district": {
+      "instructions": 5461818285,
+      "why": "First measurement on the reference machine."
+    },
+    "calibrate": {
+      "instructions": 7409372368,
+      "why": "First measurement on the reference machine."
+    }
+  }
+}
