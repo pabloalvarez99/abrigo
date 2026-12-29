@@ -18,6 +18,11 @@ export function waiter(run) {
  */
 export const RANKED = `!document.querySelector("#top").hidden && !/Calculando qué conviene primero|Working out what pays off first/.test(document.querySelector("#ranking").textContent)`;
 
+/** Waits for the ranking and for every one of `sentences` to be in the page. `false` is a failure. */
+export function shown(run, sentences) {
+  return waiter(run)(`${JSON.stringify(sentences)}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && ${RANKED}`);
+}
+
 export async function arrive({ send, run }, url, lang, scene) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url });

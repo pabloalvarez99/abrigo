@@ -23,5 +23,6 @@
   "engine-reference-files/DENVER-TMY3.mos": 1,
   "engine-bestest": 2,
   "engine-determinism": 3,
-  "scripts-tests": 22
+  "scripts-tests": 22,
+  "web-waits": 5
 }
