@@ -5,8 +5,8 @@
 mod fixture;
 
 use abrigo_catalog::{Fuel, HouseSpec};
-use abrigo_thermal::safety::{Answer, Flames, Measure, Reason};
-use abrigo_thermal::{Assessment, assess};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Reason, Warning};
+use abrigo_thermal::{Assessment, Benefit, Reach, assess};
 use fixture::{house, winter};
 
 /// A household that has answered: only a gas cooker besides the heater.
@@ -157,4 +157,28 @@ fn heating_one_room_burns_less_and_keeps_the_rest_damp() {
     assert!(b.monthly_kwh.mid > 0.35 * a.monthly_kwh.mid);
     // Cold rooms give mould its chance, though their wet glass dries the air.
     assert!(b.humidity.mould_risk >= a.humidity.mould_risk);
+}
+
+#[test]
+fn a_cold_house_is_warmed_first_and_never_told_to_turn_down() {
+    let spec = house(Fuel::Electricity, false);
+    let out = run(&spec, &[Measure::LowerThermostat]);
+    assert!(out.indoor_before_c.hi < 18.0);
+    assert!(out.applied.is_empty());
+    assert_eq!(out.blocked, [(Measure::LowerThermostat, Reason::TooCold)]);
+    assert!(out.warnings.contains(&Warning::ColdHome));
+    assert_eq!(out.lead, Benefit::Warmth);
+}
+
+#[test]
+fn a_heater_too_small_is_said_and_the_range_stays_wide() {
+    let mut spec = house(Fuel::Electricity, false);
+    spec.heater.max_w = 1000.0;
+    let out = run(&spec, &[]);
+    assert_eq!(out.comfort.reaches, Reach::No);
+    assert!(out.comfort.heating_c.hi < out.comfort.setpoint_c);
+    let kwh = out.monthly_kwh;
+    assert!(kwh.hi - kwh.lo > 0.3 * kwh.mid, "{kwh:?}");
+    spec.heater.max_w = 20_000.0;
+    assert_eq!(run(&spec, &[]).comfort.reaches, Reach::Yes);
 }
