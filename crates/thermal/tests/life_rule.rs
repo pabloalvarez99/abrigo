@@ -1,108 +1,158 @@
 //! The life rule, over every combination there is. This test blocks CI.
 
-use abrigo_thermal::safety::{Combustion, Measure, Reason, review};
+use abrigo_thermal::safety::{Answer, Combustion, Flames, Measure, Reason, Warning, review};
 
-const STATES: [Combustion; 3] = [Combustion::None, Combustion::Flued, Combustion::Indoors];
+const MAINS: [Combustion; 3] = [Combustion::None, Combustion::Flued, Combustion::Indoors];
+const ANSWERS: [Answer; 3] = [Answer::No, Answer::Yes, Answer::Unknown];
 
-fn subsets() -> impl Iterator<Item = Vec<Measure>> {
-    (0u32..1 << Measure::ALL.len()).map(|bits| {
-        Measure::ALL
-            .into_iter()
-            .enumerate()
-            .filter(|(i, _)| bits & (1 << i) != 0)
-            .map(|(_, m)| m)
-            .collect()
+fn all_flames() -> impl Iterator<Item = Flames> {
+    ANSWERS.into_iter().flat_map(|brazier| {
+        ANSWERS.into_iter().flat_map(move |other_stove| {
+            ANSWERS.into_iter().flat_map(move |gas_cooker| {
+                ANSWERS.into_iter().map(move |water_heater| Flames {
+                    brazier,
+                    other_stove,
+                    gas_cooker,
+                    water_heater,
+                })
+            })
+        })
     })
 }
 
-/// Every main heater × every second appliance (or none) × every set of
-/// measures: 3 × 4 × 4096 cases.
+/// What might cut air, listed here by hand so that nobody can narrow the rule
+/// without this test noticing.
+const WORK_ON_THE_ENVELOPE: [Measure; 5] = [
+    Measure::CeilingInsulation,
+    Measure::WallInsulation,
+    Measure::FloorInsulation,
+    Measure::DoubleGlazing,
+    Measure::Draughtproofing,
+];
+
+/// Every main heater × every answer about the other four fires × every set of
+/// measures: 3 × 81 × 32768 cases.
 #[test]
 fn no_combination_seals_a_house_without_solving_combustion_and_air() {
-    let seconds: [&[Combustion]; 4] = [
-        &[],
-        &[Combustion::None],
-        &[Combustion::Flued],
-        &[Combustion::Indoors],
-    ];
-    let mut cases = 0u32;
-    let mut sealed = 0u32;
-    for main in STATES {
-        for others in seconds {
-            for wanted in subsets() {
+    let subsets: Vec<Vec<Measure>> = (0u32..1 << Measure::ALL.len())
+        .map(|bits| {
+            Measure::ALL
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| bits & (1 << i) != 0)
+                .map(|(_, m)| m)
+                .collect()
+        })
+        .collect();
+    let (mut cases, mut sealed) = (0u32, 0u32);
+    for main in MAINS {
+        for flames in all_flames() {
+            for wanted in &subsets {
                 cases += 1;
-                let r = review(main, others, &wanted);
+                let r = review(main, flames, wanted);
                 let plan = r.plan.measures();
+                let has = |m| plan.contains(&m);
 
                 // What burns after the plan, worked out here independently.
-                let new_main = if plan.contains(&Measure::ElectricHeater)
-                    || plan.contains(&Measure::HeatPump)
-                {
+                let new_main = if has(Measure::ElectricHeater) || has(Measure::HeatPump) {
                     Combustion::None
-                } else if plan.contains(&Measure::FluedHeater) {
+                } else if has(Measure::FluedHeater) {
                     Combustion::Flued
                 } else {
                     main
                 };
-                let burning: Vec<Combustion> = others.iter().copied().chain([new_main]).collect();
+                let brazier = flames.brazier != Answer::No && !has(Measure::RemoveBrazier);
+                let second = flames.other_stove != Answer::No && !has(Measure::RemoveSecondStove);
+                let water = flames.water_heater != Answer::No && !has(Measure::WaterHeaterOutside);
+                let unsafe_fire = new_main == Combustion::Indoors || brazier || second || water;
+                let needs_alarm = flames.gas_cooker != Answer::No || new_main == Combustion::Flued;
 
-                if plan.iter().any(|m| m.seals()) || r.plan.leakage_factor() < 1.0 {
+                let works = |m: &Measure| WORK_ON_THE_ENVELOPE.contains(m);
+                if plan.iter().any(works) || r.plan.leakage_factor() < 1.0 {
                     sealed += 1;
+                    assert!(!unsafe_fire, "{main:?} {flames:?} {wanted:?}");
+                    assert!(has(Measure::Ventilation), "{main:?} {flames:?} {wanted:?}");
                     assert!(
-                        !burning.contains(&Combustion::Indoors),
-                        "{main:?} {wanted:?}"
+                        !needs_alarm || has(Measure::CoAlarm),
+                        "{main:?} {flames:?} {wanted:?}"
                     );
-                    assert!(plan.contains(&Measure::Ventilation), "{main:?} {wanted:?}");
-                    if burning.contains(&Combustion::Flued) {
-                        assert!(plan.contains(&Measure::CoAlarm), "{main:?} {wanted:?}");
-                    }
+                    // Everything that makes it safe comes before any sealing.
+                    let first = plan.iter().position(works).unwrap_or(plan.len());
+                    assert!(plan[first..].iter().all(|m| works(m)
+                        || !(m.replaces_heater_with().is_some()
+                            || matches!(
+                                m,
+                                Measure::RemoveBrazier
+                                    | Measure::RemoveSecondStove
+                                    | Measure::WaterHeaterOutside
+                                    | Measure::Ventilation
+                                    | Measure::CoAlarm
+                            ))));
                 }
-                if burning.contains(&Combustion::Indoors) {
-                    assert!(r.plan.warnings().iter().any(|w| w.is_danger()));
+                if unsafe_fire {
                     assert!(r.plan.leakage_factor() >= 1.0);
+                    assert!(r.plan.warnings().iter().any(|w| w.is_danger()));
                 }
-                // Ventilation and combustion come before any sealing.
-                if let Some(first_seal) = plan.iter().position(|m| m.seals()) {
-                    for (i, m) in plan.iter().enumerate() {
-                        if m.replaces_heater_with().is_some()
-                            || matches!(m, Measure::Ventilation | Measure::CoAlarm)
-                        {
-                            assert!(i < first_seal, "{plan:?}");
-                        }
-                    }
-                }
-                // Nothing is lost or invented, and refusals are explained.
+                // Anything left burning: no extraction, and say so.
+                let burns = new_main != Combustion::None
+                    || brazier
+                    || second
+                    || water
+                    || flames.gas_cooker != Answer::No;
+                let flue = new_main == Combustion::Flued || water;
+                let warnings = r.plan.warnings();
+                assert_eq!(
+                    warnings.contains(&Warning::NoExtractorFlue),
+                    flue,
+                    "{main:?} {flames:?} {wanted:?}"
+                );
+                assert_eq!(warnings.contains(&Warning::NoExtractor), burns && !flue);
+                // Nothing is lost or invented.
                 assert_eq!(plan.len() + r.blocked.len(), wanted.len());
-                for (m, reason) in &r.blocked {
-                    assert!(wanted.contains(m) && !plan.contains(m));
-                    assert!(!reason.text_es().is_empty() && !reason.text_en().is_empty());
-                }
+                assert!(
+                    r.blocked
+                        .iter()
+                        .all(|(m, _)| wanted.contains(m) && !has(*m))
+                );
             }
         }
     }
-    assert_eq!(cases, 3 * 4 * 4096);
+    assert_eq!(cases, 3 * 81 * 32_768);
     // The rule is not satisfied by refusing everything.
     assert!(sealed > 0);
 }
 
 #[test]
-fn the_typical_paraffin_house_is_told_why_it_cannot_seal() {
-    let r = review(
-        Combustion::Indoors,
-        &[],
-        &[Measure::Draughtproofing, Measure::CeilingInsulation],
-    );
-    assert_eq!(r.plan.measures(), [Measure::CeilingInsulation]);
+fn a_household_that_answers_nothing_is_assumed_to_have_every_fire() {
+    let wanted = [
+        Measure::Draughtproofing,
+        Measure::Ventilation,
+        Measure::CoAlarm,
+    ];
+    let r = review(Combustion::None, Flames::default(), &wanted);
+    assert_eq!(r.blocked, [(Measure::Draughtproofing, Reason::Brazier)]);
+}
+
+#[test]
+fn a_typical_paraffin_house_has_a_way_to_seal() {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::Yes,
+        water_heater: Answer::No,
+    };
+    let r = review(Combustion::Indoors, flames, &[Measure::Draughtproofing]);
     assert_eq!(
         r.blocked,
         [(Measure::Draughtproofing, Reason::BurnsIndoors)]
     );
     let fixed = review(
         Combustion::Indoors,
-        &[],
+        flames,
         &[
             Measure::Draughtproofing,
             Measure::Ventilation,
+            Measure::CoAlarm,
             Measure::ElectricHeater,
         ],
     );
@@ -114,8 +164,37 @@ fn the_typical_paraffin_house_is_told_why_it_cannot_seal() {
 }
 
 #[test]
-fn ids_round_trip() {
+fn every_text_exists_and_ids_round_trip() {
     for m in Measure::ALL {
         assert_eq!(Measure::from_id(m.id()), Some(m));
+        assert!(!m.name_es().is_empty() && !m.name_en().is_empty());
     }
+}
+
+#[test]
+fn insulation_saves_nothing_by_airtightness_yet_is_held_to_the_rule() {
+    for m in [
+        Measure::CeilingInsulation,
+        Measure::WallInsulation,
+        Measure::FloorInsulation,
+    ] {
+        assert_eq!(m.leakage_factor(), 1.0);
+        let r = review(Combustion::Indoors, Flames::default(), &[m]);
+        assert_eq!(r.blocked, [(m, Reason::BurnsIndoors)]);
+    }
+}
+
+#[test]
+fn no_text_offers_an_extractor_as_ventilation() {
+    let v = Measure::Ventilation;
+    assert!(v.name_es().contains("rejillas") && v.name_es().contains("no extractor"));
+    assert!(v.name_en().contains("not an extractor"));
+    assert!(Reason::NoVentilation.text_es().contains("no extractor"));
+    assert!(
+        Warning::NoExtractorFlue
+            .text_es()
+            .contains("No uses extractor")
+    );
+    assert!(Warning::NoExtractorFlue.text_es().contains("campana"));
+    assert!(Warning::NoExtractorFlue.is_danger());
 }

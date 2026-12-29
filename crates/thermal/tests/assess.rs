@@ -5,12 +5,24 @@
 mod fixture;
 
 use abrigo_catalog::{Fuel, HouseSpec};
-use abrigo_thermal::safety::{Measure, Reason};
+use abrigo_thermal::safety::{Answer, Flames, Measure, Reason};
 use abrigo_thermal::{Assessment, assess};
 use fixture::{house, winter};
 
+/// A household that has answered: only a gas cooker besides the heater.
+const ONLY_A_COOKER: Flames = Flames {
+    brazier: Answer::No,
+    other_stove: Answer::No,
+    gas_cooker: Answer::Yes,
+    water_heater: Answer::No,
+};
+
 fn run(spec: &HouseSpec, measures: &[Measure]) -> Assessment {
-    assess(&winter(), spec, measures, &|fuel| {
+    run_with(spec, ONLY_A_COOKER, measures)
+}
+
+fn run_with(spec: &HouseSpec, flames: Flames, measures: &[Measure]) -> Assessment {
+    assess(&winter(), spec, flames, measures, &|fuel| {
         Some(if fuel == Fuel::Electricity {
             200.0
         } else {
@@ -21,9 +33,17 @@ fn run(spec: &HouseSpec, measures: &[Measure]) -> Assessment {
 
 #[test]
 fn ceiling_insulation_saves_money_or_warms_the_house() {
-    let spec = house(Fuel::Lpg, false);
+    // A flued heater, with the vents and alarm the life rule asks for first.
+    let spec = house(Fuel::Lpg, true);
     let before = run(&spec, &[]);
-    let after = run(&spec, &[Measure::CeilingInsulation]);
+    let after = run(
+        &spec,
+        &[
+            Measure::Ventilation,
+            Measure::CoAlarm,
+            Measure::CeilingInsulation,
+        ],
+    );
     println!("before {before:#?}\nafter {after:#?}");
     assert!(before.warmer_c.mid.abs() < 0.05, "{:?}", before.warmer_c);
     assert!(before.saving_clp.unwrap().mid.abs() < 1.0);
@@ -65,4 +85,64 @@ fn an_unflued_heater_makes_the_house_damper() {
     let gas = run(&house(Fuel::Lpg, false), &[]);
     let electric = run(&house(Fuel::Lpg, false), &[Measure::ElectricHeater]);
     assert!(gas.humidity.indoor_rh.mid > electric.humidity.indoor_rh.mid + 3.0);
+}
+
+/// The life rule through the same door the page uses: every answer about the
+/// other fires, with a clean main heater and a flued one.
+#[test]
+fn assess_never_applies_sealing_against_the_rule() {
+    let answers = [Answer::No, Answer::Yes, Answer::Unknown];
+    let wanted = [
+        Measure::Ventilation,
+        Measure::CoAlarm,
+        Measure::Draughtproofing,
+        Measure::DoubleGlazing,
+        Measure::CeilingInsulation,
+        Measure::WallInsulation,
+        Measure::FloorInsulation,
+    ];
+    for (fuel, flued) in [(Fuel::Electricity, false), (Fuel::Firewood, true)] {
+        let spec = house(fuel, flued);
+        for brazier in answers {
+            for other_stove in answers {
+                for gas_cooker in answers {
+                    for water_heater in answers {
+                        let flames = Flames {
+                            brazier,
+                            other_stove,
+                            gas_cooker,
+                            water_heater,
+                        };
+                        let out = run_with(&spec, flames, &wanted);
+                        let may_seal = [brazier, other_stove, water_heater]
+                            .iter()
+                            .all(|&a| a == Answer::No);
+                        assert_eq!(
+                            out.applied.iter().any(|m| m.may_seal()),
+                            may_seal,
+                            "{flames:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_houses_own_second_flame_is_never_overruled() {
+    let mut spec = house(Fuel::Electricity, false);
+    spec.other_indoor_flame = true;
+    let out = run(
+        &spec,
+        &[
+            Measure::Ventilation,
+            Measure::CoAlarm,
+            Measure::Draughtproofing,
+        ],
+    );
+    assert_eq!(
+        out.blocked,
+        [(Measure::Draughtproofing, Reason::SecondStove)]
+    );
 }
