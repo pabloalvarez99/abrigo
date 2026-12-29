@@ -7,6 +7,10 @@
 //! places it could take. Noise inside the margins cannot reverse a sure pair
 //! (tested).
 
+mod room;
+
+pub use room::{RoomOption, RoomPlan, WINTER_MONTHS, warm_one_room};
+
 use abrigo_catalog::{Climate, Cost, Fuel, HouseSpec, measure_cost};
 use abrigo_thermal::safety::{Flames, Measure, Reason};
 use abrigo_thermal::{Benefit, Range, assess};

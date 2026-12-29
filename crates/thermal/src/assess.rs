@@ -857,6 +857,29 @@ pub fn assess(
     assess_with(climate, spec, flames, measures, price, Variant::prior(spec))
 }
 
+/// Share of the floor that "one room" means (assumed: about 11 m² of the
+/// reference house).
+pub const ONE_ROOM: f64 = 0.2;
+
+/// [`assess`] for a household that can keep only one room warm: that room is
+/// [`ONE_ROOM`] of the floor behind a closed door, and works are done to it
+/// alone.
+///
+/// # Panics
+/// As [`assess`].
+pub fn assess_one_room(
+    climate: &Climate,
+    spec: &HouseSpec,
+    flames: Flames,
+    measures: &[Measure],
+    price: &dyn Fn(Fuel) -> Option<f64>,
+) -> Assessment {
+    let mut spec = spec.clone();
+    spec.heated_fraction = ONE_ROOM;
+    let variants = Variant::prior(&spec);
+    assess_in(climate, &spec, flames, measures, price, variants, true)
+}
+
 /// [`assess`] with the three guesses about the house given, as calibration does
 /// after reading the bills. The middle one is the central estimate.
 ///
@@ -865,10 +888,42 @@ pub fn assess(
 pub fn assess_with(
     climate: &Climate,
     spec: &HouseSpec,
+    flames: Flames,
+    measures: &[Measure],
+    price: &dyn Fn(Fuel) -> Option<f64>,
+    variants: [Variant; 3],
+) -> Assessment {
+    assess_in(climate, spec, flames, measures, price, variants, false)
+}
+
+/// The house with the plan carried out, on all of it or on the warm room only.
+fn improved(
+    spec: &HouseSpec,
+    plan: &[Measure],
+    leakage_factor: f64,
+    climate: &Climate,
+    room_only: bool,
+) -> Building {
+    let mut after = building(spec, plan, leakage_factor, climate);
+    if room_only && after.zones.len() > COLD {
+        let before = building(spec, &[], 1.0, climate);
+        after.surfaces.retain(|s| s.zone != COLD);
+        after
+            .surfaces
+            .extend(before.surfaces.into_iter().filter(|s| s.zone == COLD));
+        after.zones[COLD] = before.zones[COLD];
+    }
+    after
+}
+
+fn assess_in(
+    climate: &Climate,
+    spec: &HouseSpec,
     mut flames: Flames,
     measures: &[Measure],
     price: &dyn Fn(Fuel) -> Option<f64>,
     variants: [Variant; 3],
+    room_only: bool,
 ) -> Assessment {
     assert_eq!(climate.hours.len(), 8760);
     if spec.other_indoor_flame {
@@ -905,7 +960,13 @@ pub fn assess_with(
         let plan = reviewed.plan.measures();
         let heater = heater_after(spec.heater, plan);
         debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());
-        let after = building(spec, plan, reviewed.plan.leakage_factor(), climate);
+        let after = improved(
+            spec,
+            plan,
+            reviewed.plan.leakage_factor(),
+            climate,
+            room_only,
+        );
         let ventilation = if plan.contains(&Measure::Ventilation) {
             VENTILATION_ACH
         } else {
