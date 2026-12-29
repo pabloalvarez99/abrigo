@@ -73,6 +73,7 @@ impl Fit {
             conduction: libm::exp(theta[1]),
             setpoint_offset: theta[2],
             sun: 1.0,
+            efficiency: 1.0,
         }
     }
 
