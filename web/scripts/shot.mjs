@@ -20,7 +20,9 @@ async function screen(name, width, height, mobile, scheme) {
   await sleep(1500);
   await run("if (document.documentElement.lang !== 'es') document.querySelector('#lang').click()");
   await shot("");
-  await run("for (const b of document.querySelectorAll('input[type=checkbox]')) b.click()");
+  // The demo: no other fires, permanent vents, then the roof.
+  await run("for (const s of document.querySelectorAll('.fires select')) { s.value = 'no'; s.dispatchEvent(new Event('change')); }");
+  await run("for (const v of ['ventilation', 'co-alarm', 'ceiling-insulation']) document.querySelector(`input[value=${v}]`).click()");
   await shot("-after");
   console.log(name, "scrollWidth", await run("document.documentElement.scrollWidth"), "of", width);
   if (mobile) {

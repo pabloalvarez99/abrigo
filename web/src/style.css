@@ -49,6 +49,10 @@ legend { font-weight: 700; padding: 0; }
 .measure strong { width: 100%; color: var(--danger); }
 .measure small:empty, .measure strong:empty { display: none; }
 .measure.refused { border-color: var(--danger); }
+.measure[hidden] { display: none; }
+.measure button { width: 100%; font-weight: 700; }
+.fires { margin-top: 1.2rem; }
+.fires p { color: var(--soft); font-size: 1rem; margin: .5rem 0 0; }
 dl { margin: .8rem 0; }
 dt { color: var(--soft); font-size: 1rem; }
 dd { margin: 0 0 .7rem; font-size: 1.5rem; font-weight: 700; }
@@ -67,9 +71,10 @@ a { color: inherit; }
 /* On a tall phone the house stays in view while you tap. */
 @media (max-width: 69.99rem) and (min-height: 36rem) {
   figure { position: sticky; top: 0; z-index: 1; margin: 0 -1rem; padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
-  figcaption { font-size: 1rem; gap: 0 1rem; }
-  figcaption b { font-size: 1.15rem; }
-  figcaption small { font-size: .75rem; }
+  figure svg { max-height: 30vh; }
+  figcaption { font-size: .8rem; gap: 0 .8rem; line-height: 1.35; }
+  figcaption b { font-size: .95rem; }
+  figcaption small { display: none; }
 }
 /* Wide screens: questions, the house in the middle, what to try. */
 @media (min-width: 70rem) {

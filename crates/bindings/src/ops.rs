@@ -6,7 +6,7 @@ use abrigo_catalog::{
     usual_heater,
 };
 use abrigo_thermal::assess;
-use abrigo_thermal::safety::{Combustion, Measure, Review, review};
+use abrigo_thermal::safety::{Answer, Flames, Measure};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -70,31 +70,25 @@ fn heater(id: &Value) -> Result<&'static HeaterKind, &'static str> {
         .ok_or("unknown_heater")
 }
 
-fn combustion(h: &HeaterKind) -> Combustion {
-    if h.heater.vents_indoors() {
-        Combustion::Indoors
-    } else if h.heater.fuel.is_combustion() {
-        Combustion::Flued
-    } else {
-        Combustion::None
+/// What else burns in the house. Anything not said is `Unknown`, which the life
+/// rule treats as present; an unreadable answer is an error, never a "no".
+fn flames(value: &Value) -> Result<Flames, &'static str> {
+    let answer = |key: &str| match &value[key] {
+        Value::Null => Ok(Answer::Unknown),
+        Value::String(s) if s == "unknown" => Ok(Answer::Unknown),
+        Value::String(s) if s == "yes" => Ok(Answer::Yes),
+        Value::String(s) if s == "no" => Ok(Answer::No),
+        _ => Err("bad_flames"),
+    };
+    if !(value.is_null() || value.is_object()) {
+        return Err("bad_flames");
     }
-}
-
-/// What else burns in the house besides the main heater.
-fn second(value: &Value) -> Result<Option<Combustion>, &'static str> {
-    match value.as_str() {
-        None if value.is_null() => Ok(None),
-        Some("none") => Ok(None),
-        Some("flame") => Ok(Some(Combustion::Indoors)),
-        Some("flued") => Ok(Some(Combustion::Flued)),
-        _ => Err("bad_second"),
-    }
-}
-
-/// The life rule over everything that burns in the house. `assess` only knows
-/// the main heater, so what this refuses never reaches it.
-fn gate(main: &HeaterKind, second: Option<Combustion>, wanted: &[Measure]) -> Review {
-    review(combustion(main), second.as_slice(), wanted)
+    Ok(Flames {
+        brazier: answer("brazier")?,
+        other_stove: answer("otherStove")?,
+        gas_cooker: answer("gasCooker")?,
+        water_heater: answer("waterHeater")?,
+    })
 }
 
 /// A list of ids; absent means none.
@@ -112,7 +106,7 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         .find(|h| request["house"].as_str() == Some(h.id))
         .ok_or("unknown_house")?;
     let main = heater(&request["heater"])?;
-    let other = second(&request["second"])?;
+    let flames = flames(&request["flames"])?;
     let wanted = list(&request["measures"])?
         .iter()
         .map(|m| {
@@ -121,10 +115,8 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
                 .ok_or("unknown_measure")
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let reviewed = gate(main, other, &wanted);
     let mut spec = house.spec;
     spec.heater = main.heater;
-    spec.other_indoor_flame = other == Some(Combustion::Indoors);
 
     CLIMATES.with_borrow(|all| {
         let (city, climate) = request["city"]
@@ -132,9 +124,7 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
             .and_then(|city| all.get_key_value(city))
             .ok_or("climate_not_loaded")?;
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
-        let mut a = assess(climate, &spec, reviewed.plan.measures(), &price);
-        a.blocked = reviewed.blocked.clone();
-        a.warnings = reviewed.plan.warnings();
+        let a = assess(climate, &spec, flames, &wanted, &price);
 
         let mut sources = vec![CLIMATE_SOURCE, house.source, main.source];
         sources.extend(fuel_price(main.heater.fuel, city).map(|p| p.source));
@@ -177,33 +167,19 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
 mod tests {
     use super::*;
 
-    /// Every main heater × second appliance × set of measures.
     #[test]
-    fn nothing_seals_a_house_with_a_flame_in_the_room() {
-        let mut sealed = 0;
-        for main in &HEATERS {
-            for other in [None, Some(Combustion::Flued), Some(Combustion::Indoors)] {
-                for bits in 0u32..1 << Measure::ALL.len() {
-                    let wanted: Vec<Measure> = Measure::ALL
-                        .into_iter()
-                        .enumerate()
-                        .filter_map(|(i, m)| (bits & (1 << i) != 0).then_some(m))
-                        .collect();
-                    let plan = gate(main, other, &wanted).plan;
-                    if !plan.measures().iter().any(|m| m.seals()) {
-                        continue;
-                    }
-                    sealed += 1;
-                    let replaced = plan
-                        .measures()
-                        .iter()
-                        .find_map(|m| m.replaces_heater_with());
-                    assert_ne!(replaced.unwrap_or(combustion(main)), Combustion::Indoors);
-                    assert_ne!(other, Some(Combustion::Indoors));
-                    assert!(plan.measures().contains(&Measure::Ventilation));
-                }
-            }
+    fn what_is_not_said_is_unknown_and_nonsense_is_not_a_no() {
+        assert_eq!(flames(&Value::Null), Ok(Flames::default()));
+        let said = flames(&json!({"brazier": "no", "gasCooker": "yes"})).unwrap();
+        assert_eq!(said.brazier, Answer::No);
+        assert_eq!(said.gas_cooker, Answer::Yes);
+        assert_eq!(said.water_heater, Answer::Unknown);
+        for bad in [
+            json!({"brazier": false}),
+            json!({"brazier": "n"}),
+            json!("no"),
+        ] {
+            assert_eq!(flames(&bad), Err("bad_flames"));
         }
-        assert!(sealed > 0);
     }
 }

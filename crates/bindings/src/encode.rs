@@ -1,5 +1,6 @@
 //! The engine's answer as the contract's JSON.
 
+use abrigo_thermal::safety::Reason;
 use abrigo_thermal::{Assessment, MouldRisk, Range, VALIDATED};
 use serde_json::{Value, json};
 
@@ -34,6 +35,11 @@ pub fn assessment(a: &Assessment) -> Value {
         "applied": a.applied.iter().map(|m| m.id()).collect::<Vec<_>>(),
         "blocked": a.blocked.iter().map(|(m, why)| json!({
             "measure": m.id(), "reason": {"es": why.text_es(), "en": why.text_en()},
+            "add": match why {
+                Reason::NoVentilation => Some("ventilation"),
+                Reason::NoCoAlarm => Some("co-alarm"),
+                _ => None,
+            },
         })).collect::<Vec<_>>(),
         "warnings": a.warnings.iter().map(|w| json!({
             "code": w.code(),

@@ -57,25 +57,30 @@ mod tests {
         };
         let csv = include_str!("../../../data/climate/concepcion.csv");
         ask(json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
-        let run = |measures: &[&str], second: &str| {
+        let none = json!({"brazier":"no","otherStove":"no","gasCooker":"no","waterHeater":"no"});
+        let run = |measures: &[&str], flames: &Value| {
             ask(
                 json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
-                "heater":"electric","second":second,"measures":measures}),
+                "heater":"electric","flames":flames,"measures":measures}),
             )
         };
-        let before = run(&[], "none");
-        let after = run(&["ceiling-insulation"], "none");
-        println!("before {before}\nafter {after}");
+        let before = run(&[], &none);
+        let after = run(&["ventilation", "ceiling-insulation"], &none);
         let mid = |a: &Value, path: &str| a.pointer(path).unwrap().as_f64().unwrap();
         assert!(mid(&after, "/lossW/roof/mid") < 0.5 * mid(&before, "/lossW/roof/mid"));
         assert!(mid(&after, "/warmerC/mid") > 0.3);
         assert!(mid(&before, "/monthlyClp/lo") > 0.0);
         assert!(mid(&before, "/costs/ceiling-insulation/lo") > 0.0);
 
-        let brazier = run(&["ventilation", "co-alarm", "draughtproofing"], "flame");
-        assert_eq!(brazier["blocked"][0]["measure"], "draughtproofing");
-        assert!(!brazier["applied"].to_string().contains("draughtproofing"));
-        assert_eq!(brazier["warnings"][0]["severity"], "danger");
+        // Nothing answered: neither sealing nor insulating gets through.
+        let unknown = run(
+            &["ventilation", "ceiling-insulation", "draughtproofing"],
+            &Value::Null,
+        );
+        assert_eq!(unknown["blocked"].as_array().unwrap().len(), 2);
+        assert_eq!(unknown["applied"], json!(["ventilation"]));
+        let no_vents = run(&["ceiling-insulation"], &none);
+        assert_eq!(no_vents["blocked"][0]["add"], "ventilation");
     }
 
     #[test]
@@ -87,8 +92,8 @@ mod tests {
             (br#"{"v":1,"op":"nope"}"#, "unknown_op"),
             (br#"{"v":1,"op":"simulate"}"#, "unknown_house"),
             (
-                br#"{"v":1,"op":"simulate","house":"timber","heater":"wood","second":"sun"}"#,
-                "bad_second",
+                br#"{"v":1,"op":"simulate","house":"timber","heater":"wood","flames":"no"}"#,
+                "bad_flames",
             ),
             (
                 br#"{"v":1,"op":"climate","city":"atlantis"}"#,

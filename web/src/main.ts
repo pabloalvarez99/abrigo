@@ -1,5 +1,5 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, SECONDS, type Lang, type Range, type Result, type Scenario, type Second } from "./contract";
+import { ELEMENTS, type Catalog, ANSWERS, FLAMES, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
@@ -75,7 +75,7 @@ function start(catalog: Catalog): void {
     city: city.id,
     house: (catalog.houses.find((h) => h.id === "timber") ?? first(catalog.houses)).id,
     heater: city.usualHeater,
-    second: "none",
+    flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown" },
     measures: [],
   };
   let latest = 0;
@@ -91,7 +91,9 @@ function start(catalog: Catalog): void {
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
 <label>${t("heater")}<select name="heater">${options(catalog.heaters, scenario.heater, (h) => h.name[lang])}</select></label>
-<label>${t("second")}<select name="second">${options(SECONDS.map((id) => ({ id })), scenario.second, (o) => t(o.id))}</select></label>
+<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
+  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+).join("")}<p>${t("mainOnly")}</p></fieldset>
 </div>
 <div class="actions">
 <div id="warnings" aria-live="assertive"></div>
@@ -99,7 +101,7 @@ function start(catalog: Catalog): void {
       .sort((a, b) => Number(b.free) - Number(a.free))
       .map(
         (m) =>
-          `<label class="measure"><input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-cost="${esc(m.id)}"></small><strong data-why="${esc(m.id)}" role="alert"></strong></label>`,
+          `<label class="measure"><input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-cost="${esc(m.id)}"></small><strong data-why="${esc(m.id)}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button></label>`,
       )
       .join("")}</fieldset>
 <section id="money" aria-live="polite"></section>
@@ -111,7 +113,7 @@ function start(catalog: Catalog): void {
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
-        if (select.name === "second") scenario.second = select.value as Second;
+        if ((FLAMES as readonly string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
         if (select.name === "heater") chosenHeater = true;
         // Until the person says, assume what most homes in that city use.
@@ -128,11 +130,28 @@ function start(catalog: Catalog): void {
         void update();
       });
     }
+    for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {
+      button.addEventListener("click", () => {
+        const box = app.querySelector<HTMLInputElement>(`input[value="${button.value}"]`)!;
+        box.checked = true;
+        box.dispatchEvent(new Event("change"));
+        box.focus();
+      });
+    }
     void update();
+  };
+
+  const untick = (measure: string) => {
+    scenario.measures = scenario.measures.filter((m) => m !== measure);
+    const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`);
+    if (box) box.checked = false;
   };
 
   const update = async () => {
     const mine = ++latest;
+    if (scenario.flames.brazier === "no") untick("remove-brazier");
+    if (scenario.flames.otherStove === "no") untick("remove-second-stove");
+    if (scenario.flames.waterHeater === "no") untick("water-heater-outside");
     const ready = await loadClimate(scenario.city);
     if (mine !== latest) return;
     if (!ready) return offerRetry(() => void update());
@@ -173,14 +192,24 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
     why.textContent = block ? `${t("blocked")}. ${block.reason[lang]}` : "";
     why.closest("label")!.classList.toggle("refused", !!block);
   }
+  for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {
+    const add = r.blocked.find((b) => b.measure === button.dataset.add)?.add;
+    button.hidden = !add;
+    button.value = add ?? "";
+  }
+  // Nothing to take out if the person says there is none.
+  const absent: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
+  for (const [measure, flame] of Object.entries(absent)) {
+    const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`)!;
+    box.closest("label")!.hidden = scenario.flames[flame] === "no";
+  }
   for (const cost of app.querySelectorAll<HTMLElement>("[data-cost]")) {
     const price = r.costs[cost.dataset.cost!];
     cost.textContent = price ? `${t("costs")} ${range(price, lang, 0, 1000, "$")}` : "";
   }
   // Warnings for the house as it is stay up: ticking a new heater has not installed it.
   const warnings = new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w]));
-  $("#warnings").innerHTML = [...warnings.values()].map((w) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("") +
-    (scenario.second !== "none" ? `<p class="info">${t("mainOnly")}</p>` : "");
+  $("#warnings").innerHTML = [...warnings.values()].map((w) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("");
 
   const money = r.validated && r.monthlyClp;
   // "The same fuel as today" can overshoot any comfortable room: past 22 °C, say that instead of a figure.
