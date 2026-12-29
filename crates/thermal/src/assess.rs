@@ -139,9 +139,8 @@ const PERSON_VAPOUR: f64 = 0.06;
 
 const JULY: std::ops::Range<usize> = 181 * 24..212 * 24;
 const MONTH_DAYS: [u8; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-/// June to August.
-const WINTER_FIRST_DAY: usize = 151;
-const WINTER_DAYS: usize = 92;
+const JULY_FIRST_DAY: usize = 181;
+const JULY_DAYS: usize = 31;
 const WARMUP_DAYS: usize = 14;
 
 fn date(day_of_year: usize) -> (u8, u8) {
@@ -170,9 +169,9 @@ fn night(day: usize) -> std::ops::Range<usize> {
     start as usize..start as usize + 12
 }
 
-/// A cold night, not the worst: the tenth percentile of June-August minima.
+/// A cold night, not the worst: the tenth percentile of July's minima.
 fn reference_night(climate: &Climate) -> (usize, f64) {
-    let mut nights: Vec<(usize, f64)> = (WINTER_FIRST_DAY..WINTER_FIRST_DAY + WINTER_DAYS - 1)
+    let mut nights: Vec<(usize, f64)> = (JULY_FIRST_DAY..JULY_FIRST_DAY + JULY_DAYS - 1)
         .map(|day| {
             let low = climate.hours[night(day)]
                 .iter()
@@ -405,8 +404,8 @@ impl Span {
     }
 }
 
-fn winter() -> Span {
-    Span::days(WINTER_FIRST_DAY, WINTER_DAYS)
+fn july() -> Span {
+    Span::days(JULY_FIRST_DAY, JULY_DAYS)
 }
 
 fn sun_at(climate: &Climate, row: usize) -> Sun {
@@ -438,10 +437,17 @@ struct Use<'a> {
     ventilation: f64,
 }
 
+fn suns(climate: &Climate, span: Span) -> Vec<Sun> {
+    (0..span.hours)
+        .map(|i| sun_at(climate, span.row(i)))
+        .collect()
+}
+
 fn run<S: Scalar>(
     b: &Building,
     climate: &Climate,
     span: Span,
+    suns: &[Sun],
     live: Use,
     tune: &Tune<S>,
 ) -> Vec<HourResult<S>> {
@@ -458,9 +464,6 @@ fn run<S: Scalar>(
         .iter()
         .find(|s| s.element == Element::Floor)
         .map_or(0.0, |s| s.area);
-    let suns: Vec<Sun> = (0..span.hours)
-        .map(|i| sun_at(climate, span.row(i)))
-        .collect();
     let options = Options {
         substeps: 2,
         warmup_days: 0,
@@ -529,7 +532,8 @@ pub fn monthly_heating_kwh<S: Scalar>(
         occupants: spec.occupants,
         ventilation: 0.0,
     };
-    let out = run(&b, climate, Span::days(first, days), live, tune);
+    let span = Span::days(first, days);
+    let out = run(&b, climate, span, &suns(climate, span), live, tune);
     let heat = out[WARMUP_DAYS * 24..]
         .iter()
         .fold(S::zero(), |sum, h| sum + h.heating_w);
@@ -553,7 +557,7 @@ fn figures(
     occupants: f64,
     day: usize,
 ) -> Figures {
-    let offset = winter().first;
+    let offset = july().first;
     let kwh = out[JULY.start - offset..JULY.end - offset]
         .iter()
         .map(|h| h.heating_w)
@@ -582,7 +586,7 @@ fn figures(
     let mut w = outdoor_w(offset);
     let (mut rh, mut rh_hours, mut mouldy) = (0.0, 0.0, 0.0);
     for (i, hour) in out.iter().enumerate() {
-        let r = winter().row(i);
+        let r = july().row(i);
         let weather = climate.hours[r];
         let mut release = occupants * PERSON_VAPOUR;
         if heater.fuel.is_combustion() && !heater.flued {
@@ -671,6 +675,7 @@ pub fn assess_with(
         0.0
     };
 
+    let suns = suns(climate, july());
     let results = variants.map(|variant| {
         let tune = variant.tune();
         let base_use = Use {
@@ -679,14 +684,14 @@ pub fn assess_with(
             occupants: spec.occupants,
             ventilation: 0.0,
         };
-        let base = run(&before, climate, winter(), base_use, &tune);
+        let base = run(&before, climate, july(), &suns, base_use, &tune);
         let new_use = Use {
             heater,
             heating: Heating::Thermostat(SETPOINT - lowered),
             ventilation,
             ..base_use
         };
-        let changed = run(&after, climate, winter(), new_use, &tune);
+        let changed = run(&after, climate, july(), &suns, new_use, &tune);
         // The same fuel as today, through the new appliance.
         let same_fuel: Vec<f64> = base
             .iter()
@@ -696,7 +701,7 @@ pub fn assess_with(
             heating: Heating::Fixed(&same_fuel),
             ..new_use
         };
-        let warmed = run(&after, climate, winter(), fixed_use, &tune);
+        let warmed = run(&after, climate, july(), &suns, fixed_use, &tune);
         (
             figures(&base, climate, &before, spec.heater, spec.occupants, day),
             figures(&changed, climate, &after, heater, spec.occupants, day),

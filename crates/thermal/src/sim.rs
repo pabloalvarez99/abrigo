@@ -154,6 +154,8 @@ struct Chain<S> {
     capacity: Vec<f64>,
     /// W/K between node `i` and `i + 1`.
     conductance: Vec<f64>,
+    /// Implicitness of each of those links.
+    theta: Vec<f64>,
     temperature: Vec<S>,
     /// Calibration multiplier on conduction for this surface, set every step.
     factor: S,
@@ -184,7 +186,12 @@ fn chain<S: Scalar>(surface: &Surface, step: f64, start: f64) -> Chain<S> {
         }
     }
     let n = capacity.len();
+    let theta = capacity
+        .windows(2)
+        .map(|c| if c[0] > 0.0 && c[1] > 0.0 { 0.5 } else { 1.0 })
+        .collect();
     Chain {
+        theta,
         capacity,
         conductance,
         temperature: vec![S::from_f64(start); n],
@@ -284,8 +291,8 @@ fn sun_share(building: &Building, zone: usize, lost: &[f64]) -> SunShare {
 
 /// Convective coefficient between room air and a face, W/m²K: ASHRAE combined
 /// values minus their 5.13 W/m²K radiative part, chosen by heat flow direction.
-fn inside_convection(tilt: f64, air: f64, face: f64) -> f64 {
-    let up = libm::cos(tilt);
+/// `up` is the vertical component of the face's normal pointing out of the room.
+fn inside_convection(up: f64, air: f64, face: f64) -> f64 {
     if up.abs() < 0.5 {
         return 3.16;
     }
@@ -384,6 +391,34 @@ pub fn simulate<S: Scalar>(
         f.radiant = radiant_conductance(s.area, s.emissivity_in, zone_area[f.zone]);
     }
 
+    // Faces of each surface, the cosine of each face's tilt and each
+    // surface's view of the sky.
+    let faces_of: Vec<Vec<usize>> = (0..surfaces)
+        .map(|i| {
+            (0..faces.len())
+                .filter(|&f| faces[f].surface == i)
+                .collect()
+        })
+        .collect();
+    let face_up: Vec<f64> = faces
+        .iter()
+        .map(|f| {
+            let tilt = building.surfaces[f.surface].tilt;
+            libm::cos(if f.node == 0 {
+                std::f64::consts::PI - tilt
+            } else {
+                tilt
+            })
+        })
+        .collect();
+    let sky_view: Vec<f64> = building
+        .surfaces
+        .iter()
+        .map(|s| 0.5 * (1.0 + libm::cos(s.tilt)))
+        .collect();
+    // Outdoor conductance and sky exchange of each exposed surface.
+    let mut exterior = vec![(0.0, 0.0); surfaces];
+
     let mut hour = Hour {
         outdoor_c: 0.0,
         wind_ms: 0.0,
@@ -404,8 +439,6 @@ pub fn simulate<S: Scalar>(
     let mut power = vec![S::zero(); zones];
     // Per face: convective conductance used in this step.
     let mut convection = vec![0.0; faces.len()];
-    let mut face_temperature = vec![S::zero(); faces.len()];
-    let mut face_air_temperature: Vec<f64> = vec![start; faces.len()];
 
     for (index, keep) in order {
         weather(index, &mut hour);
@@ -423,7 +456,16 @@ pub fn simulate<S: Scalar>(
         };
         let outdoor = hour.outdoor_c;
         let outdoor_k = outdoor + KELVIN;
-        let black = STEFAN_BOLTZMANN * libm::pow(outdoor_k, 4.0);
+        let cube = outdoor_k * outdoor_k * outdoor_k;
+        let black = STEFAN_BOLTZMANN * cube * outdoor_k;
+        for (i, s) in building.surfaces.iter().enumerate() {
+            let convective = outside_convection(s.finish, hour.wind_ms);
+            let radiative = s.emissivity_out * 4.0 * STEFAN_BOLTZMANN * cube;
+            exterior[i] = (
+                (convective + radiative) * s.area,
+                s.emissivity_out * s.area * sky_view[i] * (hour.sky_ir - black),
+            );
+        }
 
         // Sunlight, constant over the hour.
         let mut absorbed_out = vec![0.0; surfaces];
@@ -470,15 +512,9 @@ pub fn simulate<S: Scalar>(
 
             // Which way heat moved last step decides the indoor coefficients.
             for (f, face) in faces.iter().enumerate() {
-                let s = &building.surfaces[face.surface];
-                let tilt = if face.node == 0 {
-                    std::f64::consts::PI - s.tilt
-                } else {
-                    s.tilt
-                };
                 let t = chains[face.surface].temperature[face.node].value();
-                face_air_temperature[f] = air[face.zone].value();
-                convection[f] = inside_convection(tilt, face_air_temperature[f], t) * s.area;
+                convection[f] = inside_convection(face_up[f], air[face.zone].value(), t)
+                    * building.surfaces[face.surface].area;
             }
 
             // Factor each chain: the right-hand side and the response to a
@@ -504,7 +540,7 @@ pub fn simulate<S: Scalar>(
                 c.rhs[1][last] = S::from_f64(1.0);
                 c.rhs[2][0] = S::from_f64(1.0);
                 for k in 0..last {
-                    let theta = theta(&c.capacity, k);
+                    let theta = c.theta[k];
                     let g = factor * S::from_f64(c.conductance[k]);
                     let implicit = S::from_f64(theta) * g;
                     let explicit = S::from_f64(1.0 - theta) * g;
@@ -518,12 +554,7 @@ pub fn simulate<S: Scalar>(
                 c.rhs[0][last] = c.rhs[0][last] + S::from_f64(absorbed_in[i]);
                 match s.outside {
                     Outside::Air => {
-                        let convective = outside_convection(s.finish, hour.wind_ms);
-                        let radiative =
-                            s.emissivity_out * 4.0 * STEFAN_BOLTZMANN * libm::pow(outdoor_k, 3.0);
-                        let g = (convective + radiative) * s.area;
-                        let sky_view = 0.5 * (1.0 + libm::cos(s.tilt));
-                        let sky = s.emissivity_out * s.area * sky_view * (hour.sky_ir - black);
+                        let (g, sky) = exterior[i];
                         c.diagonal[0] = c.diagonal[0] + S::from_f64(g);
                         c.rhs[0][0] = c.rhs[0][0] + S::from_f64(g * outdoor + sky);
                     }
@@ -553,11 +584,8 @@ pub fn simulate<S: Scalar>(
                     matrix[row * n + row] = matrix[row * n + row] + g;
                     rhs[row] = rhs[row] + g * c.rhs[0][face.node];
                     // The face temperature depends on the zones at both ends.
-                    for other in faces
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, o)| o.surface == face.surface)
-                    {
+                    for &o in &faces_of[face.surface] {
+                        let other = (o, &faces[o]);
                         let response = if other.1.node == 0 {
                             c.rhs[2][face.node]
                         } else {
@@ -604,7 +632,8 @@ pub fn simulate<S: Scalar>(
             // Recover node temperatures.
             for (i, c) in chains.iter_mut().enumerate() {
                 let mut ends = [S::zero(); 2];
-                for (f, face) in faces.iter().enumerate().filter(|(_, o)| o.surface == i) {
+                for &f in &faces_of[i] {
+                    let face = &faces[f];
                     let end = usize::from(face.node == 0);
                     ends[end] = ends[end]
                         + S::from_f64(convection[f]) * solution[2 * face.zone]
@@ -631,14 +660,7 @@ pub fn simulate<S: Scalar>(
                 let mut escaping = S::zero();
                 match s.outside {
                     Outside::Air => {
-                        let g = (outside_convection(s.finish, hour.wind_ms)
-                            + s.emissivity_out
-                                * 4.0
-                                * STEFAN_BOLTZMANN
-                                * libm::pow(outdoor_k, 3.0))
-                            * s.area;
-                        let sky_view = 0.5 * (1.0 + libm::cos(s.tilt));
-                        let sky = s.emissivity_out * s.area * sky_view * (hour.sky_ir - black);
+                        let (g, sky) = exterior[i];
                         balance -= g * (outdoor - outer) + sky;
                         escaping = S::from_f64(g) * (c.temperature[0] - S::from_f64(outdoor))
                             - S::from_f64(sky);
@@ -648,8 +670,9 @@ pub fn simulate<S: Scalar>(
                         escaping = S::from_f64(1e4 * s.area) * (c.temperature[0] - S::from_f64(t));
                     }
                     Outside::Zone(_) => {
-                        for (f, face) in faces.iter().enumerate() {
-                            if face.surface == i && face.node == 0 {
+                        for &f in &faces_of[i] {
+                            let face = &faces[f];
+                            if face.node == 0 {
                                 let t = c.temperature[0];
                                 escaping = S::from_f64(convection[f])
                                     * (t - solution[2 * face.zone])
@@ -666,7 +689,6 @@ pub fn simulate<S: Scalar>(
             }
             for (f, face) in faces.iter().enumerate() {
                 let t = chains[face.surface].temperature[face.node];
-                face_temperature[f] = t;
                 let s = &building.surfaces[face.surface];
                 let into = S::from_f64(convection[f]) * (solution[2 * face.zone] - t)
                     + S::from_f64(face.radiant) * (solution[2 * face.zone + 1] - t);
@@ -721,20 +743,11 @@ pub fn simulate<S: Scalar>(
     results
 }
 
-/// Implicitness of the link between nodes `k` and `k + 1`.
-fn theta(capacity: &[f64], k: usize) -> f64 {
-    if capacity[k] > 0.0 && capacity[k + 1] > 0.0 {
-        0.5
-    } else {
-        1.0
-    }
-}
-
 /// Solves the chain's tridiagonal system for its three right-hand sides in
 /// place. The diagonal is consumed.
 fn thomas<S: Scalar>(c: &mut Chain<S>) {
     let n = c.capacity.len();
-    let off = |k: usize, c: &Chain<S>| -> f64 { -theta(&c.capacity, k) * c.conductance[k] };
+    let off = |k: usize, c: &Chain<S>| -> f64 { -c.theta[k] * c.conductance[k] };
     for k in 1..n {
         let lower = S::from_f64(off(k - 1, c)) * c.factor;
         let f = lower / c.diagonal[k - 1];
