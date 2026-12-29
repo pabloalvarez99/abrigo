@@ -121,3 +121,4 @@ a { color: inherit; }
   #sheet { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.actions.stale :is(#top, #rest, #money, #now) { opacity: .5; transition: opacity .2s .15s; }
