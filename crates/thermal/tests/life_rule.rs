@@ -1,6 +1,8 @@
 //! The life rule, over every combination there is. This test blocks CI.
 
-use abrigo_thermal::safety::{Answer, Combustion, Flames, Measure, Reason, Warning, review};
+use abrigo_thermal::safety::{
+    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Warning, review,
+};
 
 const MAINS: [Combustion; 3] = [Combustion::None, Combustion::Flued, Combustion::Indoors];
 const ANSWERS: [Answer; 3] = [Answer::No, Answer::Yes, Answer::Unknown];
@@ -30,6 +32,9 @@ const WORK_ON_THE_ENVELOPE: [Measure; 5] = [
     Measure::Draughtproofing,
 ];
 
+/// A home warm enough not to matter to the flame rule.
+const WARM: Option<f64> = Some(21.0);
+
 /// Every main heater × every answer about the other four fires × every set of
 /// measures: 3 × 81 × 32768 cases.
 #[test]
@@ -49,7 +54,7 @@ fn no_combination_seals_a_house_without_solving_combustion_and_air() {
         for flames in all_flames() {
             for wanted in &subsets {
                 cases += 1;
-                let r = review(main, flames, wanted);
+                let r = review(main, flames, WARM, wanted);
                 let plan = r.plan.measures();
                 let has = |m| plan.contains(&m);
 
@@ -129,7 +134,7 @@ fn a_household_that_answers_nothing_is_assumed_to_have_every_fire() {
         Measure::Ventilation,
         Measure::CoAlarm,
     ];
-    let r = review(Combustion::None, Flames::default(), &wanted);
+    let r = review(Combustion::None, Flames::default(), WARM, &wanted);
     assert_eq!(r.blocked, [(Measure::Draughtproofing, Reason::Brazier)]);
 }
 
@@ -141,7 +146,12 @@ fn a_typical_paraffin_house_has_a_way_to_seal() {
         gas_cooker: Answer::Yes,
         water_heater: Answer::No,
     };
-    let r = review(Combustion::Indoors, flames, &[Measure::Draughtproofing]);
+    let r = review(
+        Combustion::Indoors,
+        flames,
+        WARM,
+        &[Measure::Draughtproofing],
+    );
     assert_eq!(
         r.blocked,
         [(Measure::Draughtproofing, Reason::BurnsIndoors)]
@@ -149,6 +159,7 @@ fn a_typical_paraffin_house_has_a_way_to_seal() {
     let fixed = review(
         Combustion::Indoors,
         flames,
+        WARM,
         &[
             Measure::Draughtproofing,
             Measure::Ventilation,
@@ -179,7 +190,7 @@ fn insulation_saves_nothing_by_airtightness_yet_is_held_to_the_rule() {
         Measure::FloorInsulation,
     ] {
         assert_eq!(m.leakage_factor(), 1.0);
-        let r = review(Combustion::Indoors, Flames::default(), &[m]);
+        let r = review(Combustion::Indoors, Flames::default(), WARM, &[m]);
         assert_eq!(r.blocked, [(m, Reason::BurnsIndoors)]);
     }
 }
@@ -197,4 +208,36 @@ fn no_text_offers_an_extractor_as_ventilation() {
     );
     assert!(Warning::NoExtractorFlue.text_es().contains("campana"));
     assert!(Warning::NoExtractorFlue.is_danger());
+}
+
+/// The cold rule, over every subset of measures and every kind of temperature.
+#[test]
+fn nobody_in_a_cold_home_is_told_to_turn_the_heating_down() {
+    assert_eq!(MIN_HEALTHY_C, 18.0);
+    let cold = [None, Some(f64::NAN), Some(-5.0), Some(14.5), Some(17.999)];
+    let none = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+    };
+    for bits in 0..1u32 << Measure::ALL.len() {
+        let wanted: Vec<Measure> = Measure::ALL
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, m)| (bits >> i & 1 == 1).then_some(m))
+            .collect();
+        let asked = wanted.contains(&Measure::LowerThermostat);
+        for t in cold {
+            let r = review(Combustion::None, none, t, &wanted);
+            assert!(!r.plan.measures().contains(&Measure::LowerThermostat));
+            assert_eq!(
+                r.blocked
+                    .contains(&(Measure::LowerThermostat, Reason::TooCold)),
+                asked
+            );
+        }
+        let r = review(Combustion::None, none, Some(18.0), &wanted);
+        assert_eq!(r.plan.measures().contains(&Measure::LowerThermostat), asked);
+    }
 }
