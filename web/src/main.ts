@@ -69,6 +69,14 @@ function message(): void {
 function offerRetry(retry: () => void): void {
   app.querySelector("#money")!.innerHTML = `<p class="notice" role="alert">${t("failed")}</p><button type="button" id="retry">${t("retry")}</button>`;
   app.querySelector("#temps")!.textContent = "";
+  // Advice worked out for other answers can be dangerous for these: none stays.
+  // Only who to call remains.
+  const air = app.querySelector<HTMLElement>("#air")!;
+  air.innerHTML = `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>`;
+  delete air.dataset.said;
+  for (const id of ["#now", "#notes", "#ranking", "#sheet"]) app.querySelector(id)!.textContent = "";
+  for (const id of ["#top", "#rest"]) app.querySelector<HTMLElement>(id)!.hidden = true;
+  app.querySelector<HTMLButtonElement>("#print")!.disabled = true;
   app.querySelector("#retry")!.addEventListener("click", retry);
   for (const leak of app.querySelectorAll<SVGElement>("[data-leak]")) leak.style.setProperty("--k", "0");
 }
@@ -208,6 +216,9 @@ function start(catalog: Catalog): void {
 
   const update = async () => {
     const mine = ++latest;
+    // Nothing to print until the figures for these answers are in.
+    app.querySelector<HTMLButtonElement>("#print")!.disabled = true;
+    app.querySelector("#sheet")!.textContent = "";
     if (scenario.flames.brazier === "no") untick("remove-brazier");
     if (scenario.flames.otherStove === "no") untick("remove-second-stove");
     if (scenario.flames.waterHeater === "no") untick("water-heater-outside");
@@ -328,6 +339,8 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   const applied = r.applied;
   const svg = app.querySelector("svg")!;
   svg.classList.toggle("insulated", applied.includes("ceiling-insulation"));
+  $("#top").hidden = false;
+  $("#rest").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
   const heater = catalog.heaters.find((h) => h.id === scenario.heater)!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
