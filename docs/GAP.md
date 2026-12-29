@@ -72,3 +72,7 @@ not.** The choice of value must not come from this table.
 So one low value for everyone would close Puerto Montt and Coyhaique and push
 Concepción to nearly twice the survey. Only a count of stoves by type in each
 city can say which mix applies.
+
+Run afterwards with each city's mix of stoves (`STOVES.md`, by `datos`):
+Concepción 1.84, Temuco 1.16, Puerto Montt 0.88, Coyhaique 1.01. The arithmetic
+held; what it means for Concepción is open.

@@ -274,6 +274,8 @@ impl Measure {
 pub enum Reason {
     /// The main heater burns into the room.
     BurnsIndoors,
+    /// A wood stove that can send smoke back, or an unidentified one.
+    OpenStove,
     Brazier,
     SecondStove,
     WaterHeater,
@@ -298,6 +300,9 @@ pub const MIN_HEALTHY_C: f64 = 18.0;
 impl Reason {
     pub fn text_es(self) -> &'static str {
         match self {
+            Reason::OpenStove => {
+                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a una casa cerrada. Si no sabes qué estufa es, dilo eligiendo su dibujo; hasta entonces no se sella ni se aísla."
+            }
             Reason::BurnsIndoors => {
                 "Tu estufa bota los gases dentro de la casa. Si la sellas o la aíslas, el monóxido de carbono se puede acumular y matar. Primero cambia la estufa."
             }
@@ -326,6 +331,9 @@ impl Reason {
 
     pub fn text_en(self) -> &'static str {
         match self {
+            Reason::OpenStove => {
+                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into a closed house. If you do not know which stove yours is, pick its drawing; until then nothing is sealed or insulated."
+            }
             Reason::BurnsIndoors => {
                 "Your heater vents its gases into the house. Sealed or insulated, carbon monoxide can build up and kill. Replace it first."
             }

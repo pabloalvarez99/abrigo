@@ -108,7 +108,7 @@ pub fn appraise_with(
         }
     }
     plan.remove(0);
-    let vents_indoors = spec.heater.vents_indoors();
+    let vents_indoors = spec.heater.vents_indoors() || spec.open_stove;
     let there = |a: Answer| a != Answer::No;
     let brazier = there(flames.brazier);
     let second = there(flames.other_stove) || spec.other_indoor_flame;
