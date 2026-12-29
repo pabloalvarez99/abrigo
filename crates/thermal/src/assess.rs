@@ -349,8 +349,13 @@ fn building(
             walls.clone(),
         );
         wall.azimuth = azimuth;
+        let shared = spec.shared_sides[side];
+        if shared {
+            // The neighbour is as warm as this home: nothing crosses.
+            wall.outside = Outside::Adiabatic;
+        }
         surfaces.push(wall);
-        if window > 0.0 {
+        if window > 0.0 && !shared {
             let mut s = Surface::window(window, u, glazing(u, shgc));
             s.azimuth = azimuth;
             surfaces.push(s);
@@ -363,7 +368,11 @@ fn building(
     }
 
     let mut upper = Surface::opaque(Element::Roof, area, ceiling);
-    upper.outside = Outside::Zone(1);
+    upper.outside = if spec.roof_exposed {
+        Outside::Zone(1)
+    } else {
+        Outside::Adiabatic
+    };
     surfaces.push(upper);
     let mut roof = Surface::opaque(Element::Interior, area, layers(&spec.roof));
     roof.zone = 1;
@@ -371,7 +380,11 @@ fn building(
     surfaces.push(roof);
     let mut ground = Surface::opaque(Element::Floor, area, floor);
     let mean = climate.hours.iter().map(|h| h.temp_c).sum::<f64>() / climate.hours.len() as f64;
-    ground.outside = Outside::Fixed(mean);
+    ground.outside = if spec.floor_exposed {
+        Outside::Fixed(mean)
+    } else {
+        Outside::Adiabatic
+    };
     ground.tilt = PI;
     surfaces.push(ground);
 
@@ -932,6 +945,10 @@ fn assess_in(
     if spec.other_indoor_flame {
         flames.other_stove = Answer::Yes;
     }
+    // What this home has no face to apply to is not offered.
+    let (measures, not_here): (Vec<Measure>, Vec<Measure>) =
+        measures.iter().partition(|m| m.applies_to(spec));
+    let measures = measures.as_slice();
     let (day, outdoor_c) = reference_night(climate);
     let before = building(spec, &[], 1.0, climate);
     let suns = suns(climate, july());
@@ -1170,7 +1187,11 @@ fn assess_in(
         humidity: humidity_of(&|i| (results[i].1.rh, results[i].1.mouldy_share)),
         humidity_before: humidity_of(&|i| (results[i].0.rh, results[i].0.mouldy_share)),
         applied: plan.to_vec(),
-        blocked: reviewed.blocked,
+        blocked: reviewed
+            .blocked
+            .into_iter()
+            .chain(not_here.into_iter().map(|m| (m, Reason::NotThisHouse)))
+            .collect(),
         warnings,
     }
 }

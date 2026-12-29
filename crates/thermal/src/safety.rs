@@ -16,6 +16,8 @@
 //! [`review`] is the only way to build a [`SafePlan`], and a `SafePlan` is the
 //! only thing that may be recommended.
 
+use abrigo_catalog::HouseSpec;
+
 /// Where an appliance's combustion products go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Combustion {
@@ -98,6 +100,15 @@ impl Kind {
 }
 
 impl Measure {
+    /// Whether the home has the face this measure works on.
+    pub fn applies_to(self, spec: &HouseSpec) -> bool {
+        match self {
+            Measure::CeilingInsulation => spec.roof_exposed,
+            Measure::FloorInsulation => spec.floor_exposed,
+            _ => true,
+        }
+    }
+
     /// `vents_indoors`: the house's main heater releases its fumes inside.
     /// Replacing such a heater is a matter of safety; replacing any other is not.
     pub fn kind(self, vents_indoors: bool) -> Kind {
@@ -267,6 +278,8 @@ pub enum Reason {
     NoCoAlarm,
     /// Another measure in the plan already replaces the heater.
     OtherHeaterChosen,
+    /// The home has no roof or floor of its own to work on.
+    NotThisHouse,
     /// The home does not reach [`MIN_HEALTHY_C`], or nobody knows if it does.
     TooCold,
 }
@@ -298,6 +311,7 @@ impl Reason {
             Reason::NoCoAlarm => {
                 "Con cocina a gas o una estufa a combustión, primero instala un detector de monóxido de carbono; recién entonces se puede sellar o aislar."
             }
+            Reason::NotThisHouse => "No corresponde a tu vivienda: arriba o abajo hay otra casa.",
             Reason::TooCold => {
                 "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C y pasar frío enferma."
             }
@@ -325,6 +339,7 @@ impl Reason {
             Reason::NoCoAlarm => {
                 "With a gas cooker or a combustion heater, first fit a carbon monoxide alarm; only then can you seal or insulate."
             }
+            Reason::NotThisHouse => "Not for your home: there is another home above or below.",
             Reason::TooCold => {
                 "We will not suggest turning the heating down: your home does not reach 18 °C and cold harms health."
             }

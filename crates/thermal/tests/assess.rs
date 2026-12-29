@@ -244,3 +244,36 @@ fn turning_the_heating_down_is_flagged_as_damper() {
     assert!(out.humidity.indoor_rh.mid > out.humidity_before.indoor_rh.mid);
     assert!(out.warnings.contains(&Warning::MoreDamp));
 }
+
+/// A flat has no roof or floor of its own, and a party wall loses nothing.
+#[test]
+fn homes_with_neighbours_lose_less_and_are_not_offered_what_they_lack() {
+    let alone = house(Fuel::Electricity, false);
+    let mut flat = alone.clone();
+    flat.shared_sides = [false, true, false, true];
+    flat.window_area_m2[1] = 0.0;
+    flat.window_area_m2[3] = 0.0;
+    flat.roof_exposed = false;
+    flat.floor_exposed = false;
+    let wanted = [
+        Measure::CoAlarm,
+        Measure::Ventilation,
+        Measure::CeilingInsulation,
+        Measure::FloorInsulation,
+    ];
+    let (a, b) = (run(&alone, &wanted), run(&flat, &wanted));
+    assert_eq!(
+        b.blocked,
+        [
+            (Measure::CeilingInsulation, Reason::NotThisHouse),
+            (Measure::FloorInsulation, Reason::NotThisHouse)
+        ]
+    );
+    assert!(a.blocked.is_empty());
+    let (a, b) = (run(&alone, &[]), run(&flat, &[]));
+    assert!(b.loss_w.roof.mid.abs() < 1e-6 && b.loss_w.floor.mid.abs() < 1e-6);
+    // The two party walls are 44 % of the perimeter.
+    assert!(b.loss_w.walls.mid < 0.8 * a.loss_w.walls.mid);
+    assert!(b.monthly_kwh.mid < a.monthly_kwh.mid);
+    assert!(b.indoor_c.mid > a.indoor_c.mid);
+}
