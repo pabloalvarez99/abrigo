@@ -4,8 +4,8 @@
 mod fixture;
 
 use abrigo_catalog::Fuel;
-use abrigo_economics::{Appraisal, Group, appraise_all, order, surely_ahead};
-use abrigo_thermal::safety::{Answer, Flames, Kind, Measure};
+use abrigo_economics::{Appraisal, Group, appraise, appraise_all, order, surely_ahead};
+use abrigo_thermal::safety::{Answer, Flames, Kind, Measure, Reason};
 use abrigo_thermal::{Benefit, Range};
 use fixture::{house, winter};
 
@@ -37,8 +37,10 @@ fn real() -> Vec<Appraisal> {
     let flames = Flames {
         brazier: Answer::No,
         other_stove: Answer::No,
-        gas_cooker: Answer::Yes,
+        gas_cooker: Answer::No,
         water_heater: Answer::No,
+        vents: Answer::No,
+        co_alarm: Answer::No,
     };
     let spec = house(Fuel::Electricity, false);
     appraise_all(&winter(), &spec, flames, &|_| Some(200.0))
@@ -129,10 +131,7 @@ fn what_safety_requires_is_priced_in_and_cheap_things_go_apart() {
         .iter()
         .find(|p| p.appraisal.measure == Measure::CeilingInsulation)
         .unwrap();
-    assert_eq!(
-        ceiling.appraisal.needs,
-        [Measure::Ventilation, Measure::CoAlarm]
-    );
+    assert_eq!(ceiling.appraisal.needs, [Measure::Ventilation]);
     assert!(ceiling.appraisal.refused.is_none());
     assert_eq!(ceiling.group, Group::Investment);
     for p in &out {
@@ -150,6 +149,8 @@ fn dangers_lead_and_are_not_told_by_their_yield() {
         other_stove: Answer::No,
         gas_cooker: Answer::No,
         water_heater: Answer::No,
+        vents: Answer::No,
+        co_alarm: Answer::No,
     };
     let spec = house(Fuel::Kerosene, false);
     let out = order(
@@ -167,6 +168,12 @@ fn dangers_lead_and_are_not_told_by_their_yield() {
         assert_eq!(of(m).group, Group::Safety, "{m:?}");
     }
     assert_eq!(out[0].group, Group::Safety);
+    let costs: Vec<f64> = out
+        .iter()
+        .filter(|p| p.group == Group::Safety)
+        .map(|p| p.appraisal.cost.mid)
+        .collect();
+    assert!(costs.windows(2).all(|c| c[0] <= c[1]), "{costs:?}");
     // Nothing to remove, nothing to lead with.
     assert_eq!(of(Measure::RemoveSecondStove).group, Group::NotWorth);
     assert_eq!(of(Measure::NightCurtains).appraisal.kind, Kind::Saving);
@@ -184,6 +191,8 @@ fn a_dearer_fuel_is_never_offered_as_a_gain() {
         other_stove: Answer::No,
         gas_cooker: Answer::No,
         water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
     };
     let spec = house(Fuel::Firewood, true);
     let price = |f| Some(if f == Fuel::Electricity { 250.0 } else { 35.0 });
@@ -197,5 +206,25 @@ fn a_dearer_fuel_is_never_offered_as_a_gain() {
         assert!(electric.appraisal.saving_clp.unwrap().hi < 0.0);
         assert!(electric.appraisal.warmer_c.hi < 0.0, "{electric:?}");
         assert_eq!(electric.group, Group::NotWorth);
+    }
+}
+
+/// With a gas cooker and nobody saying the vents are there, the works are
+/// refused with the reason, not offered as «first do this».
+#[test]
+fn a_cooker_without_confirmed_vents_refuses_the_works() {
+    for said in [Answer::No, Answer::Unknown] {
+        let flames = Flames {
+            brazier: Answer::No,
+            other_stove: Answer::No,
+            gas_cooker: Answer::Yes,
+            water_heater: Answer::No,
+            vents: said,
+            co_alarm: said,
+        };
+        let spec = house(Fuel::Electricity, false);
+        let price = |_| Some(200.0);
+        let a = appraise(&winter(), &spec, flames, Measure::CeilingInsulation, &price);
+        assert_eq!(a.refused, Some(Reason::NoVentilation));
     }
 }

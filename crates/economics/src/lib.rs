@@ -120,8 +120,9 @@ pub fn appraise_with(
             Measure::RemoveBrazier => brazier,
             Measure::RemoveSecondStove => second,
             Measure::WaterHeaterOutside => water,
-            Measure::CoAlarm => burns,
-            // Every home needs air; heaters only need replacing if unflued.
+            Measure::CoAlarm => burns && flames.co_alarm != Answer::Yes,
+            Measure::Ventilation => flames.vents != Answer::Yes,
+            // Heaters only need replacing if unflued.
             _ => true,
         };
     Appraisal {
@@ -239,7 +240,12 @@ pub fn order(appraisals: &[Appraisal], lead: Benefit) -> Vec<Placed> {
     placed.sort_by(|a, b| {
         (a.group as u8)
             .cmp(&(b.group as u8))
-            .then(b.per_peso.mid.total_cmp(&a.per_peso.mid))
+            // Against a danger, the cheap thing goes first.
+            .then(if a.group == Group::Safety {
+                a.appraisal.cost.mid.total_cmp(&b.appraisal.cost.mid)
+            } else {
+                b.per_peso.mid.total_cmp(&a.per_peso.mid)
+            })
             .then(a.appraisal.measure.cmp(&b.appraisal.measure))
     });
     let all = placed.clone();

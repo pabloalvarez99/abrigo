@@ -93,6 +93,8 @@ fn flames(value: &Value) -> Result<Flames, &'static str> {
         other_stove: answer("otherStove")?,
         gas_cooker: answer("gasCooker")?,
         water_heater: answer("waterHeater")?,
+        vents: answer("vents")?,
+        co_alarm: answer("coAlarm")?,
     })
 }
 
@@ -176,34 +178,6 @@ struct Home<'a> {
     price: &'a dyn Fn(Fuel) -> Option<f64>,
     fitted: Option<[Variant; 3]>,
     billed: bool,
-    gas: Gas,
-}
-
-/// A gas cooker: nothing that closes the house is offered until the person says
-/// the permanent vents and the monoxide alarm are already there.
-#[derive(Clone, Copy, PartialEq)]
-enum Gas {
-    None,
-    Unconfirmed(Reason),
-    Confirmed,
-}
-
-const CONFIRMED_BY_ANSWERS: [Measure; 2] = [Measure::Ventilation, Measure::CoAlarm];
-
-fn gas(value: &Value, flames: Flames) -> Result<Gas, &'static str> {
-    let said = |key: &str| match value[key].as_str() {
-        Some("yes") => Ok(true),
-        Some("no" | "unknown") => Ok(false),
-        None if value[key].is_null() => Ok(false),
-        _ => Err("bad_flames"),
-    };
-    let (vents, alarm) = (said("vents")?, said("coAlarm")?);
-    Ok(match (flames.gas_cooker, vents, alarm) {
-        (Answer::No, ..) => Gas::None,
-        (_, false, _) => Gas::Unconfirmed(Reason::NoVentilation),
-        (_, true, false) => Gas::Unconfirmed(Reason::NoCoAlarm),
-        _ => Gas::Confirmed,
-    })
 }
 
 fn why(reason: Reason) -> Value {
@@ -251,7 +225,6 @@ fn with_home<T>(
         } else {
             fit(climate, &spec, &bills)
         };
-        let gas = gas(&request["flames"], flames)?;
         then(&Home {
             climate,
             city,
@@ -262,7 +235,6 @@ fn with_home<T>(
             price: &price,
             fitted,
             billed: !bills.is_empty(),
-            gas,
         })
     })
 }
@@ -288,18 +260,6 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
         );
         let mut card = order::card(&a, &home.spec);
         card["reason"] = a.refused.map_or(Value::Null, why);
-        match home.gas {
-            Gas::Unconfirmed(reason) if tried.may_seal() => {
-                card["refused"] = json!(true);
-                card["reason"] = why(reason);
-                card["needs"] = json!([]);
-            }
-            // What the person already has is neither to do nor to pay again.
-            Gas::Confirmed => {
-                order::already_there(&mut card, &a, &home.spec, &CONFIRMED_BY_ANSWERS)
-            }
-            _ => {}
-        }
         Ok(card)
     })
 }
@@ -318,27 +278,11 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
             fitted,
             ..
         } = *home;
-        let mut plan = wanted.clone();
-        let mut held = Vec::new();
-        match home.gas {
-            Gas::Unconfirmed(reason) => {
-                plan.retain(|m| !m.may_seal());
-                held = wanted
-                    .iter()
-                    .filter(|m| m.may_seal())
-                    .map(|m| json!({"measure": m.id(), "reason": why(reason), "add": null}))
-                    .collect();
-            }
-            Gas::Confirmed if wanted.iter().any(|m| m.may_seal()) => {
-                plan.extend(CONFIRMED_BY_ANSWERS.iter().filter(|m| !wanted.contains(m)));
-            }
-            _ => {}
-        }
         let a = assess_with(
             home.climate,
             spec,
             home.flames,
-            &plan,
+            &wanted,
             home.price,
             home.guesses(),
         );
@@ -373,12 +317,11 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         });
 
         let mut answer = encode::assessment(&a);
-        if let Some(blocked) = answer["blocked"].as_array_mut() {
-            blocked.extend(held);
-        }
-        if let Some(applied) = answer["applied"].as_array_mut() {
-            // Only what the person ticked is something they are going to do.
-            applied.retain(|id| wanted.iter().any(|m| id == m.id()));
+        // With a gas cooker the vents have to be there already: adding them to the plan unblocks nothing.
+        if home.flames.gas_cooker != Answer::No {
+            for blocked in answer["blocked"].as_array_mut().into_iter().flatten() {
+                blocked["add"] = Value::Null;
+            }
         }
         answer["costs"] = Value::Object(costs);
         answer["calibrated"] = json!(fitted.is_some());

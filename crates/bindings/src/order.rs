@@ -40,40 +40,14 @@ pub fn card(a: &Appraisal, spec: &HouseSpec) -> Value {
         "id": a.measure.id(),
         "kind": match a.kind { Kind::Safety => "safety", Kind::Saving => "saving" },
         "needed": a.needed,
-        "needs": a.needs.iter().map(|m| m.id()).collect::<Vec<_>>(),
+        // Nothing to do «first» for what will not be done.
+        "needs": a.needs.iter().filter(|_| a.refused.is_none()).map(|m| m.id()).collect::<Vec<_>>(),
         "refused": a.refused.is_some(),
         "cost": (cost.hi > 0.0).then(|| encode::range(cost)),
         "ifBought": own.filter(|_| free).map(encode::range),
         "saving": a.saving_clp.map(encode::range),
         "warmer": encode::range(a.warmer_c),
     })
-}
-
-/// Takes out of a card what the home already has.
-pub fn already_there(card: &mut Value, a: &Appraisal, spec: &HouseSpec, there: &[Measure]) {
-    let had: Vec<&Measure> = a.needs.iter().filter(|m| there.contains(m)).collect();
-    let Some(mut cost) = range(&card["cost"]) else {
-        return;
-    };
-    for c in had.iter().filter_map(|m| measure_cost(m.id(), spec)) {
-        cost = Range {
-            lo: cost.lo - c.lo,
-            mid: cost.mid - c.mid,
-            hi: cost.hi - c.hi,
-        };
-    }
-    card["cost"] = if cost.hi > 0.0 {
-        encode::range(cost)
-    } else {
-        Value::Null
-    };
-    card["needs"] = json!(
-        a.needs
-            .iter()
-            .filter(|m| !there.contains(m))
-            .map(|m| m.id())
-            .collect::<Vec<_>>()
-    );
 }
 
 fn range(v: &Value) -> Option<Range> {

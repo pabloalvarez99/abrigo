@@ -8,6 +8,26 @@ No plan seals **or insulates** unless nothing burns unvented or unchecked into
 the house, permanent air vents are part of the plan and, with a gas cooker or a
 flued fire, a CO alarm too. An unanswered question counts as "yes, there is one".
 
+With a gas cooker, planning vents and alarm is not enough: the household must
+say both are already there. "No" or "I don't know" leaves the works refused, with
+the reason. The cooker itself is never sealed.
+
+## Steps before buying anything
+
+`safety::first_steps` lists free actions, each with the official page it comes
+from (read 2026-12-29):
+
+- SEC, <https://www.sec.cl/consejos-calefaccion/>: not in bedrooms, bathrooms or
+  closed rooms; yearly service; watch the flame.
+- SEC, <https://www.sec.cl/gas-y-parafina/>: refill paraffin outside and never
+  while lit; no water heater in a bedroom or bathroom.
+- Ministry of Energy, <https://energia.gob.cl/node/22743>: light and put out
+  paraffin outside; let air in while burning.
+
+"Do not sleep with the heater on" is in our warning for unflued heaters as plain
+prudence; we have not found an official page that says it, so it is not listed
+as a sourced step.
+
 ## Why insulating is treated like sealing
 
 The savings estimate gives insulation no airtightness credit, so as not to

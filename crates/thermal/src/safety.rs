@@ -10,11 +10,14 @@
 //! whether or not air sealing is part of it (`docs/SAFETY.md`, with sources).
 //! A plan may only seal or insulate when nothing burns unvented or unchecked
 //! into the house (main heater, brazier, second stove, indoor water heater),
-//! planned ventilation is part of the plan and, if a gas cooker or a flued fire
-//! remains, so is a CO alarm.
+//! planned ventilation is part of the plan and, if a flued fire remains, so is
+//! a CO alarm. With a gas cooker, planning them is not enough: the household
+//! must say the vents and the alarm are already there.
 //!
 //! [`review`] is the only way to build a [`SafePlan`], and a `SafePlan` is the
 //! only thing that may be recommended.
+
+use abrigo_catalog::{Fuel, HouseSpec};
 
 /// Where an appliance's combustion products go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,8 +48,8 @@ impl Answer {
     }
 }
 
-/// The fires in the house besides the main heater. The default knows nothing,
-/// so assumes all of them.
+/// The fires in the house besides the main heater, and what already protects
+/// it. The default knows nothing, so assumes every fire and no protection.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Flames {
     pub brazier: Answer,
@@ -56,6 +59,10 @@ pub struct Flames {
     pub gas_cooker: Answer,
     /// A gas water heater (calefont) indoors.
     pub water_heater: Answer,
+    /// Permanent air vents already in place. Only "yes" counts.
+    pub vents: Answer,
+    /// A carbon monoxide alarm already fitted. Only "yes" counts.
+    pub co_alarm: Answer,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -98,6 +105,15 @@ impl Kind {
 }
 
 impl Measure {
+    /// Whether the home has the face this measure works on.
+    pub fn applies_to(self, spec: &HouseSpec) -> bool {
+        match self {
+            Measure::CeilingInsulation => spec.roof_exposed,
+            Measure::FloorInsulation => spec.floor_exposed,
+            _ => true,
+        }
+    }
+
     /// `vents_indoors`: the house's main heater releases its fumes inside.
     /// Replacing such a heater is a matter of safety; replacing any other is not.
     pub fn kind(self, vents_indoors: bool) -> Kind {
@@ -267,6 +283,8 @@ pub enum Reason {
     NoCoAlarm,
     /// Another measure in the plan already replaces the heater.
     OtherHeaterChosen,
+    /// The home has no roof or floor of its own to work on.
+    NotThisHouse,
     /// The home does not reach [`MIN_HEALTHY_C`], or nobody knows if it does.
     TooCold,
 }
@@ -293,11 +311,12 @@ impl Reason {
                 "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera. Si no tienes, respóndelo."
             }
             Reason::NoVentilation => {
-                "Primero las rejillas de ventilación permanentes (no extractor), después sellar o aislar: sin ellas se juntan humedad, hongos y gases."
+                "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor): sin ellas se juntan humedad, hongos y gases. Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no."
             }
             Reason::NoCoAlarm => {
-                "Con cocina a gas o una estufa a combustión, primero instala un detector de monóxido de carbono; recién entonces se puede sellar o aislar."
+                "Con cocina a gas o una estufa a combustión, no se puede sellar ni aislar sin un detector de monóxido de carbono. Si no sabes si tienes, cuenta como que no."
             }
+            Reason::NotThisHouse => "No corresponde a tu vivienda: arriba o abajo hay otra casa.",
             Reason::TooCold => {
                 "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C y pasar frío enferma."
             }
@@ -320,11 +339,12 @@ impl Reason {
                 "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside. If you have none, say so."
             }
             Reason::NoVentilation => {
-                "First permanent air vents (not an extractor fan), only then seal or insulate: without them damp, mould and gases build up."
+                "No sealing or insulating without permanent air vents (not an extractor fan): without them damp, mould and gases build up. With a gas cooker they must already be in place; not knowing counts as no."
             }
             Reason::NoCoAlarm => {
-                "With a gas cooker or a combustion heater, first fit a carbon monoxide alarm; only then can you seal or insulate."
+                "With a gas cooker or a combustion heater, no sealing or insulating without a carbon monoxide alarm. Not knowing counts as no."
             }
+            Reason::NotThisHouse => "Not for your home: there is another home above or below.",
             Reason::TooCold => {
                 "We will not suggest turning the heating down: your home does not reach 18 °C and cold harms health."
             }
@@ -481,6 +501,86 @@ impl Warning {
     }
 }
 
+/// Something to do today against a danger, free or nearly, with the official
+/// page that says it. Shown before anything that has to be bought.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub id: &'static str,
+    pub text_es: &'static str,
+    pub text_en: &'static str,
+    pub source_url: &'static str,
+}
+
+/// SEC heating advice (read 2026-12-29).
+const SEC_HEATING: &str = "https://www.sec.cl/consejos-calefaccion/";
+/// SEC gas and paraffin appliances (read 2026-12-29).
+const SEC_FUELS: &str = "https://www.sec.cl/gas-y-parafina/";
+/// Ministry of Energy and SEC (read 2026-12-29).
+const ENERGY: &str = "https://energia.gob.cl/node/22743";
+
+const PARAFFIN_OUTSIDE: Step = Step {
+    id: "paraffin-light-outside",
+    text_es: "Enciende y apaga la estufa a parafina fuera de la casa (salvo que tenga sistema automático según su manual).",
+    text_en: "Light and put out the paraffin heater outside (unless its manual says it has an automatic system).",
+    source_url: ENERGY,
+};
+const PARAFFIN_REFILL: Step = Step {
+    id: "paraffin-refill-outside",
+    text_es: "Cárgala afuera, con calma, y nunca encendida.",
+    text_en: "Refill it outside, slowly, and never while lit.",
+    source_url: SEC_FUELS,
+};
+const NO_BEDROOM: Step = Step {
+    id: "no-bedroom",
+    text_es: "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.",
+    text_en: "Do not use the heater in a bedroom, bathroom or closed room.",
+    source_url: SEC_HEATING,
+};
+const AIR_WHILE_ON: Step = Step {
+    id: "air-while-on",
+    text_es: "Deja que entre aire mientras la estufa esté encendida.",
+    text_en: "Let air in while the heater is on.",
+    source_url: ENERGY,
+};
+const BLUE_FLAME: Step = Step {
+    id: "blue-flame",
+    text_es: "Mira la llama: si no es azul o parpadea, apágala y no la uses hasta que la revisen.",
+    text_en: "Watch the flame: if it is not blue or it flickers, put it out until it has been checked.",
+    source_url: SEC_HEATING,
+};
+const YEARLY_SERVICE: Step = Step {
+    id: "yearly-service",
+    text_es: "Haz la mantención una vez al año en un servicio técnico autorizado.",
+    text_en: "Have it serviced once a year by an authorised technician.",
+    source_url: SEC_HEATING,
+};
+const WATER_HEATER_ROOM: Step = Step {
+    id: "water-heater-room",
+    text_es: "Un calefón nunca va en un dormitorio ni en un baño.",
+    text_en: "A gas water heater never goes in a bedroom or bathroom.",
+    source_url: SEC_FUELS,
+};
+
+/// What to do at once, in order, for a house with this main heater.
+/// `unflued`: it releases its fumes inside. Unanswered questions count as yes.
+pub fn first_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
+    let paraffin = unflued && fuel == Fuel::Kerosene;
+    let gas = unflued && fuel == Fuel::Lpg;
+    let stove = paraffin || gas || flames.other_stove.assumed();
+    [
+        (paraffin, PARAFFIN_OUTSIDE),
+        (paraffin, PARAFFIN_REFILL),
+        (stove, NO_BEDROOM),
+        (stove, AIR_WHILE_ON),
+        (gas, BLUE_FLAME),
+        (stove, YEARLY_SERVICE),
+        (flames.water_heater.assumed(), WATER_HEATER_ROOM),
+    ]
+    .into_iter()
+    .filter_map(|(on, step)| on.then_some(step))
+    .collect()
+}
+
 /// Measures that passed the life rule, in the order to carry them out. The
 /// fields are private so nothing else can build one.
 #[derive(Clone, Debug, PartialEq)]
@@ -560,6 +660,8 @@ pub fn review(
     let second = flames.other_stove.assumed() && !has(Measure::RemoveSecondStove);
     let water = flames.water_heater.assumed() && !has(Measure::WaterHeaterOutside);
     let cooker = flames.gas_cooker.assumed();
+    let vented = flames.vents == Answer::Yes;
+    let alarmed = flames.co_alarm == Answer::Yes;
 
     let has_flue = main == Combustion::Flued || water;
     let burns = main != Combustion::None || brazier || second || water || cooker;
@@ -582,9 +684,12 @@ pub fn review(
         (brazier, Reason::Brazier),
         (second, Reason::SecondStove),
         (water, Reason::WaterHeater),
-        (!has(Measure::Ventilation), Reason::NoVentilation),
         (
-            (cooker || main == Combustion::Flued) && !has(Measure::CoAlarm),
+            !(vented || (!cooker && has(Measure::Ventilation))),
+            Reason::NoVentilation,
+        ),
+        (
+            !alarmed && (cooker || (main == Combustion::Flued && !has(Measure::CoAlarm))),
             Reason::NoCoAlarm,
         ),
     ]

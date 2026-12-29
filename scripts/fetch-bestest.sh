@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Weather file for the BESTEST cases: the BESTEST "DRYCOLD" typical year
-# (Denver, NREL), as converted by the Modelica Buildings Library. It is not
-# committed; the tests read it from .cache/.
+# Weather files for the BESTEST cases, as converted by the Modelica Buildings
+# Library: "DRYCOLD" (1995 definitions) and Denver TMY3 (revised ASHRAE 140).
+# They are not committed; the tests read them from .cache/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out=.cache/DRYCOLD.mos
-sum=5639ab7576d81c8fd5a843e35b822467a438f6bf8db544984746a0850eb01de1
-if [ ! -f "$out" ] || ! echo "$sum  $out" | sha256sum --check --quiet; then
-  mkdir -p .cache
-  curl -sSfL --retry 3 -o "$out" \
-    https://raw.githubusercontent.com/lbl-srg/modelica-buildings/master/Buildings/Resources/weatherdata/DRYCOLD.mos
-  echo "$sum  $out" | sha256sum --check --quiet
-fi
+base=https://raw.githubusercontent.com/lbl-srg/modelica-buildings/master/Buildings/Resources/weatherdata
+fetch() {
+  local out=.cache/$1 sum=$3
+  if [ ! -f "$out" ] || ! echo "$sum  $out" | sha256sum --check --quiet; then
+    mkdir -p .cache
+    curl -sSfL --retry 3 -o "$out" "$base/$2"
+    echo "$sum  $out" | sha256sum --check --quiet
+  fi
+}
+fetch DRYCOLD.mos DRYCOLD.mos \
+  5639ab7576d81c8fd5a843e35b822467a438f6bf8db544984746a0850eb01de1
+fetch DENVER-TMY3.mos USA_CO_Denver.Intl.AP.725650_TMY3.mos \
+  13f5a77b445b558dd162880a98e00ecaffe3bf567d88ca8581dfa88b589fbb48

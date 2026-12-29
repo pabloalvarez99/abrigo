@@ -62,8 +62,8 @@ export const texts = [
   { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
   { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },
   { id: "refused-water-heater", scene: "waterHeater", about: card("ceiling-insulation"), es: "un instalador autorizado debe sacarlo afuera.", en: "a licensed installer must move it outside." },
-  { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "Primero las rejillas de ventilación permanentes (no extractor), después sellar o aislar", en: "First permanent air vents (not an extractor fan), only then seal or insulate" },
-  { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Primero las rejillas de ventilación permanentes", en: "First permanent air vents" },
-  { id: "refused-gas-no-alarm", scene: "gasNoAlarm", about: card("ceiling-insulation"), es: "primero instala un detector de monóxido de carbono", en: "first fit a carbon monoxide alarm" },
+  { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor)", en: "No sealing or insulating without permanent air vents (not an extractor fan)" },
+  { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no.", en: "With a gas cooker they must already be in place; not knowing counts as no." },
+  { id: "refused-gas-no-alarm", scene: "gasNoAlarm", about: card("ceiling-insulation"), es: "no se puede sellar ni aislar sin un detector de monóxido de carbono.", en: "no sealing or insulating without a carbon monoxide alarm." },
   { id: "refused-cold", scene: "works", about: card("lower-thermostat"), es: "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C", en: "We will not suggest turning the heating down: your home does not reach 18 °C" },
 ];

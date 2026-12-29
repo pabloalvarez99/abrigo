@@ -349,8 +349,13 @@ fn building(
             walls.clone(),
         );
         wall.azimuth = azimuth;
+        let shared = spec.shared_sides[side];
+        if shared {
+            // The neighbour is as warm as this home: nothing crosses.
+            wall.outside = Outside::Adiabatic;
+        }
         surfaces.push(wall);
-        if window > 0.0 {
+        if window > 0.0 && !shared {
             let mut s = Surface::window(window, u, glazing(u, shgc));
             s.azimuth = azimuth;
             surfaces.push(s);
@@ -363,7 +368,11 @@ fn building(
     }
 
     let mut upper = Surface::opaque(Element::Roof, area, ceiling);
-    upper.outside = Outside::Zone(1);
+    upper.outside = if spec.roof_exposed {
+        Outside::Zone(1)
+    } else {
+        Outside::Adiabatic
+    };
     surfaces.push(upper);
     let mut roof = Surface::opaque(Element::Interior, area, layers(&spec.roof));
     roof.zone = 1;
@@ -371,7 +380,11 @@ fn building(
     surfaces.push(roof);
     let mut ground = Surface::opaque(Element::Floor, area, floor);
     let mean = climate.hours.iter().map(|h| h.temp_c).sum::<f64>() / climate.hours.len() as f64;
-    ground.outside = Outside::Fixed(mean);
+    ground.outside = if spec.floor_exposed {
+        Outside::Fixed(mean)
+    } else {
+        Outside::Adiabatic
+    };
     ground.tilt = PI;
     surfaces.push(ground);
 
@@ -541,6 +554,88 @@ struct Use<'a> {
     occupants: f64,
     ventilation: f64,
     habit: Habit,
+    summer: Summering,
+}
+
+/// Summer habits: the share of the sun still getting through the windows, and
+/// the air changes through windows opened at night.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Summering {
+    pub(crate) sun_pass: f64,
+    pub(crate) window_ach: f64,
+}
+
+impl Default for Summering {
+    fn default() -> Self {
+        Self {
+            sun_pass: 1.0,
+            window_ach: 0.0,
+        }
+    }
+}
+
+/// Nobody cools a room below this by opening a window.
+const WINDOW_ABOVE_C: f64 = 22.0;
+
+/// Air temperature of the lived-in room through December, January and
+/// February with the heating off.
+pub(crate) fn free_summer(
+    climate: &Climate,
+    spec: &HouseSpec,
+    variant: Variant,
+    habits: Summering,
+) -> Vec<f64> {
+    assert_eq!(climate.hours.len(), 8760);
+    let b = building(spec, &[], 1.0, climate);
+    let tune = Tune {
+        leakage: variant.leakage,
+        conduction: [variant.conduction; 4],
+        setpoint: 0.0,
+    };
+    // 1 December to 28 February, across the new year.
+    let span = Span::days(334, 90);
+    let none = vec![0.0; span.hours];
+    let live = Use {
+        heater: spec.heater,
+        heating: Heating::Fixed(&none),
+        occupants: spec.occupants,
+        ventilation: 0.0,
+        habit: variant.habit,
+        summer: habits,
+    };
+    let out = run(&b, climate, span, &suns(climate, span), live, &tune);
+    out[WARMUP_DAYS * 24..].iter().map(|h| h.air_c[0]).collect()
+}
+
+/// July's heat for a house as described whose windows let `sun_pass` through.
+pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass: f64) -> f64 {
+    let b = building(spec, &[], 1.0, climate);
+    // A heater with room to spare: one already flat out would hide the cost.
+    let heater = Heater {
+        max_w: 1e5,
+        ..spec.heater
+    };
+    let live = Use {
+        heater,
+        heating: Heating::Thermostat(SETPOINT),
+        occupants: spec.occupants,
+        ventilation: 0.0,
+        habit: Habit::Usual,
+        summer: Summering {
+            sun_pass,
+            ..Summering::default()
+        },
+    };
+    let span = july();
+    let out = run(
+        &b,
+        climate,
+        span,
+        &suns(climate, span),
+        live,
+        &Tune::<f64>::default(),
+    );
+    out[WARMUP_DAYS * 24..].iter().map(|h| h.heating_w).sum()
 }
 
 fn suns(climate: &Climate, span: Span) -> Vec<Sun> {
@@ -592,11 +687,16 @@ fn run<S: Scalar>(
             dni: w.dni,
             dhi: w.dhi,
         };
-        for (slot, plane) in hour.incident.iter_mut().zip(&planes) {
+        for ((slot, plane), surface) in hour.incident.iter_mut().zip(&planes).zip(&b.surfaces) {
             let on = perez(suns[i], light, *plane, 0.2);
+            let pass = if surface.element == Element::Window {
+                live.summer.sun_pass
+            } else {
+                1.0
+            };
             *slot = Incident {
-                beam: on.beam,
-                diffuse: on.sky_diffuse + on.ground,
+                beam: on.beam * pass,
+                diffuse: (on.sky_diffuse + on.ground) * pass,
                 cos_incidence: on.cos_incidence,
             };
         }
@@ -610,8 +710,15 @@ fn run<S: Scalar>(
             radiant_w: 0.5 * gains,
             heat_radiant_fraction: radiant_share(live.heater.fuel),
             ventilation_ach: live.ventilation,
+            window_above_c: WINDOW_ABOVE_C,
+            window_ach: if (8..21).contains(&h) {
+                0.0
+            } else {
+                live.summer.window_ach
+            },
             ..ZoneHour::default()
         };
+        let windows = (room.window_ach, room.window_above_c);
         match live.heating {
             Heating::Thermostat(set) => {
                 room.heat_setpoint = heating_on(live.habit, r).then_some(set);
@@ -627,6 +734,8 @@ fn run<S: Scalar>(
                 convective_w: 0.5 * rest,
                 radiant_w: 0.5 * rest,
                 ventilation_ach: live.ventilation,
+                window_ach: windows.0,
+                window_above_c: windows.1,
                 ..ZoneHour::default()
             };
         }
@@ -670,6 +779,7 @@ pub fn monthly_heating_kwh_with<S: Scalar>(
         occupants: spec.occupants,
         ventilation: 0.0,
         habit,
+        summer: Summering::default(),
     };
     let span = Span::days(first, days);
     let out = run(&b, climate, span, &suns(climate, span), live, tune);
@@ -825,6 +935,7 @@ pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
         occupants: spec.occupants,
         ventilation: 0.0,
         habit: Habit::Usual,
+        summer: Summering::default(),
     };
     let span = Span::days(0, 365);
     let out = run::<f64>(
@@ -833,7 +944,7 @@ pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
         span,
         &suns(climate, span),
         live,
-        &Tune::default(),
+        &Tune::<f64>::default(),
     );
     out[WARMUP_DAYS * 24..]
         .iter()
@@ -932,6 +1043,10 @@ fn assess_in(
     if spec.other_indoor_flame {
         flames.other_stove = Answer::Yes;
     }
+    // What this home has no face to apply to is not offered.
+    let (measures, not_here): (Vec<Measure>, Vec<Measure>) =
+        measures.iter().partition(|m| m.applies_to(spec));
+    let measures = measures.as_slice();
     let (day, outdoor_c) = reference_night(climate);
     let before = building(spec, &[], 1.0, climate);
     let suns = suns(climate, july());
@@ -944,6 +1059,7 @@ fn assess_in(
             occupants: spec.occupants,
             ventilation: 0.0,
             habit: variant.habit,
+            summer: Summering::default(),
         };
         let out = run(&before, climate, july(), &suns, live, &variant.tune());
         let set = SETPOINT + variant.setpoint_offset;
@@ -1000,6 +1116,7 @@ fn assess_in(
                 occupants: spec.occupants,
                 ventilation,
                 habit: variant.habit,
+                summer: Summering::default(),
             };
             let changed = run(&after, climate, july(), &suns, new_use, &tune);
             // Today's spend, through the new appliance.
@@ -1102,7 +1219,7 @@ fn assess_in(
     // What would happen if the works asked for were done without the vents,
     // refused here or not.
     let works: Vec<Measure> = measures.iter().copied().filter(|m| m.may_seal()).collect();
-    if !works.is_empty() {
+    if !works.is_empty() && flames.vents != Answer::Yes {
         let leakage = works
             .iter()
             .map(|m| m.leakage_factor())
@@ -1116,6 +1233,7 @@ fn assess_in(
             occupants: spec.occupants,
             ventilation: 0.0,
             habit: variant.habit,
+            summer: Summering::default(),
         };
         let out = run(&house, climate, july(), &suns, live, &variant.tune());
         let then = figures(
@@ -1170,7 +1288,11 @@ fn assess_in(
         humidity: humidity_of(&|i| (results[i].1.rh, results[i].1.mouldy_share)),
         humidity_before: humidity_of(&|i| (results[i].0.rh, results[i].0.mouldy_share)),
         applied: plan.to_vec(),
-        blocked: reviewed.blocked,
+        blocked: reviewed
+            .blocked
+            .into_iter()
+            .chain(not_here.into_iter().map(|m| (m, Reason::NotThisHouse)))
+            .collect(),
         warnings,
     }
 }

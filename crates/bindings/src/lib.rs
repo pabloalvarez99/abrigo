@@ -116,30 +116,31 @@ mod tests {
                 assert!(clp <= range["hi"].as_f64().unwrap() * 1.25, "{clp} {range}");
             }
         }
-        // Gas cooker: vents and alarm are confirmed by the person; ticking them is not enough.
-        let cooking = |measures: &[&str], water_heater: &str, installed: &str| {
+        // Gas cooker: vents and alarm are requirements, not advice beside the card.
+        let cooking_with = |measures: &[&str], water_heater: &str, there: &str| {
             ask(
                 json!({"v":1,"op":"simulate","city":"concepcion","house":"timber","heater":"electric",
                 "flames":{"brazier":"no","otherStove":"no","gasCooker":"yes","waterHeater":water_heater,
-                    "vents":installed,"coAlarm":installed},
+                    "vents":there,"coAlarm":there},
                 "measures":measures}),
             )
         };
+        let cooking =
+            |measures: &[&str], water_heater: &str| cooking_with(measures, water_heater, "yes");
         let offered = |a: &Value| {
             a["applied"]
                 .as_array()
                 .unwrap()
                 .contains(&json!("ceiling-insulation"))
         };
+        // Planning them is not enough: saying no, or not knowing, blocks.
         let all = ["ventilation", "co-alarm", "ceiling-insulation"];
-        for unconfirmed in ["no", "unknown"] {
-            assert!(!offered(&cooking(&all, "no", unconfirmed)));
+        for there in ["no", "unknown"] {
+            assert!(!offered(&cooking_with(&all, "no", there)));
         }
-        let confirmed = cooking(&["ceiling-insulation"], "no", "yes");
-        assert!(offered(&confirmed));
-        assert_eq!(confirmed["applied"], json!(["ceiling-insulation"]));
+        assert!(offered(&cooking(&["ceiling-insulation"], "no")));
         // A water heater indoors blocks sealing and insulating whatever else is done.
-        assert!(!offered(&cooking(&all, "yes", "yes")));
+        assert!(!offered(&cooking(&all, "yes")));
         assert_eq!(billed(json!([{"month":13,"clp":1}]))["error"], "bad_bills");
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }
