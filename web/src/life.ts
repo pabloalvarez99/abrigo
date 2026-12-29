@@ -18,8 +18,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
     url: AIR,
     text: {
-      es: "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-      en: "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
+      es: "Si tu estufa bota los gases dentro de la casa, no duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
+      en: "If your heater vents its gases into the house, do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
     },
   },
   "co-brazier": {

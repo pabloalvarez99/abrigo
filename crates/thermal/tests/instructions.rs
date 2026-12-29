@@ -142,8 +142,9 @@ table! { warning_rows, WARNINGS, Warning,
         (Call131, "llama al 131", "call 131"),
     ],
     Warning::BurnsIndoors => [
+        (Explains, "Si tu estufa", "If your heater"),
         (Explains, "bota los gases dentro de la casa", "vents its gases into the house"),
-        (NoSleepWithHeater, "No duermas con ella encendida", "Do not sleep with it on"),
+        (NoSleepWithHeater, "no duermas con ella encendida", "do not sleep with it on"),
         (OpenWindow, "deja una ventana un poco abierta", "keep a window slightly open"),
         (GetOut, "sal al aire libre", "get outside"),
         (Call131, "llama al 131", "call 131"),
@@ -215,6 +216,7 @@ table! { warning_rows, WARNINGS, Warning,
 
 table! { reason_rows, REASONS, Reason,
     Reason::BurnsIndoors => [
+        (Explains, "Si tu estufa", "If your heater"),
         (Explains, "bota los gases dentro de la casa", "vents its gases into the house"),
         (Explains, "se puede acumular y matar", "can build up and kill"),
         (StopAndReplace, "Primero cambia la estufa", "Replace it first"),

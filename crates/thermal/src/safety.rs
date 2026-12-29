@@ -311,7 +311,7 @@ impl Reason {
                 "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a una casa cerrada. Si no sabes qué estufa es, dilo eligiendo su dibujo; hasta entonces no se sella ni se aísla."
             }
             Reason::BurnsIndoors => {
-                "Tu estufa bota los gases dentro de la casa. Si la sellas o la aíslas, el monóxido de carbono se puede acumular y matar. Primero cambia la estufa."
+                "Si tu estufa bota los gases dentro de la casa y la sellas o la aíslas, el monóxido de carbono se puede acumular y matar. Primero cambia la estufa."
             }
             Reason::Brazier => {
                 "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Primero sácalo. Si no tienes, respóndelo."
@@ -345,7 +345,7 @@ impl Reason {
                 "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into a closed house. If you do not know which stove yours is, pick its drawing; until then nothing is sealed or insulated."
             }
             Reason::BurnsIndoors => {
-                "Your heater vents its gases into the house. Sealed or insulated, carbon monoxide can build up and kill. Replace it first."
+                "If your heater vents its gases into the house and the house is sealed or insulated, carbon monoxide can build up and kill. Replace it first."
             }
             Reason::Brazier => {
                 "A brazier indoors can kill, all the more in a sealed or newly insulated house. Take it out first. If you have none, say so."
@@ -456,7 +456,7 @@ impl Warning {
                 "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
             }
             Warning::BurnsIndoors => {
-                "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Si tu estufa bota los gases dentro de la casa, no duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
             }
             Warning::Brazier => {
                 "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
@@ -506,7 +506,7 @@ impl Warning {
                 "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131."
             }
             Warning::BurnsIndoors => {
-                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
+                "If your heater vents its gases into the house, do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
             }
             Warning::Brazier => {
                 "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."

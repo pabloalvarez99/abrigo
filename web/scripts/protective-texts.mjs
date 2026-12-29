@@ -52,7 +52,7 @@ export const texts = [
   { id: "emergency", scene: "asArrived", about: LIST, es: "Dolor de cabeza, mareo o náuseas en la casa: sal al aire libre y llama al 131 (SAMU).", en: "Headache, dizziness or nausea at home: get outside and call 131 (SAMU, Chile)." },
 
   // Carbon monoxide and air. `leads` must be readable without opening anything.
-  warning("kerosene", "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida", "Your heater vents its gases into the house. Do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
+  warning("kerosene", "Si tu estufa bota los gases dentro de la casa, no duermas con ella encendida", "If your heater vents its gases into the house, do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
   warning("brazier", "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
   warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
   warning("otherStove", "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir", "If you use another gas or paraffin stove indoors, never leave it on while asleep", AIR, { id: "co-second-stove" }),
