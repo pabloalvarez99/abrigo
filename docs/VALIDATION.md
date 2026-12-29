@@ -149,13 +149,36 @@ a whole house against one appliance, where many homes run two. What is left is
 within what hours, temperature and weather move it, so it cannot be narrowed
 further with these data.
 
-**Puerto Montt: unexplained, published as it is.** No single change closes it.
-The survey's own figures mean a wood stove at its nominal 8.5 kW for 2,518 hours
-a year, about nine hours a day at full power over nine months: far more than the
-seven assumed hours. That points to stoves that are not let go out, in larger
-homes, with wet wood, but we have no measurement of hours, indoor temperature or
-wood moisture there, and we did not tune anything to match. Firewood gathered
-outside the market would raise real use, not lower it, so it cannot close the gap.
+**Puerto Montt: not explainable with public data. Closed.** No single change
+closes it. A second, independent survey agrees with the first (INFOR, *Bosques,
+Energía, Sociedad* 15, 2022: about 19,500 kWh per wood-burning home in 2019,
+against 21,400 in CDT 2019), so the figure is unlikely to be a fluke. Three
+explanations, one at a time:
+
+- **Wood bought without records: no.** Both yardsticks are household surveys;
+  what a family burns is counted however it was bought. The informality is real
+  (INFOR 15, regional: 35 % through untraceable resellers, 18 % gathered) and
+  does not enter this comparison.
+- **Wet wood: at most in part, and unmeasured.** Bought by volume, the dry wood
+  in a cubic metre is the same, and boiling off more water costs about 5 % going
+  from 25 % to 60 % moisture, dry basis (19 MJ/kg dry wood, assumed; 2.44 MJ/kg
+  of water). A worse fire could cost much more: a stove 25 % less efficient
+  takes the ratio from 0.64 to 0.85. We found no measured moisture or efficiency
+  for Puerto Montt homes.
+- **Hours of use: at most in part, and unmeasured.** Heating 07-23 gives 0.89.
+  The survey's consumption equals about nine hours a day at the stove's full
+  power for nine months, which points to fires kept burning, but no public
+  figure for hours was found (INFOR 15 and the 2024 draft air plan for Los Lagos
+  do not give one).
+
+Another lead, not tested: 31 % of the urban wood and pellet appliances in Puerto
+Montt are cook stoves (INFOR 15, table of appliances by commune), which also
+cook and are less efficient than a heater. Measuring moisture, hours and indoor
+temperature in real homes would settle it. Nothing was tuned to match.
+
+Sources: <https://observatoriobes.infor.cl/wp-content/uploads/2023/12/revista-bes-15.pdf>,
+<https://consultasciudadanas.mma.gob.cl/storage/act/160/PDA%20Macrozona%20Los%20lagos%2019-04-2024%20webinar_.pdf>
+(read 2026-12-29).
 
 ## Damp and mould: not validated
 
