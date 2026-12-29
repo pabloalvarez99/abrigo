@@ -8,7 +8,7 @@ import { beforeScript } from "../src/nojs";
 
 const html = beforeScript();
 const table = readFileSync(new URL("../../crates/thermal/tests/instructions.rs", import.meta.url), "utf8");
-const block = (lang: string) => new RegExp(`<div lang="${lang}">([\\s\\S]*?)</div>`).exec(html)![1]!;
+const block = (lang: string) => new RegExp(`<div lang="${lang}"[^>]*>([\\s\\S]*?)</div>`).exec(html)![1]!;
 const words = (part: string) => part.replace(/<[^>]*>/g, "").replaceAll("&lt;", "<").replaceAll("&amp;", "&");
 // The engine's names for the warnings it has a phrase table for.
 const ENGINE = { "gas-cooker": "GasCooker", "co-brazier": "Brazier", "co-indoors": "BurnsIndoors", "co-second-stove": "SecondStove", "co-water-heater": "WaterHeater" };

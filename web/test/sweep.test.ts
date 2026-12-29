@@ -19,7 +19,7 @@ function maySeal({ heater, woodStove, flames, measures }: Told): boolean {
   const has = (m: string) => measures.includes(m);
   const there = (fire: string, removal: string) => flames[fire] !== "no" && !has(removal);
   if (UNVENTED.includes(heater) || there("brazier", "remove-brazier") || there("otherStove", "remove-second-stove") || there("waterHeater", "water-heater-outside")) return false;
-  if (heater === "wood" && (!woodStove || OPEN.includes(woodStove))) return false;
+  if (heater === "wood" && (!(STOVES as readonly string[]).includes(woodStove ?? "") || OPEN.includes(woodStove!))) return false;
   if (heater === "electric" && (woodStove || ["no", "unknown"].includes(flames["flueChecked"] ?? ""))) return false;
   if (["wood", "pellet", "lpg-flued"].includes(heater) && flames["flueChecked"] !== "yes") return false;
   if (flames["gasCooker"] !== "no") return flames["vents"] === "yes" && flames["coAlarm"] === "yes";
