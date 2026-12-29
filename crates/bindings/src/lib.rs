@@ -4,6 +4,9 @@
 //! `catalog` and `simulate` answer `engine_not_ready` instead of made-up numbers.
 
 mod abi;
+// Wired to `simulate` when the catalog of houses lands.
+#[allow(dead_code)]
+mod encode;
 
 use serde_json::{Value, json};
 

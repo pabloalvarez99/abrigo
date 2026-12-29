@@ -1,0 +1,61 @@
+//! The engine's answer as the contract's JSON.
+
+use abrigo_thermal::{Assessment, MouldRisk, Range, VALIDATED};
+use serde_json::{Value, json};
+
+/// A missing or non-finite figure is `null`, never zero.
+fn range(r: Range) -> Value {
+    if [r.lo, r.mid, r.hi].iter().all(|v| v.is_finite()) {
+        json!({"lo": r.lo, "mid": r.mid, "hi": r.hi})
+    } else {
+        Value::Null
+    }
+}
+
+pub fn assessment(a: &Assessment) -> Value {
+    let loss = a.loss_w;
+    let risk = match a.humidity.mould_risk {
+        MouldRisk::Low => "low",
+        MouldRisk::Medium => "medium",
+        MouldRisk::High => "high",
+    };
+    json!({
+        "ok": true,
+        "night": {"outdoorC": a.outdoor_c, "indoorC": range(a.indoor_c)},
+        "lossW": {
+            "roof": range(loss.roof), "walls": range(loss.walls), "windows": range(loss.windows),
+            "floor": range(loss.floor), "air": range(loss.air),
+        },
+        "monthlyKwh": range(a.monthly_kwh),
+        "monthlyClp": a.monthly_clp.map(range),
+        "savingClp": a.saving_clp.map(range),
+        "warmerC": range(a.warmer_c),
+        "humidity": {"mouldRisk": risk, "indoorRh": range(a.humidity.indoor_rh)},
+        "applied": a.applied.iter().map(|m| m.id()).collect::<Vec<_>>(),
+        "blocked": a.blocked.iter().map(|(m, why)| json!({
+            "measure": m.id(), "reason": {"es": why.text_es(), "en": why.text_en()},
+        })).collect::<Vec<_>>(),
+        "warnings": a.warnings.iter().map(|w| json!({
+            "code": w.code(),
+            "severity": if w.is_danger() { "danger" } else { "info" },
+            "text": {"es": w.text_es(), "en": w.text_en()},
+        })).collect::<Vec<_>>(),
+        "validated": VALIDATED,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_figure_that_is_not_a_number_is_null() {
+        let r = |mid| Range {
+            lo: 0.0,
+            mid,
+            hi: 2.0,
+        };
+        assert_eq!(range(r(1.0)), json!({"lo": 0.0, "mid": 1.0, "hi": 2.0}));
+        assert_eq!(range(r(f64::NAN)), Value::Null);
+    }
+}

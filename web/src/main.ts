@@ -149,7 +149,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
       ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}</dd>${
           r.savingClp && applied.length ? `<dt>${t("saving")}</dt><dd>${range(r.savingClp, lang, 0, 1000, "$")}</dd>` : ""
         }</dl>`
-      : `<p class="info">${t("noMoney")}</p>`
+      : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`
   }<dl>${applied.length ? `<dt>${t("warmer")}</dt><dd>${range(r.warmerC, lang, 1)} °C</dd>` : ""}
 <dt>${t("humidity")}</dt><dd>${t(r.humidity.mouldRisk)} <small>${t("rh")}: ${range(r.humidity.indoorRh, lang)} %</small></dd></dl>`;
 

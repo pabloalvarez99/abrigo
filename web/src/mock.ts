@@ -34,6 +34,8 @@ export const mockAsk: Ask = async <T>(request: Parameters<Ask>[0]) => {
     monthlyClp: around(roof ? 48000 : 65000),
     savingClp: around(roof ? 17000 : 3000),
     warmerC: around(roof ? 3 : 0.5),
+    monthlyKwh: around(roof ? 300 : 420),
+    applied: request.measures.filter(has),
     humidity: { mouldRisk: "medium", indoorRh: around(70) },
     warnings: request.heater === "kerosene" ? [{ code: "combustion", severity: "danger", text: both("La parafina adentro necesita aire: deja ventilación y pon un detector de monóxido.", "Kerosene indoors needs fresh air: keep ventilation and fit a CO alarm.") }] : [],
     blocked: unsafe ? [{ measure: "draughtproofing", reason: both("Sellar con una estufa sin ducto puede matar por monóxido.", "Sealing with an unvented heater can kill through carbon monoxide.") }] : [],

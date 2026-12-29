@@ -21,6 +21,8 @@ export interface Result {
   monthlyClp: Range | null;
   savingClp: Range | null;
   warmerC: Range;
+  monthlyKwh: Range;
+  applied: string[];
   humidity: { mouldRisk: "low" | "medium" | "high"; indoorRh: Range };
   warnings: { code: string; severity: "info" | "danger"; text: Text }[];
   blocked: { measure: string; reason: Text }[];

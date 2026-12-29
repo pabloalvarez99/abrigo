@@ -14,3 +14,5 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 serde_json = "1"
+abrigo-catalog = { path = "../catalog" }
+abrigo-thermal = { path = "../thermal" }
