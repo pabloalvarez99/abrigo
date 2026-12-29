@@ -10,29 +10,46 @@ import "./style.css";
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
 
-/** Hands a city's weather to the engine, once. */
-function loadClimate(city: string): Promise<boolean> {
-  let done = loaded.get(city);
-  if (!done) {
-    done = fetch(weather[`../../data/climate/${city}.csv`]!)
-      .then((r) => (r.ok ? r.text() : Promise.reject()))
-      .then(async (csv) => (await ask({ v: 1, op: "climate", city, csv })).ok)
-      .catch(() => false);
-    loaded.set(city, done);
+const csvs = new Map<string, Promise<string | null>>();
+function csv(city: string): Promise<string | null> {
+  let text = csvs.get(city);
+  if (!text) {
+    text = fetch(weather[`../../data/climate/${city}.csv`]!)
+      .then((r) => (r.ok ? r.text() : null))
+      .catch(() => null);
+    csvs.set(city, text);
     // A failed download may work on the next try.
-    void done.then((ok) => ok || loaded.delete(city));
+    void text.then((ok) => ok ?? csvs.delete(city));
   }
-  return done;
+  return text;
 }
+
+/** One worker and the weather it has been given. */
+function engine(): { ask: Ask; loadClimate: (city: string) => Promise<boolean> } {
+  const loaded = new Map<string, Promise<boolean>>();
+  const ask: Ask = workerClient(() => loaded.clear());
+  const loadClimate = (city: string) => {
+    let done = loaded.get(city);
+    if (!done) {
+      done = csv(city).then(async (text) => !!text && (await ask({ v: 1, op: "climate", city, csv: text })).ok);
+      loaded.set(city, done);
+      void done.then((ok) => ok || loaded.delete(city));
+    }
+    return done;
+  };
+  return { ask, loadClimate };
+}
+
+/** Answers what the person taps. */
+const { ask, loadClimate } = engine();
+// «What to fix first» is many independent runs: spread them over other cores.
+const helpers = Array.from({ length: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) }, engine);
 
 const app = document.querySelector<HTMLElement>("#app")!;
 let lang: Lang = navigator.language.startsWith("en") ? "en" : "es";
 const t = (key: Key) => STRINGS[lang][key];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const loaded = new Map<string, Promise<boolean>>();
-const ask: Ask = workerClient(() => loaded.clear());
 
 async function load(): Promise<void> {
   app.innerHTML = `<p class="notice">${t("loading")}</p>`;
@@ -84,7 +101,7 @@ function start(catalog: Catalog): void {
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
-  let ranking: { key: string; list: Ranked[] } | null = null;
+  let ranking: { key: string; list: Promise<Ranked[] | null>; ready?: Ranked[] } | null = null;
 
   const draw = () => {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
@@ -153,7 +170,7 @@ function start(catalog: Catalog): void {
       box.addEventListener("change", () => {
         // A card's figures include its safety companions, so ticking it ticks them.
         if (box.checked) {
-          for (const id of ranking?.list.find((x) => x.id === box.value)?.needs ?? []) app.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked = true;
+          for (const id of ranking?.ready?.find((x) => x.id === box.value)?.needs ?? []) app.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked = true;
         }
         scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
         void update();
@@ -204,28 +221,47 @@ function start(catalog: Catalog): void {
     void prioritise(key, base);
   };
 
-  /** Tries every measure on its own, one request at a time so taps are not held up. */
+  const keyNow = () => JSON.stringify({ ...scenario, measures: [] });
+
+  /** Tries every measure on its own. `null` when an engine failed or the questions changed meanwhile. */
+  const tryAll = async (key: string): Promise<Ranked[] | null> => {
+    const asked = structuredClone(scenario);
+    const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
+    const list: Ranked[] = [];
+    let failed = false;
+    await Promise.all(
+      helpers.map(async (helper) => {
+        for (let m = queue.shift(); m && !failed; m = queue.shift()) {
+          const one = (await helper.loadClimate(asked.city))
+            ? await evaluate(m.id, m.free, async (measures) => {
+                const answer = await helper.ask<Result>({ v: 1, op: "simulate", ...asked, measures });
+                return answer.ok ? answer : null;
+              })
+            : null;
+          // A newer pass is on its way: stop using the cores for this one.
+          if (!one || key !== keyNow()) failed = true;
+          else list.push(one);
+        }
+      }),
+    );
+    return failed ? null : rank(list);
+  };
+
   const prioritise = async (key: string, base: Result) => {
+    const status = app.querySelector("#ranking")!;
     if (ranking?.key !== key) {
-      const status = app.querySelector("#ranking")!;
       status.textContent = t("ranking");
       // Figures from the previous answers would be wrong now.
       for (const stale of app.querySelectorAll("[data-gain], [data-cost]")) stale.textContent = "";
-      const list: Ranked[] = [];
-      for (const m of catalog.measures) {
-        if (app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden) continue;
-        const one = await evaluate(m.id, m.free, async (measures) => {
-          const answer = await ask<Result>({ v: 1, op: "simulate", ...scenario, measures });
-          return answer.ok ? answer : null;
-        });
-        // The questions changed while this ran: a newer pass is on its way.
-        if (key !== JSON.stringify({ ...scenario, measures: [] })) return;
-        if (!one) return void (status.textContent = t("failed"));
-        list.push(one);
-      }
-      ranking = { key, list: rank(list) };
+      ranking = { key, list: tryAll(key) };
     }
-    place(catalog, scenario, ranking.list, base);
+    const mine = ranking;
+    const list = await mine.list;
+    if (!list && ranking === mine) ranking = null;
+    if (key !== keyNow()) return;
+    if (!list) return void (status.textContent = t("failed"));
+    mine.ready = list;
+    place(catalog, scenario, list, base);
   };
 
   draw();
