@@ -1,13 +1,13 @@
 city,comuna_code,dwelling,wall,fuel,house,heater,households
-concepcion,8101,flat,concrete,undeclared,,,1
-concepcion,8101,flat,concrete,gas,,lpg,5741
-concepcion,8101,flat,concrete,paraffin,,kerosene,3795
-concepcion,8101,flat,concrete,firewood,,wood,113
-concepcion,8101,flat,concrete,pellet,,pellet,118
-concepcion,8101,flat,concrete,charcoal,,brazier,6
-concepcion,8101,flat,concrete,electricity,,electric,19642
-concepcion,8101,flat,concrete,other,,,174
-concepcion,8101,flat,concrete,does not heat,,,3842
+concepcion,8101,flat,concrete,undeclared,concrete-flat,,1
+concepcion,8101,flat,concrete,gas,concrete-flat,lpg,5741
+concepcion,8101,flat,concrete,paraffin,concrete-flat,kerosene,3795
+concepcion,8101,flat,concrete,firewood,concrete-flat,wood,113
+concepcion,8101,flat,concrete,pellet,concrete-flat,pellet,118
+concepcion,8101,flat,concrete,charcoal,concrete-flat,brazier,6
+concepcion,8101,flat,concrete,electricity,concrete-flat,electric,19642
+concepcion,8101,flat,concrete,other,concrete-flat,,174
+concepcion,8101,flat,concrete,does not heat,concrete-flat,,3842
 concepcion,8101,flat,masonry,gas,flat,lpg,1390
 concepcion,8101,flat,masonry,paraffin,flat,kerosene,767
 concepcion,8101,flat,masonry,firewood,flat,wood,67
@@ -107,15 +107,15 @@ concepcion,8101,other,stud-unlined,electricity,,electric,25
 concepcion,8101,other,stud-unlined,does not heat,,,43
 concepcion,8101,other,undeclared,electricity,,electric,1
 concepcion,8101,other,undeclared,does not heat,,,1
-temuco,9101,flat,concrete,undeclared,,,1
-temuco,9101,flat,concrete,gas,,lpg,3332
-temuco,9101,flat,concrete,paraffin,,kerosene,3779
-temuco,9101,flat,concrete,firewood,,wood,144
-temuco,9101,flat,concrete,pellet,,pellet,239
-temuco,9101,flat,concrete,charcoal,,brazier,6
-temuco,9101,flat,concrete,electricity,,electric,9130
-temuco,9101,flat,concrete,other,,,157
-temuco,9101,flat,concrete,does not heat,,,757
+temuco,9101,flat,concrete,undeclared,concrete-flat,,1
+temuco,9101,flat,concrete,gas,concrete-flat,lpg,3332
+temuco,9101,flat,concrete,paraffin,concrete-flat,kerosene,3779
+temuco,9101,flat,concrete,firewood,concrete-flat,wood,144
+temuco,9101,flat,concrete,pellet,concrete-flat,pellet,239
+temuco,9101,flat,concrete,charcoal,concrete-flat,brazier,6
+temuco,9101,flat,concrete,electricity,concrete-flat,electric,9130
+temuco,9101,flat,concrete,other,concrete-flat,,157
+temuco,9101,flat,concrete,does not heat,concrete-flat,,757
 temuco,9101,flat,masonry,gas,flat,lpg,623
 temuco,9101,flat,masonry,paraffin,flat,kerosene,795
 temuco,9101,flat,masonry,firewood,flat,wood,53
@@ -226,14 +226,14 @@ temuco,9101,other,undeclared,gas,,lpg,1
 temuco,9101,other,undeclared,firewood,,wood,1
 temuco,9101,other,undeclared,electricity,,electric,1
 temuco,9101,other,undeclared,does not heat,,,1
-puerto-montt,10101,flat,concrete,gas,,lpg,1162
-puerto-montt,10101,flat,concrete,paraffin,,kerosene,1690
-puerto-montt,10101,flat,concrete,firewood,,wood,85
-puerto-montt,10101,flat,concrete,pellet,,pellet,150
-puerto-montt,10101,flat,concrete,charcoal,,brazier,3
-puerto-montt,10101,flat,concrete,electricity,,electric,2776
-puerto-montt,10101,flat,concrete,other,,,30
-puerto-montt,10101,flat,concrete,does not heat,,,360
+puerto-montt,10101,flat,concrete,gas,concrete-flat,lpg,1162
+puerto-montt,10101,flat,concrete,paraffin,concrete-flat,kerosene,1690
+puerto-montt,10101,flat,concrete,firewood,concrete-flat,wood,85
+puerto-montt,10101,flat,concrete,pellet,concrete-flat,pellet,150
+puerto-montt,10101,flat,concrete,charcoal,concrete-flat,brazier,3
+puerto-montt,10101,flat,concrete,electricity,concrete-flat,electric,2776
+puerto-montt,10101,flat,concrete,other,concrete-flat,,30
+puerto-montt,10101,flat,concrete,does not heat,concrete-flat,,360
 puerto-montt,10101,flat,masonry,undeclared,flat,,1
 puerto-montt,10101,flat,masonry,gas,flat,lpg,316
 puerto-montt,10101,flat,masonry,paraffin,flat,kerosene,405
@@ -323,12 +323,12 @@ puerto-montt,10101,other,stud-unlined,paraffin,,kerosene,9
 puerto-montt,10101,other,stud-unlined,firewood,,wood,43
 puerto-montt,10101,other,stud-unlined,electricity,,electric,10
 puerto-montt,10101,other,stud-unlined,does not heat,,,9
-coyhaique,11101,flat,concrete,gas,,lpg,78
-coyhaique,11101,flat,concrete,paraffin,,kerosene,200
-coyhaique,11101,flat,concrete,firewood,,wood,2
-coyhaique,11101,flat,concrete,pellet,,pellet,14
-coyhaique,11101,flat,concrete,electricity,,electric,92
-coyhaique,11101,flat,concrete,does not heat,,,8
+coyhaique,11101,flat,concrete,gas,concrete-flat,lpg,78
+coyhaique,11101,flat,concrete,paraffin,concrete-flat,kerosene,200
+coyhaique,11101,flat,concrete,firewood,concrete-flat,wood,2
+coyhaique,11101,flat,concrete,pellet,concrete-flat,pellet,14
+coyhaique,11101,flat,concrete,electricity,concrete-flat,electric,92
+coyhaique,11101,flat,concrete,does not heat,concrete-flat,,8
 coyhaique,11101,flat,masonry,gas,flat,lpg,11
 coyhaique,11101,flat,masonry,paraffin,flat,kerosene,33
 coyhaique,11101,flat,masonry,firewood,flat,wood,5
@@ -401,15 +401,15 @@ coyhaique,11101,other,stud-unlined,paraffin,,kerosene,2
 coyhaique,11101,other,stud-unlined,firewood,,wood,35
 coyhaique,11101,other,stud-unlined,pellet,,pellet,1
 coyhaique,11101,other,stud-unlined,does not heat,,,1
-santiago,13101,flat,concrete,undeclared,,,22
-santiago,13101,flat,concrete,gas,,lpg,15276
-santiago,13101,flat,concrete,paraffin,,kerosene,4071
-santiago,13101,flat,concrete,firewood,,wood,9
-santiago,13101,flat,concrete,pellet,,pellet,14
-santiago,13101,flat,concrete,charcoal,,brazier,27
-santiago,13101,flat,concrete,electricity,,electric,94423
-santiago,13101,flat,concrete,other,,,1448
-santiago,13101,flat,concrete,does not heat,,,37674
+santiago,13101,flat,concrete,undeclared,concrete-flat,,22
+santiago,13101,flat,concrete,gas,concrete-flat,lpg,15276
+santiago,13101,flat,concrete,paraffin,concrete-flat,kerosene,4071
+santiago,13101,flat,concrete,firewood,concrete-flat,wood,9
+santiago,13101,flat,concrete,pellet,concrete-flat,pellet,14
+santiago,13101,flat,concrete,charcoal,concrete-flat,brazier,27
+santiago,13101,flat,concrete,electricity,concrete-flat,electric,94423
+santiago,13101,flat,concrete,other,concrete-flat,,1448
+santiago,13101,flat,concrete,does not heat,concrete-flat,,37674
 santiago,13101,flat,masonry,undeclared,flat,,3
 santiago,13101,flat,masonry,gas,flat,lpg,2728
 santiago,13101,flat,masonry,paraffin,flat,kerosene,710

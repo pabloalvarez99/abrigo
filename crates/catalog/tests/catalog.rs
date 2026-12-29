@@ -124,3 +124,18 @@ fn the_two_storey_house_has_the_surveyed_wall() {
         - s.door_area_m2;
     assert!((wall / 199.8 - 1.0).abs() < 0.03, "{wall}");
 }
+
+#[test]
+fn the_concrete_flat_has_the_surveyed_wall() {
+    // CDT/In-Data 2019, p. 303: 33.2 m2 of outside wall, U 3.8 (p. 275).
+    let s = houses()
+        .into_iter()
+        .find(|h| h.id == "concrete-flat")
+        .expect("concrete-flat")
+        .spec;
+    let outside = s.width_m + s.floor_area_m2 / s.width_m;
+    let wall = outside * s.ceiling_height_m - s.window_area_m2.iter().sum::<f64>();
+    assert!((wall / 33.2 - 1.0).abs() < 0.03, "{wall}");
+    let u = 1.0 / (0.17 + s.walls[0].thickness_m / s.walls[0].material.conductivity);
+    assert!((u - 3.8).abs() < 0.1, "{u}");
+}

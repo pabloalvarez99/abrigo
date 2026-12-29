@@ -14,6 +14,8 @@ export const SOURCES_ES: Record<string, string> = {
     "Casa tipo: CDT/In-Data 2019 (tipología 2); forma, composición y filtraciones de aire supuestas",
   "CDT/In-Data 2019 areas and wall types; which side is extended is assumed":
     "Casa ampliada: superficies y tipos de muro de CDT/In-Data 2019; qué lado es el ampliado es un supuesto",
+  "CDT/In-Data 2019, tipología 8; assumed air leakage and which sides are shared":
+    "Departamento tipo: CDT/In-Data 2019 (tipología 8); filtraciones de aire y lados compartidos supuestos",
   "Typical rating, estimated": "Potencia y rendimiento típicos de la estufa, estimados",
   "Estimate from SERNAC firewood surveys, 25 % moisture": "Precio de la leña: estimado a partir de estudios del SERNAC, con 25 % de humedad",
   "Estimate: get a quote": "Costo estimado: pide cotización",

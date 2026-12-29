@@ -38,6 +38,7 @@ HOUSES = {
     ("house", "stud-unlined"): "timber",
     ("house", "earth"): "adobe",
     ("flat", "masonry"): "flat",
+    ("flat", "concrete"): "concrete-flat",
 }
 
 
