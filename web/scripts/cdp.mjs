@@ -48,6 +48,26 @@ export async function serve({ pick = freePort } = {}) {
   throw new Error(`preview server did not start in three tries; the last one said:\n${said}`);
 }
 
+// Browsers are tied to this process: however it ends, the process group opened here goes with it.
+// Nothing is looked for by name. SIGKILL of this process cannot be covered: nothing runs then.
+const running = new Set();
+// Windows has no process groups to signal: only the browser itself is killed there.
+const grouped = process.platform !== "win32";
+const sweep = () => running.forEach((end) => end());
+process.on("exit", sweep);
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.once(signal, () => {
+    sweep();
+    process.kill(process.pid, signal);
+  });
+}
+function killGroup(child) {
+  try {
+    if (grouped) process.kill(-child.pid, "SIGKILL");
+    else child.kill("SIGKILL");
+  } catch {} // Already gone.
+}
+
 function chromiumPath() {
   const names = ["chromium", "chromium-browser", "google-chrome"];
   const found = process.env.CHROME ?? names.flatMap((n) => process.env.PATH.split(delimiter).map((d) => join(d, n))).find(existsSync);
@@ -65,7 +85,23 @@ export async function browser({ blockStorage = false } = {}) {
   const chrome = spawn(chromiumPath(), [
     "--headless", "--disable-gpu", "--remote-debugging-port=0", "--hide-scrollbars",
     `--user-data-dir=${profile}`, "about:blank",
-  ]);
+  ], { detached: grouped });
+  // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
+  // Chromium's helpers may still be writing: a failed cleanup is retried at exit, never a failed check.
+  const remove = () => {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {}
+  };
+  const end = () => {
+    killGroup(chrome);
+    remove();
+  };
+  running.add(end);
+  chrome.once("exit", () => {
+    end();
+    running.delete(end);
+  });
   const endpoint = await new Promise((resolve) => chrome.stderr.on("data", (d) => {
     const m = /DevTools listening on (ws:\S+)/.exec(String(d));
     if (m) resolve(m[1]);
@@ -103,17 +139,8 @@ export async function browser({ blockStorage = false } = {}) {
     return result.value;
   };
   await send("Runtime.enable");
-  // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
-  // Chromium's helpers may still be writing: a failed cleanup is retried at exit, never a failed check.
-  const remove = () => {
-    try {
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    } catch {}
-  };
-  process.once("exit", remove);
   const close = () => {
     ws.close();
-    chrome.once("exit", remove);
     chrome.kill();
   };
   return { send, run, close, errors };
