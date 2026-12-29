@@ -12,6 +12,7 @@ mod houses;
 mod material;
 mod measured;
 mod prices;
+mod stoves;
 mod subsidies;
 pub mod typical;
 
@@ -24,6 +25,9 @@ pub use houses::{HouseKind, houses};
 pub use material::{Layer, Material, materials};
 pub use measured::{Measured, measured_heating, usual_heated_fraction};
 pub use prices::{Price, fuel_price};
+pub use stoves::{
+    STOVE_EFFICIENCY_SOURCE, WOOD_STOVES, WoodStove, unknown_stove_efficiency, wood_stove_shares,
+};
 pub use subsidies::{SUBSIDIES, Subsidy, UF_CLP};
 
 /// Where a figure comes from.

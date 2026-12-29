@@ -71,6 +71,8 @@ pub fn district(
         // Said only so the rule lets the works through: they are in the plan.
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        // Works start only after each stove and flue is checked at the home.
+        flue_checked: Answer::Yes,
     };
     let mut works: Vec<Work> = WORKS
         .into_iter()

@@ -42,6 +42,7 @@ fn real() -> Vec<Appraisal> {
         water_heater: Answer::No,
         vents: Answer::No,
         co_alarm: Answer::No,
+        flue_checked: Answer::Yes,
     };
     let spec = house(Fuel::Electricity, false);
     appraise_all(&winter(), &spec, flames, &|_| Some(200.0))
@@ -90,6 +91,7 @@ fn noise_inside_the_margins_never_reverses_a_sure_order() {
 #[test]
 fn two_things_the_data_cannot_tell_apart_share_their_places() {
     let like = |measure, saving: (f64, f64, f64)| Appraisal {
+        refused_first: None,
         measure,
         kind: Kind::Saving,
         needed: false,
@@ -152,6 +154,7 @@ fn dangers_lead_and_are_not_told_by_their_yield() {
         water_heater: Answer::No,
         vents: Answer::No,
         co_alarm: Answer::No,
+        flue_checked: Answer::Yes,
     };
     let spec = house(Fuel::Kerosene, false);
     let out = order(
@@ -194,6 +197,7 @@ fn a_dearer_fuel_is_never_offered_as_a_gain() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let spec = house(Fuel::Firewood, true);
     let price = |f| Some(if f == Fuel::Electricity { 250.0 } else { 35.0 });
@@ -222,6 +226,7 @@ fn a_cooker_without_confirmed_vents_refuses_the_works() {
             water_heater: Answer::No,
             vents: said,
             co_alarm: said,
+            flue_checked: Answer::Yes,
         };
         let spec = house(Fuel::Electricity, false);
         let price = |_| Some(200.0);
@@ -283,6 +288,7 @@ fn a_neighbourhood_pays_for_the_heat_its_new_vents_let_out() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let saving = |plan: &[Measure]| {
         abrigo_thermal::assess(&winter(), &spec, flames, plan, &price)

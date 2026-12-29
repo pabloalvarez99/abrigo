@@ -20,13 +20,16 @@ fn all_flames() -> impl Iterator<Item = Flames> {
         ANSWERS.into_iter().flat_map(move |other_stove| {
             ANSWERS.into_iter().flat_map(move |gas_cooker| {
                 ANSWERS.into_iter().flat_map(move |water_heater| {
-                    PROTECTION.into_iter().map(move |(vents, co_alarm)| Flames {
-                        brazier,
-                        other_stove,
-                        gas_cooker,
-                        water_heater,
-                        vents,
-                        co_alarm,
+                    PROTECTION.into_iter().flat_map(move |(vents, co_alarm)| {
+                        ANSWERS.into_iter().map(move |flue_checked| Flames {
+                            brazier,
+                            other_stove,
+                            gas_cooker,
+                            water_heater,
+                            vents,
+                            co_alarm,
+                            flue_checked,
+                        })
                     })
                 })
             })
@@ -48,7 +51,7 @@ const WORK_ON_THE_ENVELOPE: [Measure; 5] = [
 const WARM: Option<f64> = Some(21.0);
 
 /// Every main heater × every answer about the other four fires × every set of
-/// measures: 3 × 81 × 5 × 32768 cases.
+/// measures: 3 × 81 × 5 × 3 × 32768 cases.
 #[test]
 fn no_combination_seals_a_house_without_solving_combustion_and_air() {
     let subsets: Vec<Vec<Measure>> = (0u32..1 << Measure::ALL.len())
@@ -88,6 +91,12 @@ fn no_combination_seals_a_house_without_solving_combustion_and_air() {
                 if plan.iter().any(works) || r.plan.leakage_factor() < 1.0 {
                     sealed += 1;
                     assert!(!unsafe_fire, "{main:?} {flames:?} {wanted:?}");
+                    // Today's flued heater, kept: somebody must have checked it.
+                    let kept = !wanted.iter().any(|m| m.replaces_heater_with().is_some());
+                    assert!(
+                        !(kept && main == Combustion::Flued) || flames.flue_checked == Answer::Yes,
+                        "{flames:?} {wanted:?}"
+                    );
                     let vented = flames.vents == Answer::Yes;
                     let alarmed = flames.co_alarm == Answer::Yes;
                     if flames.gas_cooker == Answer::No {
@@ -141,7 +150,7 @@ fn no_combination_seals_a_house_without_solving_combustion_and_air() {
             }
         }
     }
-    assert_eq!(cases, 3 * 81 * 5 * 32_768);
+    assert_eq!(cases, 3 * 81 * 5 * 3 * 32_768);
     // The rule is not satisfied by refusing everything.
     assert!(sealed > 0);
 }
@@ -166,6 +175,7 @@ fn a_typical_paraffin_house_has_a_way_to_seal() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let r = review(
         Combustion::Indoors,
@@ -243,6 +253,7 @@ fn nobody_in_a_cold_home_is_told_to_turn_the_heating_down() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     for bits in 0..1u32 << Measure::ALL.len() {
         let wanted: Vec<Measure> = Measure::ALL
@@ -275,6 +286,7 @@ fn each_fire_is_handled_as_decided() {
         water_heater: Answer::No,
         vents: Answer::Unknown,
         co_alarm: Answer::Unknown,
+        flue_checked: Answer::Yes,
     };
     let cooker = Flames {
         gas_cooker: Answer::Yes,
@@ -356,6 +368,7 @@ fn first_steps_fit_the_house() {
         water_heater: Answer::No,
         vents: Answer::No,
         co_alarm: Answer::No,
+        flue_checked: Answer::Yes,
     };
     let ids = |fuel, unflued, flames| -> Vec<&str> {
         first_steps(fuel, unflued, flames)

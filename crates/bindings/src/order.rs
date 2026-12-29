@@ -62,6 +62,7 @@ fn range(v: &Value) -> Option<Range> {
 
 fn appraisal(item: &Value) -> Option<Appraisal> {
     Some(Appraisal {
+        refused_first: None,
         measure: Measure::from_id(item["id"].as_str()?)?,
         kind: match item["kind"].as_str()? {
             "safety" => Kind::Safety,

@@ -73,7 +73,12 @@ export async function browser({ blockStorage = false } = {}) {
       });
       ws.send(JSON.stringify({ id: mine, method, params }));
     });
-  const run = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
+  // A script that fails inside the page must fail the check, not leave it half done.
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
   await send("Runtime.enable");
   // Each profile is tens of megabytes: remove it, or a day of runs fills the disk.
   // Chromium's helpers may still be writing: a failed cleanup is retried at exit, never a failed check.

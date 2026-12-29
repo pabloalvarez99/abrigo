@@ -38,7 +38,7 @@ example results. Outside:
 
 Those examples are **not a pass criterion**. The criteria that exist are for the
 four annual loads, and all four are within them. The claim of validation stays
-BESTEST 1995. A second reader (`datos`) redid the count from the table below.
+BESTEST 1995. A second reader redid the count from the table below.
 
 Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
 Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
@@ -70,14 +70,12 @@ acceptance criteria**. "A3" is the normative acceptance range in
 | 13 | 900FF hourly maximum, °C | 44.27 | 43.3 | 46.0 | B8-5 | yes | none | |
 | 14 | 900FF annual mean, °C | 24.55 | 24.5 | 25.7 | B8-5 | yes | none | |
 
-**Why `sol` and `motor` got different counts.** One input: the floor. `sol`'s run
-(0.5 air changes) kept the 1995 floor over ground held at 10 °C; there only row
-8 is outside (1.823). `motor` then put outdoor air under the floor, as
-§5.2.1.5.1 of the [specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
-asks; rows 1, 8 and 12 are outside. The first "all inside" of `motor` also used
-0.414 air changes, which §5.2.1.6.1 and Annex B3.1 give only to programs
-assuming sea-level density: ours already lowers it, so it counted the altitude
-twice.
+**Two inputs move the count.** The floor faces outdoor air, as §5.2.1.5.1 of the
+[specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
+asks; over ground at 10 °C, as in 1995, only row 8 is outside (1.823). Air
+changes are 0.5: the 0.414 of §5.2.1.6.1 and Annex B3.1 is for programs that
+assume sea-level density, and ours already lowers it, so using it would count the
+altitude twice.
 
 **Not covered.** Only cases 600, 900 and their free-float runs of the many the
 standard asks for, including the case-difference ranges, so this is no statement
@@ -149,15 +147,18 @@ the heat of one home, so the second is the closer one.
 | city | simulated / surveyed home | / one appliance |
 |---|---|---|
 | Santiago | 0.87 | 1.52 |
-| Concepción | 1.29 | 0.91 |
-| Temuco | 0.90 | 0.83 |
-| Puerto Montt | 0.64 | 0.59 |
-| Coyhaique | 0.68 | 0.98 |
+| Concepción | 1.91 | 1.35 |
+| Temuco | 1.15 | 1.06 |
+| Puerto Montt | 0.88 | 0.81 |
+| Coyhaique | 1.00 | 1.43 |
 
-The test holds each city between the two yardsticks, within 25 %; Puerto Montt
-falls below both.
+Wood burns in each city's own mix of stoves (`STOVES.md`), which replaced an
+efficiency of 0.65 for every stove. **Concepción is outside, far above, and the
+cause is unknown.** The sensitivity table that follows was run before this, with
+0.65.
 
-Each row below changes **one** thing, ratio to the whole home:
+Each row below changes **one** thing, ratio to the whole home, run with 0.65
+for every wood stove:
 
 | change | Santiago | Puerto Montt |
 |---|---|---|
@@ -176,6 +177,9 @@ Each row below changes **one** thing, ratio to the whole home:
 a whole house against one appliance, where many homes run two. What is left is
 within what hours, temperature and weather move it, so it cannot be narrowed
 further with these data.
+
+With the city's own mix of stoves Puerto Montt is now at 0.88, inside the band
+(`STOVES.md`). What follows is the earlier search, with 0.65.
 
 **Puerto Montt: not explained with public data** (the likeliest cause, stove
 efficiency, is in [GAP.md](GAP.md)). No single change
@@ -227,12 +231,31 @@ should do better; it has not been measured with this version.
 ## Summer heat: simulated, not measured
 
 `cargo run --release -p abrigo-thermal --example summer`: hours above 27 °C in
-December to February, house running free. Shade outside the windows removes
-most of them; opening at night helps much less, least of all in the light timber
-house. Nothing here has been compared with a measured house. The figures assume
-windows shut by day and no shade from neighbours or trees, so they lean high,
-and the strength of each habit (sun let through, air changes) is assumed.
-Shade left up in winter adds heating: 5 to 28 % of July in the brick and timber
-houses over the five cities, 3 to 12 % in the semi-detached one. It must come
-down. Flats are left out: with windows always shut the model has them hot every
-hour.
+December to February, house running free, with a range for each figure.
+Nothing here has been compared with a measured house.
+
+| Santiago, central figure | brick | timber | adobe |
+|---|---|---|---|
+| as it is | 982 | 964 | 1101 |
+| curtains closed by day | 799 | 813 | 828 |
+| shade outside the windows | **470** | **583** | **327** |
+| windows open at night | 832 | 886 | 880 |
+| roof painted light | 834 | 850 | 886 |
+| outside shade and night air | **420** | **569** | **273** |
+
+Shade outside the windows does the most. Opening at night and a light roof help
+about equally in these three; the semi-detached house is the exception, where a
+light roof does the most (367 h to 114).
+
+**What each costs in winter.** Outside shade left up adds 3 to 40 % to July's
+heating, depending on house and city: it must come down. A painted roof stays
+and costs 0.6 to 7 % every July. None of these closes a house or takes air away.
+Painting is work at height, and roofing sheets older than 2001 may hold
+asbestos (banned by [DS 656](https://www.bcn.cl/leychile/navegar?idNorma=180143)):
+the engine sends that caution with the option.
+
+The figures assume windows shut by day and no shade from neighbours or trees, so
+they lean high; how much sun each habit lets through, the air through open
+windows and the roof's absorptance (0.6 today, 0.25-0.45 painted) are assumed.
+A roof that is already light gains nothing. Flats are left out: with windows
+always shut the model has them hot every hour.

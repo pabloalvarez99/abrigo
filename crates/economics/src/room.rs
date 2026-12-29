@@ -7,8 +7,8 @@
 //! the options that seal or insulate.
 
 use abrigo_catalog::{Climate, Fuel, HouseSpec, measure_cost};
-use abrigo_thermal::safety::{Answer, Flames, MIN_HEALTHY_C, Measure, Reason};
-use abrigo_thermal::{Assessment, ONE_ROOM, Range, assess_one_room};
+use abrigo_thermal::safety::{Answer, Flames, MIN_HEALTHY_C, Measure, Reason, Step, room_steps};
+use abrigo_thermal::{Assessment, MouldRisk, ONE_ROOM, Range, assess_one_room};
 
 /// Months of July-like heating in a winter (assumed, and on the high side).
 pub const WINTER_MONTHS: f64 = 4.0;
@@ -26,12 +26,16 @@ pub struct RoomOption {
     pub monthly_clp: Option<Range>,
     /// `upfront_clp` plus [`WINTER_MONTHS`] of running it.
     pub winter_clp: Option<Range>,
+    /// Mould in the coldest room, the unheated ones included.
+    pub mould_risk: MouldRisk,
     /// The central estimate keeps at least [`MIN_HEALTHY_C`] while heating.
     pub healthy: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomPlan {
+    /// What to do and watch for, each with its official page.
+    pub steps: Vec<Step>,
     /// What has to go before heating the room, whatever else is chosen.
     pub first: Vec<Measure>,
     /// Healthy ones first, then by the cost of a winter.
@@ -110,7 +114,7 @@ pub fn warm_one_room(
     let first = obligatory(spec, flames);
     let room = room_of(spec);
     // A heater that vents into the room has to be replaced by one that does not.
-    let heaters: &[Option<Measure>] = if spec.heater.vents_indoors() {
+    let heaters: &[Option<Measure>] = if spec.heater.vents_indoors() || spec.open_stove {
         &[Some(ElectricHeater), Some(FluedHeater), Some(HeatPump)]
     } else {
         &[None, Some(HeatPump)]
@@ -126,12 +130,21 @@ pub fn warm_one_room(
         .iter()
         .flat_map(|heater| extras.iter().map(move |extra| (heater, extra)))
         .map(|(heater, extra)| {
-            let wanted = first
+            let mut wanted: Vec<Measure> = first
                 .iter()
                 .chain(heater.iter())
                 .chain(*extra)
                 .copied()
                 .collect();
+            // Where something burns in the home of a sleeper, an alarm, asked
+            // for by the rule or not.
+            let burns = match heater {
+                Some(m) => *m == FluedHeater,
+                None => spec.heater.fuel.is_combustion(),
+            };
+            if burns && flames.co_alarm != Answer::Yes {
+                wanted.push(Measure::CoAlarm);
+            }
             let (measures, out) = with(climate, spec, flames, wanted, price);
             let upfront = measures
                 .iter()
@@ -170,6 +183,7 @@ pub fn warm_one_room(
                 upfront_clp: upfront,
                 monthly_clp: out.monthly_clp,
                 winter_clp: winter,
+                mould_risk: out.humidity.mould_risk,
                 healthy: out.comfort.heating_c.mid >= MIN_HEALTHY_C,
             }
         })
@@ -184,6 +198,7 @@ pub fn warm_one_room(
     wanted.push(NightCurtains);
     let unheated_c = assess_one_room(climate, &cold, flames, &wanted, price).indoor_c;
     RoomPlan {
+        steps: room_steps(spec.heater.fuel, spec.heater.vents_indoors(), flames),
         first,
         options,
         unheated_c,

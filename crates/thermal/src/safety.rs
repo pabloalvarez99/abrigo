@@ -63,6 +63,8 @@ pub struct Flames {
     pub vents: Answer,
     /// A carbon monoxide alarm already fitted. Only "yes" counts.
     pub co_alarm: Answer,
+    /// Today's flued heater and its flue have been checked. Only "yes" counts.
+    pub flue_checked: Answer,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -274,6 +276,10 @@ impl Measure {
 pub enum Reason {
     /// The main heater burns into the room.
     BurnsIndoors,
+    /// A wood stove that can send smoke back, or an unidentified one.
+    OpenStove,
+    /// Nobody has said that today's flued heater and its flue were checked.
+    FlueUnchecked,
     Brazier,
     SecondStove,
     WaterHeater,
@@ -298,6 +304,12 @@ pub const MIN_HEALTHY_C: f64 = 18.0;
 impl Reason {
     pub fn text_es(self) -> &'static str {
         match self {
+            Reason::FlueUnchecked => {
+                "Antes de sellar o aislar, un instalador tiene que revisar tu estufa y su cañón: uno tapado o mal puesto devuelve monóxido a una casa cerrada. Si no sabes si se revisó, cuenta como que no."
+            }
+            Reason::OpenStove => {
+                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a una casa cerrada. Si no sabes qué estufa es, dilo eligiendo su dibujo; hasta entonces no se sella ni se aísla."
+            }
             Reason::BurnsIndoors => {
                 "Tu estufa bota los gases dentro de la casa. Si la sellas o la aíslas, el monóxido de carbono se puede acumular y matar. Primero cambia la estufa."
             }
@@ -326,6 +338,12 @@ impl Reason {
 
     pub fn text_en(self) -> &'static str {
         match self {
+            Reason::FlueUnchecked => {
+                "Before sealing or insulating, have an installer check your stove and its flue: a blocked or badly fitted one sends carbon monoxide back into a closed house. Not knowing whether it was checked counts as no."
+            }
+            Reason::OpenStove => {
+                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into a closed house. If you do not know which stove yours is, pick its drawing; until then nothing is sealed or insulated."
+            }
             Reason::BurnsIndoors => {
                 "Your heater vents its gases into the house. Sealed or insulated, carbon monoxide can build up and kill. Replace it first."
             }
@@ -356,6 +374,8 @@ impl Reason {
 /// What still burns once the plan is done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Warning {
+    /// A wood stove that can send smoke back, or an unidentified one.
+    OpenStove,
     /// The main heater vents into the room.
     BurnsIndoors,
     Brazier,
@@ -385,7 +405,7 @@ pub enum Warning {
 impl Warning {
     pub fn code(self) -> &'static str {
         match self {
-            Warning::BurnsIndoors => "co-indoors",
+            Warning::BurnsIndoors | Warning::OpenStove => "co-indoors",
             Warning::Brazier => "co-brazier",
             Warning::SecondStove => "co-second-stove",
             Warning::WaterHeater => "co-water-heater",
@@ -406,7 +426,8 @@ impl Warning {
     /// (SEC and Ministry of Energy, Chile) or backdrafting (US EPA, archived).
     pub fn source_url(self) -> &'static str {
         match self {
-            Warning::NoExtractorFlue
+            Warning::OpenStove
+            | Warning::NoExtractorFlue
             | Warning::NoExtractor
             | Warning::SubsidyExtractor
             | Warning::SubsidyExtractorCooker => {
@@ -431,6 +452,9 @@ impl Warning {
 
     pub fn text_es(self) -> &'static str {
         match self {
+            Warning::OpenStove => {
+                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+            }
             Warning::BurnsIndoors => {
                 "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
             }
@@ -438,7 +462,7 @@ impl Warning {
                 "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
             }
             Warning::SecondStove => {
-                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila."
+                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña."
             }
             Warning::WaterHeater => {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
@@ -447,7 +471,7 @@ impl Warning {
                 "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
             Warning::FluedFire => {
-                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
+                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
             }
             Warning::NoExtractorFlue => {
                 "No uses extractor de aire ni campana de cocina mientras algo esté quemando: pueden devolver los gases del cañón hacia adentro. Ventila con rejillas permanentes."
@@ -478,14 +502,17 @@ impl Warning {
 
     pub fn text_en(self) -> &'static str {
         match self {
+            Warning::OpenStove => {
+                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131."
+            }
             Warning::BurnsIndoors => {
-                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call emergency services (131 in Chile)."
+                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
             }
             Warning::Brazier => {
                 "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
             }
             Warning::SecondStove => {
-                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room."
+                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood."
             }
             Warning::WaterHeater => {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
@@ -494,7 +521,7 @@ impl Warning {
                 "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open."
             }
             Warning::FluedFire => {
-                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."
+                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
             }
             Warning::NoExtractorFlue => {
                 "Do not run an extractor fan or cooker hood while anything is burning: it can pull flue gases back inside. Ventilate with permanent vents."
@@ -590,6 +617,68 @@ const WATER_HEATER_ROOM: Step = Step {
     source_url: SEC_FUELS,
 };
 
+/// SENAPRED winter advice (read 2026-12-29).
+const SENAPRED: &str = "https://www.senapred.gob.cl/invierno/";
+/// MINVU home ventilation guide (read 2026-12-29).
+const VENTILATION_GUIDE: &str =
+    "https://www.minvu.gob.cl/wp-content/uploads/2020/09/Guia-ventilacion.pdf";
+/// MINVU, DITEC, condensation in homes (read 2026-12-29).
+const CONDENSATION: &str =
+    "https://www.minvu.gob.cl/wp-content/uploads/2025/11/Condensacion_DITEC.pdf";
+
+const ROOM_NO_BRAZIER: Step = Step {
+    id: "room-no-brazier",
+    text_es: "Nunca un brasero en una pieza cerrada: sus gases pueden matar.",
+    text_en: "Never a brazier in a closed room: its gases can kill.",
+    source_url: SENAPRED,
+};
+const ROOM_SYMPTOMS: Step = Step {
+    id: "room-symptoms",
+    text_es: "Si hay dolor de cabeza, náuseas o mareos: apaga, ventila, sal y llama al 131.",
+    text_en: "Headache, nausea or dizziness: put it out, air the place, get out and call 131.",
+    source_url: SEC_HEATING,
+};
+const ROOM_ELECTRIC: Step = Step {
+    id: "room-electric",
+    text_es: "Estufa eléctrica: con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño.",
+    text_en: "Electric heater: with the SEC seal, never on an overloaded extension lead, never in a bathroom.",
+    source_url: ENERGY,
+};
+const ROOM_NO_DRYING: Step = Step {
+    id: "room-no-drying",
+    text_es: "No seques ropa dentro de la casa; si no hay otra, que sea con buena ventilación.",
+    text_en: "Do not dry clothes indoors; if there is no other way, with good ventilation.",
+    source_url: VENTILATION_GUIDE,
+};
+const ROOM_AIR_OTHERS: Step = Step {
+    id: "room-air-others",
+    text_es: "Ventila toda la casa tres veces al día, también las piezas sin calefacción; con frío, cerca del mediodía.",
+    text_en: "Air the whole home three times a day, unheated rooms too; in cold weather, around noon.",
+    source_url: VENTILATION_GUIDE,
+};
+const ROOM_MOULD: Step = Step {
+    id: "room-mould",
+    text_es: "Las piezas frías juntan condensación, y con ella moho y hongos: míralas, sobre todo esquinas y detrás de los muebles.",
+    text_en: "Cold rooms collect condensation, and with it mould: look, above all at corners and behind furniture.",
+    source_url: CONDENSATION,
+};
+
+/// For keeping only the room one sleeps in warm: what to do against the fires,
+/// then against the damp of the rooms left cold. The 131 is SAMU.
+#[must_use]
+pub fn room_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
+    let mut steps = first_steps(fuel, unflued, flames);
+    steps.extend([
+        ROOM_NO_BRAZIER,
+        ROOM_SYMPTOMS,
+        ROOM_ELECTRIC,
+        ROOM_NO_DRYING,
+        ROOM_AIR_OTHERS,
+        ROOM_MOULD,
+    ]);
+    steps
+}
+
 /// What to do at once, in order, for a house with this main heater.
 /// `unflued`: it releases its fumes inside. Unanswered questions count as yes.
 pub fn first_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
@@ -663,6 +752,47 @@ pub fn subsidy_caution(main: Combustion, flames: Flames) -> Option<Warning> {
             .assumed()
             .then_some(Warning::SubsidyExtractorCooker)
     }
+}
+
+/// Refuses whatever is left of a review that would close the house: for a wood
+/// stove that is open or unidentified. It runs after [`review`] so that the
+/// house keeps its own warnings and its other reasons for refusing.
+#[must_use]
+pub fn around_open_stove(mut reviewed: Review) -> Review {
+    // A plan that replaces the stove is judged on what replaces it.
+    let replaced = reviewed
+        .plan
+        .measures
+        .iter()
+        .any(|m| m.replaces_heater_with().is_some());
+    if !replaced {
+        for (_, reason) in &mut reviewed.blocked {
+            if *reason == Reason::FlueUnchecked {
+                *reason = Reason::OpenStove;
+            }
+        }
+        reviewed.plan.warnings.insert(0, Warning::OpenStove);
+        reviewed.plan.measures.retain(|&m| {
+            if m.may_seal() {
+                reviewed.blocked.push((m, Reason::OpenStove));
+            }
+            !m.may_seal()
+        });
+    }
+    reviewed
+}
+
+/// Refuses whatever is left of a review that would close the house, whatever
+/// heater the plan installs: for an answer that contradicts itself.
+#[must_use]
+pub fn close_nothing(mut reviewed: Review, why: Reason) -> Review {
+    reviewed.plan.measures.retain(|&m| {
+        if m.may_seal() {
+            reviewed.blocked.push((m, why));
+        }
+        !m.may_seal()
+    });
+    reviewed
 }
 
 /// Splits the wanted measures into a safe plan and refusals. `main` is the main
@@ -739,6 +869,12 @@ pub fn review(
         (
             !alarmed && (cooker || (main == Combustion::Flued && !has(Measure::CoAlarm))),
             Reason::NoCoAlarm,
+        ),
+        // Last, so that the house keeps saying what else it lacks. A heater
+        // the plan itself installs is not today's.
+        (
+            after.is_none() && main == Combustion::Flued && flames.flue_checked != Answer::Yes,
+            Reason::FlueUnchecked,
         ),
     ]
     .into_iter()

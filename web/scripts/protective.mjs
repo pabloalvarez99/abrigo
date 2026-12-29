@@ -3,7 +3,7 @@
 import { browser, serve } from "./cdp.mjs";
 import { note } from "./gate.mjs";
 import { scenes, texts } from "./protective-texts.mjs";
-import { arrive, waiter } from "./scene.mjs";
+import { arrive, RANKED, waiter } from "./scene.mjs";
 
 // Runs in the page. Positions are those of the page as it opens, unscrolled.
 const inspect = `(entry, say) => {
@@ -14,7 +14,7 @@ const inspect = `(entry, say) => {
   const problems = [];
   scrollTo(0, 0);
   const about = document.querySelector(entry.about);
-  const block = el.closest("#air, #now, .measure, .fires, #notes, .caveat") ?? el;
+  const block = el.closest("#life, #air, #now, .measure, .fires, #notes, .caveat") ?? el;
   if (!about) problems.push("has nothing to be above: " + entry.about);
   else if (block.getBoundingClientRect().top > about.getBoundingClientRect().top + 1)
     problems.push("starts below what it warns about");
@@ -24,7 +24,7 @@ const inspect = `(entry, say) => {
   if (!box || box.width < 100 || box.height < 12 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) problems.push("is not visible");
   else {
     const hit = document.elementFromPoint(box.left + Math.min(box.width / 2, 60), box.top + 8);
-    if (!hit || !(el.contains(hit) || hit.contains(el))) problems.push("is covered");
+    if (!hit || !(el.contains(hit) || hit.contains(el))) problems.push("is covered by " + (hit ? hit.tagName + "#" + hit.id + "." + hit.getAttribute("class") : "nothing: off the screen") + " (box " + Math.round(box.top) + " to " + Math.round(box.bottom) + " of " + innerHeight + ")");
   }
   if (entry.url && ![...el.querySelectorAll("a")].some((a) => a.getAttribute("href") === entry.url)) problems.push("lost its official link " + entry.url);
   return problems;
@@ -42,14 +42,24 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
     const until = waiter(run);
     for (const [name, scene] of Object.entries(scenes)) {
       const here = texts.filter((t) => t.scene === name);
+      const started = Date.now();
       await arrive({ send, run }, url, lang, scene);
-      // Wait for the answers and the ranking; what never shows up is then reported as missing.
-      await until(`${JSON.stringify(here.map((t) => t[lang]))}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && !!document.querySelector("#top .measure")`);
+      // Wait for every text of the scene and for the ranked cards.
+      const absent = `${JSON.stringify(here.map((t) => [t.id, t[lang]]))}.filter(([, s]) => !document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)).map(([id]) => id)`;
+      const ready = await until(`${absent}.length === 0 && ${RANKED}`);
+      console.log(`${screen} ${lang} ${name}: ${Date.now() - started} ms${ready ? "" : " TIMED OUT"}`);
+      if (!ready) failures.push(`${screen} ${lang} scene ${name} never arrived: ${JSON.stringify(await run(`({ missing: ${absent}, ranked: ${RANKED}, ranking: document.querySelector("#ranking").textContent })`))}`);
       const look = async (entry, when) => {
         checked++;
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);
       };
       for (const entry of here.filter((t) => t.leads)) await look(entry, " (before opening anything)");
+      for (const id of scene.refused ?? []) {
+        checked++;
+        const advised = await run(`(()=>{const c=document.querySelector('.measure[data-id="${id}"]');const name=c.querySelector('[id^=name-]').textContent;
+          return !c.querySelector('[data-why]').textContent || !!c.closest('#top') && !c.classList.contains('refused') || [...document.querySelectorAll('#sheet li')].some((li)=>li.textContent.startsWith(name))})()`);
+        if (advised) failures.push(`${screen} ${lang} ${name}: ${id} is advised`);
+      }
       await run("for (const d of document.querySelectorAll('details')) d.open = true");
       for (const entry of here) await look(entry, "");
     }

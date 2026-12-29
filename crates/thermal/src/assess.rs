@@ -9,7 +9,8 @@ use crate::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, 
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{
-    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, review,
+    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, around_open_stove,
+    close_nothing, review,
 };
 use crate::scalar::Scalar;
 use crate::sim::{
@@ -74,6 +75,8 @@ pub struct Variant {
     pub habit: Habit,
     /// Share of the sun that reaches the windows.
     pub sun: f64,
+    /// On the efficiency of today's heater, when its kind is not sure.
+    pub efficiency: f64,
 }
 
 impl Variant {
@@ -93,6 +96,7 @@ impl Variant {
             setpoint_offset,
             habit,
             sun,
+            efficiency: 1.0,
         };
         // A flat between others lives on the sun through its one facade, and in
         // a dense block something often stands in front. The costly end assumes
@@ -590,6 +594,8 @@ struct Use<'a> {
 pub(crate) struct Summering {
     pub(crate) sun_pass: f64,
     pub(crate) window_ach: f64,
+    /// Share of the sun the roof takes in, if it was painted.
+    pub roof_absorptance: Option<f64>,
 }
 
 impl Summering {
@@ -606,6 +612,7 @@ impl Default for Summering {
     fn default() -> Self {
         Self {
             sun_pass: 1.0,
+            roof_absorptance: None,
             window_ach: 0.0,
         }
     }
@@ -613,6 +620,19 @@ impl Default for Summering {
 
 /// Nobody cools a room below this by opening a window.
 const WINDOW_ABOVE_C: f64 = 22.0;
+
+/// The roof outside, painted if `absorptance` says so.
+fn painted(mut b: Building, absorptance: Option<f64>) -> Building {
+    if let Some(a) = absorptance {
+        // The only outside face of the attic.
+        for s in &mut b.surfaces {
+            if s.zone == 1 && s.outside == Outside::Air {
+                s.absorptance_out = a;
+            }
+        }
+    }
+    b
+}
 
 /// Air temperature of the lived-in room through December, January and
 /// February with the heating off.
@@ -623,7 +643,7 @@ pub(crate) fn free_summer(
     habits: Summering,
 ) -> Vec<f64> {
     assert_eq!(climate.hours.len(), 8760);
-    let b = building(spec, &[], 1.0, climate);
+    let b = painted(building(spec, &[], 1.0, climate), habits.roof_absorptance);
     let tune = Tune {
         leakage: variant.leakage,
         conduction: [variant.conduction; 4],
@@ -645,9 +665,10 @@ pub(crate) fn free_summer(
     out[WARMUP_DAYS * 24..].iter().map(|h| h.air_c[0]).collect()
 }
 
-/// July's heat for a house as described whose windows let `sun_pass` through.
-pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass: f64) -> f64 {
-    let b = building(spec, &[], 1.0, climate);
+/// July's heat for a house as described with `summer` left as it was: shade up,
+/// roof painted.
+pub(crate) fn july_heating_left(climate: &Climate, spec: &HouseSpec, summer: Summering) -> f64 {
+    let b = painted(building(spec, &[], 1.0, climate), summer.roof_absorptance);
     // A heater with room to spare: one already flat out would hide the cost.
     let heater = Heater {
         max_w: 1e5,
@@ -661,8 +682,8 @@ pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass:
         ventilation: 0.0,
         habit: Habit::Usual,
         summer: Summering {
-            sun_pass,
-            ..Summering::default()
+            window_ach: 0.0,
+            ..summer
         },
     };
     let span = july();
@@ -1087,10 +1108,16 @@ fn assess_in(
     let before = building(spec, &[], 1.0, climate);
     let suns = suns(climate, july());
 
+    let today = |variant: Variant| Heater {
+        efficiency: spec.heater.efficiency * variant.efficiency,
+        ..spec.heater
+    };
+    let open = spec.open_stove && spec.heater.fuel == Fuel::Firewood;
+
     // The house as it is, today's heater and habits.
     let base = variants.map(|variant| {
         let live = Use {
-            heater: spec.heater,
+            heater: today(variant),
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
             floor_area: spec.floor_area_m2,
@@ -1104,7 +1131,7 @@ fn assess_in(
             &out,
             climate,
             &before,
-            spec.heater,
+            today(variant),
             spec.occupants,
             day,
             (variant.habit, set),
@@ -1125,8 +1152,8 @@ fn assess_in(
 
     let changed_by = |reviewed: &Review| {
         let plan = reviewed.plan.measures();
-        let heater = heater_after(spec.heater, plan);
-        debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());
+        let replaced = heater_after(spec.heater, plan);
+        debug_assert!(combustion(&replaced) == reviewed.plan.main_heater());
         let after = improved(
             spec,
             plan,
@@ -1147,6 +1174,11 @@ fn assess_in(
         [0, 1, 2].map(|i| {
             let variant = variants[i];
             let tune = variant.tune();
+            let heater = if replaced == spec.heater {
+                today(variant)
+            } else {
+                replaced
+            };
             let new_use = Use {
                 heater,
                 heating: Heating::Thermostat(SETPOINT - lowered),
@@ -1163,7 +1195,9 @@ fn assess_in(
                 .0
                 .iter()
                 .map(|h| {
-                    h.heating_w / spec.heater.efficiency * ratio.unwrap_or(0.0) * heater.efficiency
+                    h.heating_w / today(variant).efficiency
+                        * ratio.unwrap_or(0.0)
+                        * heater.efficiency
                 })
                 .collect();
             let fixed_use = Use {
@@ -1198,14 +1232,27 @@ fn assess_in(
 
     // First as if the home were warm enough, then judged by what it would be.
     let main = combustion(&spec.heater);
-    let mut reviewed = review(main, flames, Some(MIN_HEALTHY_C), measures);
+    let judge = |indoor_c| {
+        let reviewed = review(main, flames, indoor_c, measures);
+        let reviewed = if open {
+            around_open_stove(reviewed)
+        } else {
+            reviewed
+        };
+        if spec.doubtful_flue {
+            close_nothing(reviewed, Reason::FlueUnchecked)
+        } else {
+            reviewed
+        }
+    };
+    let mut reviewed = judge(Some(MIN_HEALTHY_C));
     let mut after = changed_by(&reviewed);
     // The coldest hour of the night, not its average, in the least favourable case.
     let coldest = after
         .iter()
         .map(|r| r.0.coldest_c)
         .fold(f64::INFINITY, f64::min);
-    let judged = review(main, flames, Some(coldest), measures);
+    let judged = judge(Some(coldest));
     if judged.plan.measures() != reviewed.plan.measures() {
         after = changed_by(&judged);
     }
@@ -1246,6 +1293,12 @@ fn assess_in(
     let indoor_before_c = range(&|r| r.0.indoor_c);
     let short = range(&|r| r.1.short);
     let mut warnings = reviewed.plan.warnings();
+    // A brazier that is the main heater is a brazier in the house too, whatever
+    // was answered about another one.
+    let kept = !plan.iter().any(|m| m.replaces_heater_with().is_some());
+    if spec.heater.fuel == Fuel::Charcoal && kept && !warnings.contains(&Warning::Brazier) {
+        warnings.push(Warning::Brazier);
+    }
     if indoor_before_c.mid < MIN_HEALTHY_C {
         warnings.push(Warning::ColdHome);
     }
@@ -1267,7 +1320,7 @@ fn assess_in(
         let house = building(spec, &works, leakage, climate);
         let variant = variants[1];
         let live = Use {
-            heater: spec.heater,
+            heater: today(variant),
             heating: Heating::Thermostat(SETPOINT),
             occupants: spec.occupants,
             floor_area: spec.floor_area_m2,
@@ -1280,7 +1333,7 @@ fn assess_in(
             &out,
             climate,
             &house,
-            spec.heater,
+            today(variant),
             spec.occupants,
             day,
             (variant.habit, SETPOINT + variant.setpoint_offset),

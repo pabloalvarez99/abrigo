@@ -24,6 +24,9 @@ fn main() {
                 s.shut.peak_c.mid,
                 100.0 * s.shade_left_up
             );
+            if let Some(cost) = s.light_roof_winter {
+                println!("    light roof: +{:.1} % July every winter", 100.0 * cost);
+            }
             for (what, heat) in &s.relief {
                 let names: Vec<&str> = what.iter().map(|r| r.id()).collect();
                 println!(

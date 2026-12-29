@@ -15,15 +15,19 @@ export interface Catalog {
   sources: Source[];
 }
 
-/** The fires besides the main heater. "unknown" counts as "there is one". */
+/** The fires besides the main heater. "unknown" counts as "there is one", and so does "": not answered yet. */
 export const FLAMES = ["brazier", "otherStove", "gasCooker", "waterHeater"] as const;
 export type Flame = (typeof FLAMES)[number];
 /** Asked only of homes with a gas cooker: what is already installed. */
 export const PRESENT = ["vents", "coAlarm"] as const;
 export type Present = (typeof PRESENT)[number];
-export const ANSWERS = ["unknown", "no", "yes"] as const;
+export const ANSWERS = ["", "unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
-export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame | Present, FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
+/** The wood stoves of crates/catalog, in the order they are drawn. */
+export const STOVES = ["certified", "double", "single", "cooker", "salamander", "fireplace"] as const;
+/** Asked of whoever heats with none of paraffin, unflued gas or a brazier. */
+export const RESTS = ["wood", "pellet", "lpg-flued", "electric", "unknown"] as const;
+export interface Scenario { city: string; house: string; heater: string; rest: string; woodStove: string; flames: Record<Flame | Present | "flueChecked", FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
 export const HEATS = ["part", "all"] as const;
 export type Heats = (typeof HEATS)[number];
 export interface Bill { month: number; clp: number }

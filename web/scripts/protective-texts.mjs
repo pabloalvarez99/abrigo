@@ -11,6 +11,10 @@ const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no"
 /** The homes that make each text appear. */
 export const scenes = {
   asArrived: {},
+  // Nothing answered and the works ticked anyway: none of them may be advised.
+  unanswered: { tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
+  // Santiago, «none of those» and not yet «then what?»: nothing says the home has no flue.
+  unnamed: { city: "santiago", heater: "no", rest: "", flames: { ...no, gasCooker: "no" }, tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
@@ -35,7 +39,7 @@ const step = (scene, id, es, en) => ({ scene, id, es, en, about: LIST });
 export const texts = [
   // What the page is not: not a measurement, not tonight, not fully validated.
   { id: "estimate", scene: "asArrived", about: FIGURES, es: "Son estimaciones con margen, no mediciones: una noche fría de un invierno típico, no la de hoy.", en: "Estimates with a margin, not measurements: a cold night of a typical winter, not tonight." },
-  { id: "validation", scene: "asArrived", about: FIGURES, es: "14 de 14 en la prueba de 1995 (BESTEST). En la versión nueva (ASHRAE 140), 11 de 14 valores quedan dentro del rango de los programas de referencia. Fuera: la calefacción anual de la casa liviana (caso 600), 0,02 MWh por encima; la de la casa pesada (caso 900), 0,05 MWh por encima; y la temperatura mínima de la casa pesada sin calefacción, 0,13 °C por debajo. Esos rangos de ejemplo no son un criterio de aprobación; las 4 cargas anuales que sí lo son quedan dentro.", en: "14 of 14 in the 1995 test (BESTEST). In the newer version (ASHRAE 140), 11 of 14 values fall inside the range of the reference programs. Outside: annual heating of the light house (case 600), 0.02 MWh above; that of the heavy house (case 900), 0.05 MWh above; and the minimum temperature of the heavy house with no heating, 0.13 °C below. Those example ranges are not a pass criterion; the 4 annual loads that are one fall inside." },
+  { id: "validation", scene: "asArrived", about: "footer", es: "14 de 14 en la prueba de 1995 (BESTEST). En la versión nueva (ASHRAE 140), 11 de 14 valores quedan dentro del rango de los programas de referencia. Fuera: la calefacción anual de la casa liviana (caso 600), 0,02 MWh por encima; la de la casa pesada (caso 900), 0,05 MWh por encima; y la temperatura mínima de la casa pesada sin calefacción, 0,13 °C por debajo. Esos rangos de ejemplo no son un criterio de aprobación; las 4 cargas anuales que sí lo son quedan dentro.", en: "14 of 14 in the 1995 test (BESTEST). In the newer version (ASHRAE 140), 11 of 14 values fall inside the range of the reference programs. Outside: annual heating of the light house (case 600), 0.02 MWh above; that of the heavy house (case 900), 0.05 MWh above; and the minimum temperature of the heavy house with no heating, 0.13 °C below. Those example ranges are not a pass criterion; the 4 annual loads that are one fall inside." },
   { id: "assumed-price", scene: "asArrived", about: FIGURES, es: "El precio de este combustible es estimado: el margen real es más ancho.", en: "The price of this fuel is an estimate: the real margin is wider." },
   { id: "out-of-reach", scene: "asArrived", about: FIGURES, es: "Con esta estufa no siempre alcanzas 19 °C.", en: "With this heater you do not always reach 19 °C." },
   { id: "main-heater-only", scene: "asArrived", about: LIST, es: "Lo demás cuenta para la seguridad; «No sé» se toma como «Sí».", en: "The rest counts for safety; \"I don't know\" counts as \"Yes\"." },
@@ -59,7 +63,7 @@ export const texts = [
   warning("draughts", "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda", "Sealing or insulating without vents will leave the house damper", WHO_DAMP, { id: "damp-if-unvented" }),
   warning("works", "Detrás de cortinas cerradas el vidrio queda más frío y se moja.", "Behind closed curtains the glass gets colder and wetter.", WHO_DAMP, { id: "curtains-damp" }),
 
-  { id: "real-homes", scene: "asArrived", about: FIGURES, es: "en Santiago calculamos 0,87 veces; en Puerto Montt, 0,64, sin explicación todavía. En las cinco ciudades va de 0,64 a 1,29 veces (Concepción).", en: "in Santiago we compute 0.87 times that; in Puerto Montt 0.64, not yet explained. Across the five cities it runs from 0.64 to 1.29 times (Concepción)." },
+  { id: "real-homes", scene: "asArrived", about: "footer", es: "Frente a lo que mide una encuesta para una casa entera: en Santiago calculamos 13 % menos de lo que la gente gasta; en Puerto Montt, 12 % menos; en Temuco, 16 % más; en Coyhaique, 1 % más; en Concepción, 84 % más: queda fuera del margen y aún no sabemos por qué.", en: "Against what a survey measured for a whole home: in Santiago we compute 13 % less than people use; in Puerto Montt 12 % less; in Temuco 16 % more; in Coyhaique 1 % more; in Concepción 84 % more: that is outside the margin and we do not know why yet." },
 
   // What to do tonight, in the official words.
   step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
@@ -68,6 +72,8 @@ export const texts = [
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
 
   // Why a measure is refused: read before its box.
+  { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
+  { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },
   { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },
   { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
   { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },

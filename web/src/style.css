@@ -121,8 +121,22 @@ a { color: inherit; }
 #sheet { display: none; }
 @media print {
   :root { color: #000; background: #fff; font-size: 12pt; }
-  main > :not(#sheet) { display: none; }
+  main > :not(#sheet, #life, #unasked, .nojs) { display: none; }
   #sheet { display: block; }
+  /* A closed fold does not print: paper gets the warnings written out. */
+  #unasked > :not(.onpaper) { display: none; }
+  #unasked .onpaper { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-.actions.stale :is(#top, #rest, #money, #now) { opacity: .5; transition: opacity .2s .15s; }
+#life:not(:empty) { border: 3px solid var(--danger); border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
+#life p { color: var(--danger); font-weight: 700; }
+#unasked:not(:empty) { border: 1px solid currentColor; border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
+#unasked .onpaper { display: none; }
+@media print { #unasked .onpaper { display: block; } }
+.nojs { padding: 0 .8rem; }
+#stove label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+#stove svg { width: 2.5rem; height: 2.5rem; flex: none; }
+#stove p, #flue p { font-size: .9em; }
+#stove[hidden], #flue[hidden] { display: none; }
+.ill { flex-basis: 100%; margin: .4rem 0 0; }
+#rest-ask[hidden], #stove-early[hidden], #flue[hidden], #gas[hidden] { display: none; }

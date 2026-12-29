@@ -145,6 +145,116 @@ mod tests {
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }
 
+    /// The stove the person picks reaches the rule; leaving it out is not
+    /// taken for a closed one.
+    #[test]
+    fn a_wood_home_is_closed_up_only_around_a_stove_it_has_named() {
+        let ask = |request: Value| -> Value {
+            serde_json::from_str(&handle(request.to_string().as_bytes())).unwrap()
+        };
+        let csv = include_str!("../../../data/climate/concepcion.csv");
+        ask(json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
+        let run = |stove: Value| {
+            ask(
+                json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+                "heater":"wood","woodStove":stove,"measures":["ceiling-insulation"],
+                "flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                    "waterHeater":"no","vents":"yes","coAlarm":"yes","flueChecked":"yes"}}),
+            )
+        };
+        for stove in [Value::Null, json!("salamander"), json!("fireplace")] {
+            assert_eq!(run(stove.clone())["applied"], json!([]), "{stove}");
+        }
+        for stove in ["certified", "double", "single", "cooker"] {
+            assert_eq!(
+                run(json!(stove))["applied"],
+                json!(["ceiling-insulation"]),
+                "{stove}"
+            );
+        }
+        assert_eq!(run(json!("toaster"))["error"], "unknown_stove");
+
+        // A named stove that nobody has said was checked closes nothing, and a
+        // brazier as the main heater is warned about as a brazier.
+        let unchecked = ask(
+            json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+            "heater":"wood","woodStove":"double","measures":["ceiling-insulation"],
+            "flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                "waterHeater":"no","vents":"yes","coAlarm":"yes"}}),
+        );
+        assert_eq!(unchecked["applied"], json!([]));
+        let brazier = ask(
+            json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+            "heater":"brazier","flames":{"brazier":"no"}}),
+        );
+        let codes: Vec<&str> = brazier["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|w| w["code"].as_str())
+            .collect();
+        assert!(
+            codes.contains(&"co-indoors") && codes.contains(&"co-brazier"),
+            "{codes:?}"
+        );
+
+        // The card of a home with no vents still says so when its stove is not
+        // named either: meeting one reason would not be enough.
+        let card = ask(
+            json!({"v":1,"op":"appraise","city":"concepcion","house":"timber",
+            "heater":"wood","measure":"ceiling-insulation",
+            "flames":{"brazier":"no","otherStove":"no","gasCooker":"no","waterHeater":"no"}}),
+        );
+        let reason = card["reason"]["es"].as_str().unwrap();
+        assert!(reason.contains("sin rejillas de ventilación"), "{reason}");
+        assert!(reason.contains("eligiendo su dibujo"), "{reason}");
+    }
+
+    /// Santiago, «none of those»: the page deduced an electric heater without
+    /// ruling out a stove with a flue.
+    #[test]
+    fn electric_beside_a_stove_or_an_uncleared_flue_closes_nothing() {
+        let ask = |request: Value| -> Value {
+            serde_json::from_str(&handle(request.to_string().as_bytes())).unwrap()
+        };
+        let csv = include_str!("../../../data/climate/santiago.csv");
+        ask(json!({"v":1,"op":"climate","city":"santiago","csv":csv}));
+        let seals = |stove: Value, flue: Value| {
+            let request = json!({"v":1,"city":"santiago","house":"timber","heater":"electric",
+                "woodStove":stove,"flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                "waterHeater":"no","vents":"yes","coAlarm":"yes","flueChecked":flue}});
+            let with = |op: &str, extra: (&str, Value)| {
+                let mut r = request.clone();
+                r["op"] = json!(op);
+                r[extra.0] = extra.1;
+                ask(r)
+            };
+            let sim = with("simulate", ("measures", json!(["ceiling-insulation"])));
+            let card = with("appraise", ("measure", json!("ceiling-insulation")));
+            let applied = sim["applied"] == json!(["ceiling-insulation"]);
+            assert_eq!(card["refused"], json!(!applied), "{card}");
+            applied
+        };
+        for flue in ["unknown", "no"] {
+            assert!(!seals(Value::Null, json!(flue)), "{flue}");
+        }
+        for stove in [
+            "certified",
+            "double",
+            "single",
+            "cooker",
+            "salamander",
+            "fireplace",
+        ] {
+            for flue in [json!("yes"), Value::Null] {
+                assert!(!seals(json!(stove), flue), "{stove}");
+            }
+        }
+        // The control: nothing points to a flue.
+        assert!(seals(Value::Null, Value::Null));
+        assert!(seals(Value::Null, json!("yes")));
+    }
+
     #[test]
     fn bad_requests_answer_with_a_code() {
         for (request, code) in [
