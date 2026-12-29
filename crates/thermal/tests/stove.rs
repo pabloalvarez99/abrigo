@@ -28,6 +28,7 @@ fn planned(kind: Option<&str>, works: &[Measure]) -> (Assessment, bool) {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let mut spec = house(Fuel::Firewood, true);
     let mut variants = Variant::prior(&spec);

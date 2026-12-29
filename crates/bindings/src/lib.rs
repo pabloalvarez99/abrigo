@@ -159,7 +159,7 @@ mod tests {
                 json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
                 "heater":"wood","woodStove":stove,"measures":["ceiling-insulation"],
                 "flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
-                    "waterHeater":"no","vents":"yes","coAlarm":"yes"}}),
+                    "waterHeater":"no","vents":"yes","coAlarm":"yes","flueChecked":"yes"}}),
             )
         };
         for stove in [Value::Null, json!("salamander"), json!("fireplace")] {
@@ -173,6 +173,30 @@ mod tests {
             );
         }
         assert_eq!(run(json!("toaster"))["error"], "unknown_stove");
+
+        // A named stove that nobody has said was checked closes nothing, and a
+        // brazier as the main heater is warned about as a brazier.
+        let unchecked = ask(
+            json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+            "heater":"wood","woodStove":"double","measures":["ceiling-insulation"],
+            "flames":{"brazier":"no","otherStove":"no","gasCooker":"no",
+                "waterHeater":"no","vents":"yes","coAlarm":"yes"}}),
+        );
+        assert_eq!(unchecked["applied"], json!([]));
+        let brazier = ask(
+            json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+            "heater":"brazier","flames":{"brazier":"no"}}),
+        );
+        let codes: Vec<&str> = brazier["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|w| w["code"].as_str())
+            .collect();
+        assert!(
+            codes.contains(&"co-indoors") && codes.contains(&"co-brazier"),
+            "{codes:?}"
+        );
 
         // The card of a home with no vents still says so when its stove is not
         // named either: meeting one reason would not be enough.

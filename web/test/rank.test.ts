@@ -10,7 +10,7 @@ const { measures } = ask<{ measures: { id: string }[] }>({ v: 1, op: "catalog" }
 const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "unknown", coAlarm: "unknown" };
 function all(city: string, heater: string, flames = no): Appraised[] {
   ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
-  return measures.map(({ id }) => ask<Appraised>({ v: 1, op: "appraise", city, house: "timber", heater, woodStove: "double", heats: "part", flames, bills: [], measures: [], measure: id }));
+  return measures.map(({ id }) => ask<Appraised>({ v: 1, op: "appraise", city, house: "timber", heater, woodStove: "double", heats: "part", flames: { ...flames, flueChecked: "yes" }, bills: [], measures: [], measure: id }));
 }
 const sorted = (list: Appraised[], lead: "warmth" | "money") => arrange(list, ask<{ order: Placed[] }>({ v: 1, op: "order", lead, items: list }).order);
 
@@ -83,7 +83,7 @@ describe("the orchestrator's four safety rules", () => {
       ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
       for (const house of ["brick", "timber", "flat-east"]) {
         for (const [done, heats] of [[[], "part"], [insulated, "all"]] as const) {
-          const r = ask<{ applied: string[]; night: { coldestC: { lo: number } } }>({ v: 1, op: "simulate", city, house, heater: "wood", woodStove: "double", heats, flames: { ...no, vents: "yes", coAlarm: "yes" }, bills: [], measures: [...done, "lower-thermostat"] });
+          const r = ask<{ applied: string[]; night: { coldestC: { lo: number } } }>({ v: 1, op: "simulate", city, house, heater: "wood", woodStove: "double", heats, flames: { ...no, vents: "yes", coAlarm: "yes", flueChecked: "yes" }, bills: [], measures: [...done, "lower-thermostat"] });
           if (!r.applied.includes("lower-thermostat")) continue;
           offered++;
           expect(r.night.coldestC.lo, `${city} ${house}`).toBeGreaterThanOrEqual(18);

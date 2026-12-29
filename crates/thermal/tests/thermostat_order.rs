@@ -21,6 +21,7 @@ fn turning_down_does_not_rest_on_works_not_done_yet() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let run = |wanted: &[Measure]| {
         assess_with(
@@ -68,6 +69,7 @@ fn turning_down_is_listed_last() {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
     let plan = review(
         Combustion::None,
