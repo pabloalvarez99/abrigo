@@ -207,7 +207,7 @@ mod tests {
         );
         let reason = card["reason"]["es"].as_str().unwrap();
         assert!(reason.contains("sin rejillas de ventilación"), "{reason}");
-        assert!(reason.contains("elegiendo su dibujo"), "{reason}");
+        assert!(reason.contains("eligiendo su dibujo"), "{reason}");
     }
 
     #[test]
