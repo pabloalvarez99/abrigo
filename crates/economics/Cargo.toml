@@ -15,3 +15,4 @@ abrigo-thermal = { path = "../thermal" }
 
 [dev-dependencies]
 abrigo-solar = { path = "../solar" }
+libm.workspace = true

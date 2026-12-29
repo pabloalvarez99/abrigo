@@ -38,6 +38,7 @@ dependencies = [
  "abrigo-catalog",
  "abrigo-solar",
  "abrigo-thermal",
+ "libm",
 ]
 
 [[package]]

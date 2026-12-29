@@ -8,8 +8,8 @@ pub fn winter() -> Climate {
     let hours = (0..8760)
         .map(|i| {
             let utc = (i % 24) as f64;
-            let day = ((utc - 18.0) / 24.0 * std::f64::consts::TAU).cos();
-            let light = (((utc - 17.0) / 10.0 * std::f64::consts::PI).cos()).max(0.0);
+            let day = libm::cos((utc - 18.0) / 24.0 * std::f64::consts::TAU);
+            let light = libm::cos((utc - 17.0) / 10.0 * std::f64::consts::PI).max(0.0);
             Hour {
                 temp_c: 8.0 + 5.0 * day + ((i / 24) % 7) as f64 * 0.3,
                 rh_pct: 85.0,
