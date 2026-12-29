@@ -120,6 +120,33 @@ fn stud_walls() -> Vec<Layer> {
     ]
 }
 
+const CONCRETE_FLAT_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 8; assumed air leakage and which sides are shared",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+/// "Tipología 8", p. 303: a concrete corner flat of 109.7 m2 between floors,
+/// 33.2 m2 of outside wall, windows north (9.8 m2) and west (12 m2). Those
+/// areas at 2.6 m high give facades of 12.0 and 9.1 m.
+fn concrete_flat(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 109.7,
+        ceiling_height_m: 2.6,
+        width_m: 12.03,
+        front_azimuth_deg: 0.0,
+        // 150 mm of concrete gives the survey's U of 3.8 W/m2K.
+        ceiling: vec![Layer::new(CONCRETE, 150.0)],
+        window_area_m2: [9.8, 0.0, 0.0, 12.0],
+        door_area_m2: 0.0,
+        shared_sides: [false, true, true, false],
+        roof_exposed: false,
+        floor_exposed: false,
+        ..base(vec![Layer::new(CONCRETE, 150.0)], 11.8, (8.0, 16.0), heater)
+    }
+}
+
 /// Plastered brick, the same wall in every masonry home here.
 fn brick_walls() -> Vec<Layer> {
     vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)]
@@ -215,6 +242,15 @@ pub fn houses() -> Vec<HouseKind> {
             note_en: "221 m² on two floors, large north windows.",
             spec: two_storey(heater),
             source: TWO_STOREY_SOURCE,
+        },
+        HouseKind {
+            id: "concrete-flat",
+            name_es: "Departamento de hormigón, en esquina",
+            name_en: "Concrete corner flat",
+            note_es: "110 m², ventanas al norte y al poniente, vecinos arriba y abajo.",
+            note_en: "110 m², windows north and west, neighbours above and below.",
+            spec: concrete_flat(heater),
+            source: CONCRETE_FLAT_SOURCE,
         },
         HouseKind {
             id: "semi",
