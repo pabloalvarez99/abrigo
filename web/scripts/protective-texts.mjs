@@ -17,6 +17,8 @@ export const scenes = {
   waterHeater: { flames: { ...no, waterHeater: "yes" }, tick: ["ceiling-insulation"] },
   gasCooker: { flames: { ...no, gasCooker: "yes" } },
   gasNoFlue: { heater: "electric", flames: { ...no, gasCooker: "yes" } },
+  gasUnsure: { flames: { ...no, gasCooker: "yes", vents: "unknown" }, tick: ["ceiling-insulation"] },
+  gasNoAlarm: { flames: { ...no, gasCooker: "yes", vents: "yes", coAlarm: "no" }, tick: ["ceiling-insulation"] },
   draughts: { flames: no, tick: ["draughtproofing"] },
   works: { flames: no, tick: ["ceiling-insulation", "draughtproofing", "night-curtains", "lower-thermostat"] },
   santiago: { city: "santiago", flames: no, bill: 900000 },
@@ -61,5 +63,7 @@ export const texts = [
   { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },
   { id: "refused-water-heater", scene: "waterHeater", about: card("ceiling-insulation"), es: "un instalador autorizado debe sacarlo afuera.", en: "a licensed installer must move it outside." },
   { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "Primero las rejillas de ventilación permanentes (no extractor), después sellar o aislar", en: "First permanent air vents (not an extractor fan), only then seal or insulate" },
+  { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Primero las rejillas de ventilación permanentes", en: "First permanent air vents" },
+  { id: "refused-gas-no-alarm", scene: "gasNoAlarm", about: card("ceiling-insulation"), es: "primero instala un detector de monóxido de carbono", en: "first fit a carbon monoxide alarm" },
   { id: "refused-cold", scene: "works", about: card("lower-thermostat"), es: "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C", en: "We will not suggest turning the heating down: your home does not reach 18 °C" },
 ];

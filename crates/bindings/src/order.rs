@@ -49,6 +49,33 @@ pub fn card(a: &Appraisal, spec: &HouseSpec) -> Value {
     })
 }
 
+/// Takes out of a card what the home already has.
+pub fn already_there(card: &mut Value, a: &Appraisal, spec: &HouseSpec, there: &[Measure]) {
+    let had: Vec<&Measure> = a.needs.iter().filter(|m| there.contains(m)).collect();
+    let Some(mut cost) = range(&card["cost"]) else {
+        return;
+    };
+    for c in had.iter().filter_map(|m| measure_cost(m.id(), spec)) {
+        cost = Range {
+            lo: cost.lo - c.lo,
+            mid: cost.mid - c.mid,
+            hi: cost.hi - c.hi,
+        };
+    }
+    card["cost"] = if cost.hi > 0.0 {
+        encode::range(cost)
+    } else {
+        Value::Null
+    };
+    card["needs"] = json!(
+        a.needs
+            .iter()
+            .filter(|m| !there.contains(m))
+            .map(|m| m.id())
+            .collect::<Vec<_>>()
+    );
+}
+
 fn range(v: &Value) -> Option<Range> {
     Some(Range {
         lo: v["lo"].as_f64()?,
@@ -85,7 +112,14 @@ pub fn handle(request: &Value) -> Result<Value, &'static str> {
         .as_array()
         .and_then(|items| items.iter().map(appraisal).collect::<Option<Vec<_>>>())
         .ok_or("bad_request")?;
-    let placed: Vec<Value> = order(&items, lead)
+    let mut placed = order(&items, lead);
+    // Among dangers, what costs nothing comes first, then the cheapest.
+    let dangers = placed
+        .iter()
+        .take_while(|p| p.group == Group::Safety)
+        .count();
+    placed[..dangers].sort_by(|a, b| a.appraisal.cost.mid.total_cmp(&b.appraisal.cost.mid));
+    let placed: Vec<Value> = placed
         .iter()
         .map(|p| {
             json!({

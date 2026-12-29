@@ -7,7 +7,7 @@ const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
 const { measures } = ask<{ measures: { id: string }[] }>({ v: 1, op: "catalog" });
 
-const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no" };
+const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "unknown", coAlarm: "unknown" };
 function all(city: string, heater: string, flames = no): Appraised[] {
   ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
   return measures.map(({ id }) => ask<Appraised>({ v: 1, op: "appraise", city, house: "timber", heater, heats: "part", flames, bills: [], measures: [], measure: id }));
@@ -46,4 +46,51 @@ describe("what to fix first", () => {
       }
     }
   }, 60_000); // Fifteen appraisals in three cities, in one thread.
+});
+
+describe("the orchestrator's four safety rules", () => {
+  const home = (heater: string, flames: Record<string, string>) => sorted(all("concepcion", heater, { ...no, ...flames }), "warmth");
+
+  it("takes the brazier out before anything is bought", { timeout: 30_000 }, () => {
+    const first = home("wood", { brazier: "yes" }).filter((x) => x.worth)[0]!;
+    expect([first.id, first.cost]).toEqual(["remove-brazier", null]);
+  });
+
+  it("never puts the heat pump first with a paraffin stove", { timeout: 30_000 }, () => {
+    const dangers = home("kerosene", {}).filter((x) => x.worth && x.kind === "safety").map((x) => x.cost?.mid ?? 0);
+    expect(dangers).toEqual([...dangers].sort((a, b) => a - b));
+  });
+
+  it.each([{ vents: "no", coAlarm: "yes" }, { vents: "yes", coAlarm: "unknown" }, {}])("with a gas cooker, refuses to close the house: %o", { timeout: 30_000 }, (answers) => {
+    const list = home("wood", { gasCooker: "yes", ...answers });
+    for (const id of ["ceiling-insulation", "wall-insulation", "floor-insulation", "double-glazing", "draughtproofing"]) {
+      const x = list.find((y) => y.id === id)!;
+      expect([x.refused, x.worth, x.needs, x.reason?.es.length! > 0], id).toEqual([true, false, [], true]);
+    }
+  });
+
+  it("offers it once both are confirmed, without charging for them again", { timeout: 30_000 }, () => {
+    const roof = home("wood", { gasCooker: "yes", vents: "yes", coAlarm: "yes" }).find((x) => x.id === "ceiling-insulation")!;
+    expect([roof.refused, roof.needs]).toEqual([false, []]);
+    const plain = home("wood", {}).find((x) => x.id === "ceiling-insulation")!;
+    expect(roof.cost!.mid).toBeLessThan(plain.cost!.mid);
+  });
+
+  it("never suggests turning down below 18 °C, including homes that do reach it", () => {
+    const insulated = ["ventilation", "co-alarm", "night-curtains", "ceiling-insulation", "wall-insulation", "floor-insulation", "double-glazing", "draughtproofing"];
+    let offered = 0;
+    for (const city of ["santiago", "concepcion"]) {
+      ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
+      for (const house of ["brick", "timber"]) {
+        for (const done of [[], insulated]) {
+          const r = ask<{ applied: string[]; night: { indoorC: { mid: number } } }>({ v: 1, op: "simulate", city, house, heater: "wood", heats: "part", flames: no, bills: [], measures: [...done, "lower-thermostat"] });
+          if (!r.applied.includes("lower-thermostat")) continue;
+          offered++;
+          expect(r.night.indoorC.mid, `${city} ${house}`).toBeGreaterThanOrEqual(18);
+        }
+      }
+    }
+    // Without a home warm enough to be offered it, this would prove nothing.
+    expect(offered).toBeGreaterThan(0);
+  }, 60_000);
 });

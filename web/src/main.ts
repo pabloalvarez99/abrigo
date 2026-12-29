@@ -1,8 +1,9 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
+import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, type Heats, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
+import { ICONS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
@@ -94,7 +95,7 @@ function start(catalog: Catalog): void {
     city: city.id,
     house: (catalog.houses.find((h) => h.id === "timber") ?? first(catalog.houses)).id,
     heater: city.usualHeater,
-    flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown" },
+    flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown", vents: "unknown", coAlarm: "unknown" },
     measures: [],
     bills: [],
     heats: "part",
@@ -116,11 +117,14 @@ function start(catalog: Catalog): void {
 <section id="air" aria-live="polite"></section>
 </div>
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
+  (f) => `<label><span class="icons">${ICONS[f]}</span>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+).join("")}<div id="gas">${PRESENT.map(
   (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
-).join("")}<p>${t("mainOnly")}</p></fieldset>
+).join("")}</div><p>${t("mainOnly")}</p></fieldset>
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
 <p id="ranking" role="status"></p>
+<div id="now"></div>
 <div id="top"></div>
 <details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
       .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
@@ -158,7 +162,7 @@ function start(catalog: Catalog): void {
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
-        if ((FLAMES as readonly string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
+        if (([...FLAMES, ...PRESENT] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
         if (select.name === "heater") chosenHeater = true;
@@ -297,10 +301,16 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     ].join(" ").trim();
     card.querySelector("[data-first]")!.textContent = needs && !item.refused ? `${t("withThese")} ${needs}.` : "";
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
+    // A refused card says why before anyone ticks it.
+    if (item.refused && item.reason) {
+      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${item.reason[lang]}`;
+      card.classList.add("refused");
+    }
     const up = dangers.includes(item) || best.includes(item);
     app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
   }
-  const undecided = Object.values(scenario.flames).includes("unknown");
+  const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
+  const undecided = asked.some((f) => scenario.flames[f] === "unknown");
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   app.querySelector("#ranking")!.textContent = undecided ? t("answer") : tied ? t("tied") : "";
 }
@@ -341,6 +351,12 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`)!;
     box.closest("label")!.hidden = scenario.flames[flame] === "no";
   }
+  // The two questions only matter with a gas cooker; what is already there is not offered again.
+  const gas = scenario.flames.gasCooker !== "no";
+  $("#gas").hidden = !gas;
+  for (const [measure, present] of [["ventilation", "vents"], ["co-alarm", "coAlarm"]] as const) {
+    app.querySelector(`input[value="${measure}"]`)!.closest("label")!.hidden = gas && scenario.flames[present] === "yes";
+  }
   // Warnings for the house as it is stay up: ticking a new heater has not installed it.
   const warnings = [...new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w])).values()].sort((a, b) => urgency(a.code) - urgency(b.code));
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
@@ -349,6 +365,9 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const air = worst
     ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
+  // What costs nothing and can be done tonight, in the official words, ahead of anything to buy.
+  const tonight = warnings.filter((w) => w.code === "co-indoors" || (w.code === "co-brazier" && scenario.flames.brazier === "yes"));
+  $("#now").innerHTML = tonight.length ? `<div class="now"><h3>${t("today")}</h3>${tonight.map(say).join("")}</div>` : "";
   // Rewriting the same text would make a screen reader read it all again on every tap.
   const box = $("#air");
   const said = warnings.map((w) => `${lang}:${w.code}`).join();
@@ -399,6 +418,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
 <ol>${applied.map((id) => `<li>${names(id)}${r.costs[id] ? `: ${range(r.costs[id], lang, 0, 1000, "$")}` : ""}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
+${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
 <p>${t("quote")}</p>`;
 
   $("#sources").innerHTML = r.sources

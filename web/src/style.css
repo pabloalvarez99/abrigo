@@ -65,6 +65,11 @@ legend { font-weight: 700; padding: 0; }
 .measure[hidden] { display: none; }
 .measure button { width: 100%; font-weight: 700; }
 .fires { margin-top: 1.2rem; }
+.icons { display: block; color: var(--soft); }
+.icons svg { width: 40px; height: 40px; display: inline-block; margin-right: .3rem; }
+.now { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem; margin-top: .5rem; background: var(--card); }
+.now h3 { font-size: 1.1rem; margin: .5rem 0 0; }
+.now p { border: 0; padding: 0; margin: .3rem 0 .6rem; }
 .fires label { display: block; margin-top: .8rem; font-weight: 700; }
 .fires select { display: block; width: 100%; margin-top: .2rem; font-size: 1rem; font-weight: 400; }
 .fires p { color: var(--soft); font-size: 1rem; margin: .5rem 0 0; }
