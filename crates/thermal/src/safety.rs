@@ -318,7 +318,7 @@ impl Reason {
             }
             Reason::NotThisHouse => "No corresponde a tu vivienda: arriba o abajo hay otra casa.",
             Reason::TooCold => {
-                "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C y pasar frío enferma."
+                "No te recomendamos bajar la calefacción: en la hora más fría de la noche tu casa no llega a 18 °C y pasar frío enferma."
             }
             Reason::OtherHeaterChosen => "Ya elegiste otro reemplazo para la estufa.",
         }
@@ -346,7 +346,7 @@ impl Reason {
             }
             Reason::NotThisHouse => "Not for your home: there is another home above or below.",
             Reason::TooCold => {
-                "We will not suggest turning the heating down: your home does not reach 18 °C and cold harms health."
+                "We will not suggest turning the heating down: in the coldest hour of the night your home does not reach 18 °C and cold harms health."
             }
             Reason::OtherHeaterChosen => "Another heater replacement is already chosen.",
         }

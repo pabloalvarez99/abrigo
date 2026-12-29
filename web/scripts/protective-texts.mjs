@@ -73,5 +73,5 @@ export const texts = [
   { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor)", en: "No sealing or insulating without permanent air vents (not an extractor fan)" },
   { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no.", en: "With a gas cooker they must already be in place; not knowing counts as no." },
   { id: "refused-gas-no-alarm", scene: "gasNoAlarm", about: card("ceiling-insulation"), es: "no se puede sellar ni aislar sin un detector de monóxido de carbono.", en: "no sealing or insulating without a carbon monoxide alarm." },
-  { id: "refused-cold", scene: "works", about: card("lower-thermostat"), es: "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C", en: "We will not suggest turning the heating down: your home does not reach 18 °C" },
+  { id: "refused-cold", scene: "works", about: card("lower-thermostat"), es: "en la hora más fría de la noche tu casa no llega a 18 °C", en: "in the coldest hour of the night your home does not reach 18 °C" },
 ];

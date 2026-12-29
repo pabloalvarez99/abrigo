@@ -81,12 +81,12 @@ describe("the orchestrator's four safety rules", () => {
     let offered = 0;
     for (const city of ["santiago", "concepcion"]) {
       ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
-      for (const house of ["brick", "timber"]) {
-        for (const done of [[], insulated]) {
-          const r = ask<{ applied: string[]; night: { indoorC: { mid: number } } }>({ v: 1, op: "simulate", city, house, heater: "wood", heats: "part", flames: no, bills: [], measures: [...done, "lower-thermostat"] });
+      for (const house of ["brick", "timber", "flat-east"]) {
+        for (const [done, heats] of [[[], "part"], [insulated, "all"]] as const) {
+          const r = ask<{ applied: string[]; night: { coldestC: { lo: number } } }>({ v: 1, op: "simulate", city, house, heater: "wood", heats, flames: { ...no, vents: "yes", coAlarm: "yes" }, bills: [], measures: [...done, "lower-thermostat"] });
           if (!r.applied.includes("lower-thermostat")) continue;
           offered++;
-          expect(r.night.indoorC.mid, `${city} ${house}`).toBeGreaterThanOrEqual(18);
+          expect(r.night.coldestC.lo, `${city} ${house}`).toBeGreaterThanOrEqual(18);
         }
       }
     }
