@@ -6,7 +6,7 @@ mod fixture;
 
 use abrigo_catalog::Fuel;
 use abrigo_thermal::assess;
-use abrigo_thermal::safety::Measure;
+use abrigo_thermal::safety::{Flames, Measure};
 
 pub fn digest() -> u64 {
     let climate = fixture::winter();
@@ -27,7 +27,9 @@ pub fn digest() -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for (fuel, flued, measures) in cases {
         let spec = fixture::house(fuel, flued);
-        let out = assess(&climate, &spec, measures, &|_| Some(100.0));
+        let out = assess(&climate, &spec, Flames::default(), measures, &|_| {
+            Some(100.0)
+        });
         for byte in format!("{out:?}").bytes() {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
         }

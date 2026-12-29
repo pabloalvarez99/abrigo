@@ -633,6 +633,16 @@ pub fn simulate<S: Scalar>(
                 rhs[m] = rhs[m] + S::from_f64(fixed * use_.heat_radiant_fraction);
             }
 
+            // What one zone gains the other loses, so the balance is untouched.
+            for link in &building.mixing {
+                let g = S::from_f64(density * AIR_HEAT_CAPACITY * link.flow);
+                let (a, b) = (2 * link.zones.0, 2 * link.zones.1);
+                for (from, to) in [(a, b), (b, a)] {
+                    matrix[from * n + from] = matrix[from * n + from] + g;
+                    matrix[from * n + to] = matrix[from * n + to] - g;
+                }
+            }
+
             let solution = thermostat(&matrix, &rhs, &hour.zones, tune.setpoint, &mut power);
 
             // Recover node temperatures.

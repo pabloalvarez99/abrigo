@@ -134,6 +134,7 @@ fn case(heavy: bool) -> Building {
         }],
         surfaces,
         elevation: 1609.0,
+        mixing: Vec::new(),
     }
 }
 

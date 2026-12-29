@@ -8,7 +8,7 @@ use crate::VALIDATED;
 use crate::model::{Building, Element, Layer, Leakage, Outside, Surface, Zone};
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
-use crate::safety::{Combustion, Measure, Reason, Warning, review};
+use crate::safety::{Answer, Combustion, Flames, Measure, Reason, Warning, review};
 use crate::scalar::Scalar;
 use crate::sim::{
     AIR_HEAT_CAPACITY, Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate,
@@ -322,6 +322,7 @@ fn building(
         ],
         surfaces,
         elevation: climate.site.elevation_m,
+        mixing: Vec::new(),
     }
 }
 
@@ -361,19 +362,6 @@ fn combustion(h: &Heater) -> Combustion {
         Combustion::Flued
     } else {
         Combustion::Indoors
-    }
-}
-
-/// Water vapour released into the room per kWh of fuel, kg. Gas and kerosene
-/// follow from their hydrogen content (C3-C4: 1.6 kg/kg at 12.8 kWh/kg;
-/// kerosene 1.35 kg/kg at 12 kWh/kg); solids assume damp biomass.
-fn vapour_per_kwh(fuel: Fuel) -> f64 {
-    match fuel {
-        Fuel::Lpg => 0.125,
-        Fuel::Kerosene => 0.11,
-        Fuel::Firewood | Fuel::Pellet => 0.12,
-        Fuel::Charcoal => 0.05,
-        Fuel::Electricity => 0.0,
     }
 }
 
@@ -592,7 +580,7 @@ fn figures(
         let weather = climate.hours[r];
         let mut release = occupants * PERSON_VAPOUR;
         if heater.fuel.is_combustion() && !heater.flued {
-            release += hour.heating_w / heater.efficiency / 1000.0 * vapour_per_kwh(heater.fuel);
+            release += hour.heating_w / heater.efficiency / 1000.0 * heater.fuel.water_kg_per_kwh();
         }
         w = moisture::step(
             w,
@@ -675,10 +663,11 @@ pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
 pub fn assess(
     climate: &Climate,
     spec: &HouseSpec,
+    flames: Flames,
     measures: &[Measure],
     price: &dyn Fn(Fuel) -> Option<f64>,
 ) -> Assessment {
-    assess_with(climate, spec, measures, price, Variant::prior(spec))
+    assess_with(climate, spec, flames, measures, price, Variant::prior(spec))
 }
 
 /// [`assess`] with the three guesses about the house given, as calibration does
@@ -689,12 +678,16 @@ pub fn assess(
 pub fn assess_with(
     climate: &Climate,
     spec: &HouseSpec,
+    mut flames: Flames,
     measures: &[Measure],
     price: &dyn Fn(Fuel) -> Option<f64>,
     variants: [Variant; 3],
 ) -> Assessment {
     assert_eq!(climate.hours.len(), 8760);
-    let reviewed = review(combustion(&spec.heater), &[], measures);
+    if spec.other_indoor_flame {
+        flames.other_stove = Answer::Yes;
+    }
+    let reviewed = review(combustion(&spec.heater), flames, measures);
     let plan = reviewed.plan.measures();
     let heater = heater_after(spec.heater, plan);
     debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());

@@ -18,3 +18,7 @@ codegen-units = 1
 
 [workspace.dependencies]
 libm = "0.2"
+
+# The exhaustive life-rule test and BESTEST are slow unoptimised.
+[profile.dev.package.abrigo-thermal]
+opt-level = 2
