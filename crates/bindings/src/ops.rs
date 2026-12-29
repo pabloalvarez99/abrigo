@@ -182,7 +182,7 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         let mut costs = serde_json::Map::new();
         for m in Measure::ALL {
             if let Some(cost) = measure_cost(m.id(), &spec)
-                && !m.is_free()
+                && cost.hi > 0.0
             {
                 costs.insert(
                     m.id().into(),
@@ -210,6 +210,8 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         let mut answer = encode::assessment(&a);
         answer["costs"] = Value::Object(costs);
         answer["calibrated"] = json!(!bills.is_empty());
+        answer["priceAssumed"] =
+            json!(fuel_price(main.heater.fuel, city).is_some_and(|p| p.source.assumed));
         answer["sources"] = sources.iter().map(source).collect();
         Ok(answer)
     })

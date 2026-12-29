@@ -98,9 +98,9 @@ function start(catalog: Catalog): void {
 ).join("")}<p>${t("mainOnly")}</p></fieldset>
 </div>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
-      .map((month, i) => {
+      .map((month) => {
         const bill = scenario.bills.find((b) => b.month === month);
-        return `<label>${t("month")} ${new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2026, month - 1, 1))}<input type="number" inputmode="numeric" min="0" step="1000" data-month="${month}" value="${bill?.clp ?? ""}" aria-label="${t("paid")} ${i + 1}"></label>`;
+        return `<label>${t("month")} ${new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2026, month - 1, 1))}<input type="number" inputmode="numeric" min="0" step="1000" data-month="${month}" value="${bill?.clp ?? ""}" placeholder="$"></label>`;
       })
       .join("")}</details>
 </div>
@@ -226,7 +226,8 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   }
   for (const cost of app.querySelectorAll<HTMLElement>("[data-cost]")) {
     const price = r.costs[cost.dataset.cost!];
-    cost.textContent = price ? `${t("costs")} ${range(price, lang, 0, 1000, "$")}` : "";
+    const free = catalog.measures.find((m) => m.id === cost.dataset.cost)!.free;
+    cost.textContent = price ? `${t(free ? "ifBought" : "costs")} ${range(price, lang, 0, 1000, "$")}` : "";
   }
   // Warnings for the house as it is stay up: ticking a new heater has not installed it.
   const warnings = new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w]));
@@ -244,7 +245,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   }
   $("#money").innerHTML = `${
     money
-      ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t(r.calibrated ? "calibrated" : "schedule")}</small></dd>${saved}</dl>`
+      ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}${r.calibrated ? ` ${t("calibrated")}` : ""}${r.priceAssumed ? ` ${t("priceAssumed")}` : ""}</small></dd>${saved}</dl>`
       : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`
   }<dl>${applied.length ? `<dt>${t("warmer")}</dt><dd>${warmer}</dd>` : ""}
 <dt>${t("energy")}</dt><dd>${range(r.monthlyKwh, lang, 0, 10)} kWh</dd>

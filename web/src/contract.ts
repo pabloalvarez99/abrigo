@@ -38,6 +38,7 @@ export interface Result {
   sources: Source[];
   validated: boolean;
   calibrated: boolean;
+  priceAssumed: boolean;
 }
 
 export type Request =
