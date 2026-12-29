@@ -96,6 +96,13 @@ mod tests {
         assert!(mid(&lean, "/monthlyKwh/mid") < mid(&prior, "/monthlyKwh/mid"));
         let width = |a: &Value| mid(a, "/monthlyKwh/hi") - mid(a, "/monthlyKwh/lo");
         assert!(width(&lean) < width(&prior), "{lean} {prior}");
+        // Bills no house like this could produce teach nothing and narrow nothing.
+        for clp in [150_000, 900_000] {
+            let wild = billed(json!([{"month":7,"clp":clp}]));
+            assert_eq!(wild["billsUnexplained"], true, "{clp}");
+            assert_eq!(wild["calibrated"], false);
+            assert_eq!(wild["monthlyKwh"], prior["monthlyKwh"]);
+        }
         assert_eq!(billed(json!([{"month":13,"clp":1}]))["error"], "bad_bills");
         assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }

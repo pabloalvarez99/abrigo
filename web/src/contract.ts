@@ -28,6 +28,8 @@ export interface Bill { month: number; clp: number }
 export interface Result {
   night: { outdoorC: number; indoorC: Range };
   lossW: Record<Element, Range>;
+  lead: "warmth" | "money";
+  comfort: { setpointC: number; reaches: "yes" | "sometimes" | "no" };
   monthlyKwh: Range;
   monthlyClp: Range | null;
   savingClp: Range | null;
@@ -40,6 +42,7 @@ export interface Result {
   sources: Source[];
   validated: boolean;
   calibrated: boolean;
+  billsUnexplained: boolean;
   priceAssumed: boolean;
 }
 

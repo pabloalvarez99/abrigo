@@ -17,7 +17,9 @@ h2 { font-size: 1.1rem; margin-bottom: .2rem; }
 .brand { margin: 0; font-weight: 700; }
 button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
 .lede { color: var(--soft); margin: .4rem 0 .8rem; }
-#air:not(:empty) { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem .4rem; margin-bottom: .8rem; background: var(--card); }
+/* On a phone the house and its warnings are plain blocks of the stage, so the house can stick. */
+.center { display: contents; }
+#air:not(:empty) { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem .4rem; margin-block: .8rem; background: var(--card); }
 #air h2 { margin: .5rem 0 0; }
 #air p { margin: .3rem 0; }
 #air .danger, #air .info { border: 0; padding: 0; }
@@ -68,7 +70,7 @@ dd small { display: block; font-size: 1rem; font-weight: 400; }
 .danger, .info, .notice { border-left: 6px solid var(--line); padding: .5rem .8rem; background: var(--card); }
 .danger { border-color: var(--danger); color: var(--danger); font-weight: 600; }
 .settings label { display: block; margin-top: .8rem; font-weight: 700; }
-.settings select { display: block; width: 100%; margin-top: .2rem; font-weight: 400; }
+.settings select { display: block; width: 100%; margin-top: .2rem; font-weight: 400; font-size: 1rem; padding-inline: .5rem; text-overflow: ellipsis; }
 details { margin-top: 1rem; }
 summary { cursor: pointer; min-height: 2.5rem; }
 th { text-align: left; padding-right: 1rem; font-weight: 400; }
@@ -87,9 +89,9 @@ a { color: inherit; }
 /* Wide screens: questions, the house in the middle, what to try. */
 @media (min-width: 70rem) {
   main { max-width: 92rem; }
-  .stage { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 16rem; grid-template-areas: "settings house actions"; gap: 1.5rem; align-items: start; }
+  .stage { display: grid; grid-template-columns: 18rem minmax(0, 1fr) 16rem; grid-template-areas: "settings house actions"; gap: 1.5rem; align-items: start; }
   .settings { grid-area: settings; }
-  figure { grid-area: house; position: sticky; top: 1rem; }
+  .center { display: block; grid-area: house; position: sticky; top: 1rem; }
   figure svg { max-height: 72vh; }
   .actions { grid-area: actions; }
   .actions fieldset { margin-top: 0; }

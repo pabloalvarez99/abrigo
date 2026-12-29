@@ -1,7 +1,7 @@
 //! The engine's answer as the contract's JSON.
 
 use abrigo_thermal::safety::Reason;
-use abrigo_thermal::{Assessment, MouldRisk, Range, VALIDATED};
+use abrigo_thermal::{Assessment, Benefit, MouldRisk, Range, Reach, VALIDATED};
 use serde_json::{Value, json};
 
 /// A missing or non-finite figure is `null`, never zero.
@@ -26,6 +26,18 @@ pub fn assessment(a: &Assessment) -> Value {
         "lossW": {
             "roof": range(loss.roof), "walls": range(loss.walls), "windows": range(loss.windows),
             "floor": range(loss.floor), "air": range(loss.air),
+        },
+        "lead": match a.lead {
+            Benefit::Warmth => "warmth",
+            Benefit::Money => "money",
+        },
+        "comfort": {
+            "setpointC": a.comfort.setpoint_c,
+            "reaches": match a.comfort.reaches {
+                Reach::Yes => "yes",
+                Reach::Sometimes => "sometimes",
+                Reach::No => "no",
+            },
         },
         "monthlyKwh": range(a.monthly_kwh),
         "monthlyClp": a.monthly_clp.map(range),

@@ -16,7 +16,7 @@ thread_local! {
     /// Weather handed over by the page, by city.
     static CLIMATES: RefCell<BTreeMap<&'static str, Climate>> = const { RefCell::new(BTreeMap::new()) };
     /// The last fit: it is slow, and every ticked box asks again.
-    static FIT: RefCell<Option<(String, [Variant; 3])>> = const { RefCell::new(None) };
+    static FIT: RefCell<Option<(String, Option<[Variant; 3]>)>> = const { RefCell::new(None) };
 }
 
 /// Required wording of the weather data's licence.
@@ -133,16 +133,31 @@ fn bills(value: &Value, clp_per_kwh: Option<f64>) -> Result<Vec<Bill>, &'static 
         .collect()
 }
 
-/// The three guesses about the house: fitted to the bills, or the prior.
-fn variants(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> [Variant; 3] {
-    if bills.is_empty() {
-        return Variant::prior(spec);
-    }
+/// A fit must explain what was paid: the median bill within this share of the
+/// fitted house's range, or the bills are not used.
+const BILL_TOLERANCE: f64 = 0.15;
+
+/// The fitted guesses, or `None` when the model cannot explain the bills: then
+/// it has learnt nothing and must not look as if it had.
+fn fit(
+    climate: &Climate,
+    spec: &HouseSpec,
+    bills: &[Bill],
+    price: &dyn Fn(Fuel) -> Option<f64>,
+) -> Option<[Variant; 3]> {
     let key = format!("{:?}{:?}{bills:?}", climate.site, spec);
     FIT.with_borrow_mut(|last| match last {
         Some((k, v)) if *k == key => *v,
         _ => {
             let v = calibrate(climate, spec, bills).variants();
+            let fitted = assess_with(climate, spec, Flames::default(), &[], price, v);
+            let mut paid: Vec<f64> = bills.iter().map(|b| b.kwh).collect();
+            paid.sort_by(f64::total_cmp);
+            let median = (paid[(paid.len() - 1) / 2] + paid[paid.len() / 2]) / 2.0;
+            let range = fitted.monthly_kwh;
+            let explains = median >= range.lo * (1.0 - BILL_TOLERANCE)
+                && median <= range.hi * (1.0 + BILL_TOLERANCE);
+            let v = explains.then_some(v);
             *last = Some((key, v));
             v
         }
@@ -184,7 +199,12 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
         }
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
-        let guesses = variants(climate, &spec, &bills);
+        let fitted = if bills.is_empty() {
+            None
+        } else {
+            fit(climate, &spec, &bills, &price)
+        };
+        let guesses = fitted.unwrap_or_else(|| Variant::prior(&spec));
         let a = assess_with(climate, &spec, flames, &wanted, &price, guesses);
 
         let mut sources = vec![CLIMATE_SOURCE, house.source, main.source];
@@ -219,7 +239,8 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
 
         let mut answer = encode::assessment(&a);
         answer["costs"] = Value::Object(costs);
-        answer["calibrated"] = json!(!bills.is_empty());
+        answer["calibrated"] = json!(fitted.is_some());
+        answer["billsUnexplained"] = json!(!bills.is_empty() && fitted.is_none());
         answer["priceAssumed"] =
             json!(fuel_price(main.heater.fuel, city).is_some_and(|p| p.source.assumed));
         answer["sources"] = sources.iter().map(source).collect();

@@ -91,9 +91,11 @@ function start(catalog: Catalog): void {
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
 <p class="lede">${t("lede")}</p>
-<section id="air" aria-live="assertive"></section>
 <div class="stage">
+<div class="center">
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
+<section id="air" aria-live="assertive"></section>
+</div>
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
 <p id="ranking" role="status"></p>
@@ -230,7 +232,7 @@ function start(catalog: Catalog): void {
 
 const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
 
-const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
+const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
 const urgency = (code: string) => (URGENCY.indexOf(code) + URGENCY.length + 1) % (URGENCY.length + 1);
 
 /** Moves the cards: the three best up top, the rest folded in their groups, best first. */
@@ -241,7 +243,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     const gain: string[] = [];
     if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
     else if (item.worth) gain.push(t("noSaving"));
-    if (item.warmer.mid >= 0.2) gain.push(base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
+    if (item.warmer.mid >= 0.2) gain[base.lead === "warmth" ? "unshift" : "push"](base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
     card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t("safety");
     const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
@@ -310,11 +312,23 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
     if (hi <= 0 && lo < 0) saved = `<dt>${t("more")}</dt><dd>${range({ lo: -hi, mid: -mid, hi: -lo }, lang, 0, 1000, "$")}</dd>`;
     else saved = `<dt>${t("saving")}</dt><dd>${range({ lo: Math.max(0, lo), mid: Math.max(0, mid), hi }, lang, 0, 1000, "$")}</dd>`;
   }
-  $("#money").innerHTML = `${
-    money
-      ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}${r.calibrated ? ` ${t("calibrated")}` : ""}${r.priceAssumed ? ` ${t("priceAssumed")}` : ""}</small></dd>${saved}</dl>`
-      : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`
-  }<dl>${applied.length ? `<dt>${t("warmer")}</dt><dd>${warmer}</dd>` : ""}
+  const { lo, mid, hi } = r.warmerC;
+  // A plan can leave the house colder (more air coming in): call it that.
+  const degrees = !applied.length
+    ? ""
+    : mid <= -0.05
+      ? `<dt>${t("colder")}</dt><dd>${range({ lo: -hi, mid: -mid, hi: -lo }, lang, 1)} °C</dd>`
+      : `<dt>${t("warmer")}</dt><dd>${warmer}</dd>`;
+  const short = { yes: "", sometimes: "notAlways", no: "cannot" } as const;
+  const reach = short[r.comfort.reaches];
+  const pesos = money
+    ? `<dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}${r.calibrated ? ` ${t("calibrated")}` : ""}${r.priceAssumed ? ` ${t("priceAssumed")}` : ""}</small></dd>${saved}`
+    : "";
+  $("#money").innerHTML = `${money ? "" : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`}
+${r.billsUnexplained ? `<p class="danger">${t("unexplained")}</p>` : ""}
+${scenario.city === "santiago" ? `<p class="info">${t("santiago")}</p>` : ""}
+${reach ? `<p class="info">${t(reach).replace("{t}", num(r.comfort.setpointC, lang))}</p>` : ""}
+<dl>${r.lead === "warmth" ? degrees + pesos : pesos + degrees}
 <dt>${t("energy")}</dt><dd>${range(r.monthlyKwh, lang, 0, 10)} kWh</dd>
 <dt>${t("humidity")}</dt><dd>${t(r.humidity.mouldRisk)} <small>${t("rh")}: ${range(r.humidity.indoorRh, lang)} %</small></dd></dl>`;
 
