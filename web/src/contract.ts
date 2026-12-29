@@ -1,0 +1,50 @@
+// Mirrors CONTRATO.md, "Web <-> engine".
+export type Lang = "es" | "en";
+export type Text = Record<Lang, string>;
+export interface Range { lo: number; mid: number; hi: number }
+export const ELEMENTS = ["roof", "walls", "windows", "floor", "air"] as const;
+export type Element = (typeof ELEMENTS)[number];
+
+export interface Source { name: string; url: string; date: string; assumed: boolean }
+
+export interface Catalog {
+  cities: { id: string; name: string; usualHeater: string }[];
+  houses: { id: string; name: Text; note: Text }[];
+  heaters: { id: string; name: Text; combustion: boolean; vented: boolean }[];
+  measures: { id: string; name: Text; free: boolean }[];
+  sources: Source[];
+}
+
+/** The fires besides the main heater. "unknown" counts as "there is one". */
+export const FLAMES = ["brazier", "otherStove", "gasCooker", "waterHeater"] as const;
+export type Flame = (typeof FLAMES)[number];
+export const ANSWERS = ["unknown", "no", "yes"] as const;
+export type FlameAnswer = (typeof ANSWERS)[number];
+export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame, FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
+export const HEATS = ["part", "all"] as const;
+export type Heats = (typeof HEATS)[number];
+export interface Bill { month: number; clp: number }
+
+export interface Result {
+  night: { outdoorC: number; indoorC: Range };
+  lossW: Record<Element, Range>;
+  monthlyKwh: Range;
+  monthlyClp: Range | null;
+  savingClp: Range | null;
+  warmerC: Range;
+  humidity: { mouldRisk: "low" | "medium" | "high"; indoorRh: Range };
+  applied: string[];
+  warnings: { code: string; severity: "info" | "danger"; text: Text; url: string }[];
+  blocked: { measure: string; reason: Text; add: string | null }[];
+  costs: Record<string, Range>;
+  sources: Source[];
+  validated: boolean;
+  calibrated: boolean;
+  priceAssumed: boolean;
+}
+
+export type Request =
+  | { v: 1; op: "catalog" }
+  | { v: 1; op: "climate"; city: string; csv: string }
+  | ({ v: 1; op: "simulate" } & Scenario);
+export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };

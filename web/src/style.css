@@ -1,0 +1,107 @@
+/* A winter night. The only light in the drawing is heat. */
+:root {
+  --bg: #eef3f8; --card: #ffffff; --ink: #10203a; --soft: #3f516c; --line: #b4c3d8; --danger: #8f1d0d;
+  --heat: #ff6a13; --core: #ffd27a;
+  font: 1.25rem/1.45 system-ui, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0b1526; --card: #132239; --ink: #eaf1fb; --soft: #adc0da; --line: #34486b; --danger: #ffb4a3; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 36rem; margin: 0 auto; padding: 1rem; }
+header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+h1 { grid-column: 1 / -1; font-size: 2rem; line-height: 1.15; margin: .6rem 0 0; }
+h2 { font-size: 1.1rem; margin-bottom: .2rem; }
+.brand { margin: 0; font-weight: 700; }
+button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
+.lede { color: var(--soft); margin: .4rem 0 .8rem; }
+#air:not(:empty) { border: 2px solid var(--danger); border-radius: .5rem; padding: 0 .8rem .4rem; margin-bottom: .8rem; background: var(--card); }
+#air h2 { margin: .5rem 0 0; }
+#air p { margin: .3rem 0; }
+#air .danger, #air .info { border: 0; padding: 0; }
+.best { font-size: 1.3rem; margin: 0; }
+#ranking { color: var(--soft); margin: .2rem 0; }
+#ranking:empty { display: none; }
+[data-group]:not(:has(.measure:not([hidden]))) { display: none; }
+
+/* The drawing stays night in both themes. */
+figure { margin: 0; padding: .4rem .6rem .6rem; border-radius: .8rem; background: #0b1526; color: #eaf1fb; --soft: #adc0da; --line: #34486b; }
+svg { width: 100%; height: auto; display: block; }
+.ink { fill: none; stroke: #b9cbe6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.thin { stroke: var(--line); stroke-width: 1; fill: none; }
+.leak { fill: none; stroke-linecap: round; opacity: var(--k, 0); transition: opacity .6s; }
+.leak .halo { stroke: var(--heat); stroke-width: 20; filter: url(#soft); }
+.leak .core { stroke: var(--core); stroke-width: 4.5; }
+.warmth { opacity: var(--warm, 0); transition: opacity .6s; }
+.insulation { fill: #5b7099; stroke: #b9cbe6; stroke-dasharray: 3 2; opacity: 0; transition: opacity .6s; }
+.insulated .insulation { opacity: 1; }
+.flue { display: none; }
+.vented .flue { display: inline; }
+.labels { font-size: 17px; font-weight: 600; fill: #eaf1fb; text-anchor: middle; paint-order: stroke; stroke: #0b1526; stroke-width: 4px; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+figcaption b { font-size: 1.5rem; }
+figcaption .bill { width: 100%; text-align: center; }
+figcaption .bill:empty { display: none; }
+figcaption small { width: 100%; text-align: center; color: var(--soft); font-size: .85rem; }
+
+fieldset { border: 0; padding: 0; margin: 1rem 0; }
+legend { font-weight: 700; padding: 0; }
+.measure { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; padding: .8rem; margin-top: .5rem; cursor: pointer; }
+.measure:has(:checked) { border-color: var(--ink); }
+.measure input { width: 1.6rem; height: 1.6rem; accent-color: var(--ink); flex: none; margin: 0; }
+.measure span { flex: 1; min-width: 60%; }
+.measure em { font-style: normal; font-size: .9rem; font-weight: 700; border: 2px solid currentColor; border-radius: .3rem; padding: 0 .4rem; }
+.measure small { width: 100%; font-size: 1rem; color: var(--soft); }
+.measure strong { width: 100%; color: var(--danger); }
+.measure small:empty, .measure strong:empty { display: none; }
+.measure.refused { border-color: var(--danger); }
+.measure[hidden] { display: none; }
+.measure button { width: 100%; font-weight: 700; }
+.fires { margin-top: 1.2rem; }
+.fires p { color: var(--soft); font-size: 1rem; margin: .5rem 0 0; }
+dl { margin: .8rem 0; }
+dt { color: var(--soft); font-size: 1rem; }
+dd { margin: 0 0 .7rem; font-size: 1.5rem; font-weight: 700; }
+dd small { display: block; font-size: 1rem; font-weight: 400; }
+.danger, .info, .notice { border-left: 6px solid var(--line); padding: .5rem .8rem; background: var(--card); }
+.danger { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.settings label { display: block; margin-top: .8rem; font-weight: 700; }
+.settings select { display: block; width: 100%; margin-top: .2rem; font-weight: 400; }
+details { margin-top: 1rem; }
+summary { cursor: pointer; min-height: 2.5rem; }
+th { text-align: left; padding-right: 1rem; font-weight: 400; }
+footer { color: var(--soft); font-size: 1rem; margin-top: 1.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--heat); outline-offset: 2px; }
+
+/* On a tall phone the house stays in view while you tap. */
+@media (max-width: 69.99rem) and (min-height: 36rem) {
+  figure { position: sticky; top: 0; z-index: 1; margin: 0 -1rem; padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
+  figure svg { max-height: 30vh; }
+  figcaption { font-size: .8rem; gap: 0 .8rem; line-height: 1.35; }
+  figcaption b { font-size: .95rem; }
+  figcaption small { display: none; }
+}
+/* Wide screens: questions, the house in the middle, what to try. */
+@media (min-width: 70rem) {
+  main { max-width: 92rem; }
+  .stage { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 16rem; grid-template-areas: "settings house actions"; gap: 1.5rem; align-items: start; }
+  .settings { grid-area: settings; }
+  figure { grid-area: house; position: sticky; top: 1rem; }
+  figure svg { max-height: 72vh; }
+  .actions { grid-area: actions; }
+  .actions fieldset { margin-top: 0; }
+}
+.bills label { display: block; margin-top: .6rem; }
+.bills input { display: block; width: 100%; font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
+#print { width: 100%; font-weight: 700; }
+#print:disabled { opacity: .5; }
+#sheet { display: none; }
+@media print {
+  :root { color: #000; background: #fff; font-size: 12pt; }
+  main > :not(#sheet) { display: none; }
+  #sheet { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

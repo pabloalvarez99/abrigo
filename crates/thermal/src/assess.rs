@@ -8,7 +8,9 @@ use crate::VALIDATED;
 use crate::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, Zone};
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
-use crate::safety::{Answer, Combustion, Flames, Measure, Reason, Warning, review};
+use crate::safety::{
+    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, review,
+};
 use crate::scalar::Scalar;
 use crate::sim::{
     AIR_HEAT_CAPACITY, Hour, HourResult, Incident, Options, Tune, ZoneHour, simulate,
@@ -34,6 +36,28 @@ impl Range {
     }
 }
 
+/// How long the household keeps the heating on (assumed): nobody knows, and it
+/// is what still moves the bill when the heater runs flat out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Habit {
+    /// 07-08 and 18-22.
+    Short,
+    /// 07-09 and 18-23.
+    Usual,
+    /// 07-09 and 17-24.
+    Long,
+}
+
+impl Habit {
+    fn windows(self) -> [(u32, u32); 2] {
+        match self {
+            Habit::Short => [(7, 8), (18, 22)],
+            Habit::Usual => [(7, 9), (18, 23)],
+            Habit::Long => [(7, 9), (17, 24)],
+        }
+    }
+}
+
 /// One guess at what nobody knows about a house, as multipliers on the
 /// description. Calibration narrows these from bills.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,21 +68,23 @@ pub struct Variant {
     pub conduction: f64,
     /// Added to the thermostat, K.
     pub setpoint_offset: f64,
+    pub habit: Habit,
 }
 
 impl Variant {
     /// Tight and well built, as described, leaky and badly built: what is
     /// assumed before any bill.
     pub fn prior(spec: &HouseSpec) -> [Variant; 3] {
-        let at = |ach50: f64, conduction, setpoint_offset| Variant {
+        let at = |ach50: f64, conduction, setpoint_offset, habit| Variant {
             leakage: ach50 / spec.ach50,
             conduction,
             setpoint_offset,
+            habit,
         };
         [
-            at(spec.ach50_range.0, 0.87, -1.0),
-            at(spec.ach50, 1.0, 0.0),
-            at(spec.ach50_range.1, 1.25, 1.0),
+            at(spec.ach50_range.0, 0.87, -1.0, Habit::Short),
+            at(spec.ach50, 1.0, 0.0, Habit::Usual),
+            at(spec.ach50_range.1, 1.25, 1.0, Habit::Long),
         ]
     }
 
@@ -96,12 +122,42 @@ pub struct Humidity {
     pub indoor_rh: Range,
 }
 
+/// Whether the heating gets the heated rooms to the thermostat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    Yes,
+    Sometimes,
+    /// Say it: with this heater the house does not get there.
+    No,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Comfort {
+    /// What the central estimate's thermostat asks for, °C.
+    pub setpoint_c: f64,
+    /// Mean air of the heated rooms while the heating is on in July, °C.
+    pub heating_c: Range,
+    pub reaches: Reach,
+}
+
+/// What to tell this household first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Benefit {
+    /// The house is too cold: degrees gained, then money.
+    Warmth,
+    Money,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assessment {
     /// Lowest outdoor temperature of the reference night, °C.
     pub outdoor_c: f64,
     /// Mean indoor air temperature that night, °C.
     pub indoor_c: Range,
+    /// The same for the house as it is.
+    pub indoor_before_c: Range,
+    pub comfort: Comfort,
+    pub lead: Benefit,
     pub loss_w: Loss,
     /// Fuel or electricity bought for heating in July, kWh.
     pub monthly_kwh: Range,
@@ -120,8 +176,6 @@ pub struct Assessment {
 
 /// Chile's standard time, used for the household's clock.
 const UTC_OFFSET_H: i64 = -4;
-/// Heating hours, local time (assumed: mornings and evenings).
-const HEATING: [(u32, u32); 2] = [(7, 9), (18, 23)];
 /// Thermostat of the central run, °C (assumed).
 const SETPOINT: f64 = 19.0;
 /// Extra air changes per hour of the ventilation measure (assumed).
@@ -165,9 +219,9 @@ fn local_hour(row: usize) -> u32 {
     (row as i64 + UTC_OFFSET_H).rem_euclid(24) as u32
 }
 
-fn heating_on(row: usize) -> bool {
+fn heating_on(habit: Habit, row: usize) -> bool {
     let h = local_hour(row);
-    HEATING.iter().any(|&(a, b)| h >= a && h < b)
+    habit.windows().iter().any(|&(a, b)| h >= a && h < b)
 }
 
 /// The rows of the night that starts in the evening of `day`: 19:00 to 07:00.
@@ -468,6 +522,7 @@ struct Use<'a> {
     heating: Heating<'a>,
     occupants: f64,
     ventilation: f64,
+    habit: Habit,
 }
 
 fn suns(climate: &Climate, span: Span) -> Vec<Sun> {
@@ -541,7 +596,7 @@ fn run<S: Scalar>(
         };
         match live.heating {
             Heating::Thermostat(set) => {
-                room.heat_setpoint = heating_on(r).then_some(set);
+                room.heat_setpoint = heating_on(live.habit, r).then_some(set);
                 room.heat_max_w = live.heater.max_w;
             }
             Heating::Fixed(watts) => room.heat_fixed_w = watts[i],
@@ -582,6 +637,7 @@ pub fn monthly_heating_kwh<S: Scalar>(
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
         ventilation: 0.0,
+        habit: Habit::Usual,
     };
     let span = Span::days(first, days);
     let out = run(&b, climate, span, &suns(climate, span), live, tune);
@@ -598,6 +654,9 @@ struct Figures {
     loss: [f64; 5],
     rh: f64,
     mouldy_share: f64,
+    heating_c: f64,
+    /// Share of heating hours that end short of the thermostat.
+    short: f64,
 }
 
 fn figures(
@@ -607,8 +666,17 @@ fn figures(
     heater: Heater,
     occupants: f64,
     day: usize,
+    // The heating hours and the temperature they aim at.
+    (habit, setpoint): (Habit, f64),
 ) -> Figures {
     let offset = july().first;
+    let (mut heating_c, mut short, mut on) = (0.0, 0.0, 0.0);
+    for r in JULY.filter(|&r| heating_on(habit, r)) {
+        let air = out[r - offset].air_c[0];
+        heating_c += air;
+        short += f64::from(u8::from(air < setpoint - 0.5));
+        on += 1.0;
+    }
     let kwh = out[JULY.start - offset..JULY.end - offset]
         .iter()
         .map(|h| h.heating_w)
@@ -698,6 +766,8 @@ fn figures(
         kwh,
         indoor_c,
         loss,
+        heating_c: heating_c / on,
+        short: short / on,
         rh: 100.0 * rh / rh_hours,
         mouldy_share: mouldy / JULY.len() as f64,
     }
@@ -716,6 +786,7 @@ pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
         heating: Heating::Thermostat(SETPOINT),
         occupants: spec.occupants,
         ventilation: 0.0,
+        habit: Habit::Usual,
     };
     let span = Span::days(0, 365);
     let out = run::<f64>(
@@ -768,68 +839,143 @@ pub fn assess_with(
     if spec.other_indoor_flame {
         flames.other_stove = Answer::Yes;
     }
-    let reviewed = review(combustion(&spec.heater), flames, measures);
-    let plan = reviewed.plan.measures();
-    let heater = heater_after(spec.heater, plan);
-    debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());
     let (day, outdoor_c) = reference_night(climate);
     let before = building(spec, &[], 1.0, climate);
-    let after = building(spec, plan, reviewed.plan.leakage_factor(), climate);
-    let ventilation = if plan.contains(&Measure::Ventilation) {
-        VENTILATION_ACH
-    } else {
-        0.0
+    let suns = suns(climate, july());
+
+    // The house as it is, today's heater and habits.
+    let base = variants.map(|variant| {
+        let live = Use {
+            heater: spec.heater,
+            heating: Heating::Thermostat(SETPOINT),
+            occupants: spec.occupants,
+            ventilation: 0.0,
+            habit: variant.habit,
+        };
+        let out = run(&before, climate, july(), &suns, live, &variant.tune());
+        let set = SETPOINT + variant.setpoint_offset;
+        let figures = figures(
+            &out,
+            climate,
+            &before,
+            spec.heater,
+            spec.occupants,
+            day,
+            (variant.habit, set),
+        );
+        (out, figures)
+    });
+
+    let changed_by = |reviewed: &Review| {
+        let plan = reviewed.plan.measures();
+        let heater = heater_after(spec.heater, plan);
+        debug_assert_eq!(combustion(&heater), reviewed.plan.main_heater());
+        let after = building(spec, plan, reviewed.plan.leakage_factor(), climate);
+        let ventilation = if plan.contains(&Measure::Ventilation) {
+            VENTILATION_ACH
+        } else {
+            0.0
+        };
+        let lowered = if plan.contains(&Measure::LowerThermostat) {
+            1.0
+        } else {
+            0.0
+        };
+        [0, 1, 2].map(|i| {
+            let variant = variants[i];
+            let tune = variant.tune();
+            let new_use = Use {
+                heater,
+                heating: Heating::Thermostat(SETPOINT - lowered),
+                occupants: spec.occupants,
+                ventilation,
+                habit: variant.habit,
+            };
+            let changed = run(&after, climate, july(), &suns, new_use, &tune);
+            // The same fuel as today, through the new appliance.
+            let same_fuel: Vec<f64> = base[i]
+                .0
+                .iter()
+                .map(|h| h.heating_w / spec.heater.efficiency * heater.efficiency)
+                .collect();
+            let fixed_use = Use {
+                heating: Heating::Fixed(&same_fuel),
+                ..new_use
+            };
+            let warmed = run(&after, climate, july(), &suns, fixed_use, &tune);
+            let set = SETPOINT - lowered + variant.setpoint_offset;
+            let of = |out: &[HourResult<f64>]| {
+                figures(
+                    out,
+                    climate,
+                    &after,
+                    heater,
+                    spec.occupants,
+                    day,
+                    (variant.habit, set),
+                )
+            };
+            (of(&changed), of(&warmed))
+        })
     };
+
+    // First as if the home were warm enough, then judged by what it would be.
+    let main = combustion(&spec.heater);
+    let mut reviewed = review(main, flames, Some(MIN_HEALTHY_C), measures);
+    let mut after = changed_by(&reviewed);
+    let coldest = after
+        .iter()
+        .map(|r| r.0.indoor_c)
+        .fold(f64::INFINITY, f64::min);
+    let judged = review(main, flames, Some(coldest), measures);
+    if judged.plan.measures() != reviewed.plan.measures() {
+        after = changed_by(&judged);
+    }
+    reviewed = judged;
+    let plan = reviewed.plan.measures();
+    let heater = heater_after(spec.heater, plan);
     let lowered = if plan.contains(&Measure::LowerThermostat) {
         1.0
     } else {
         0.0
     };
 
-    let suns = suns(climate, july());
-    let results = variants.map(|variant| {
-        let tune = variant.tune();
-        let base_use = Use {
-            heater: spec.heater,
-            heating: Heating::Thermostat(SETPOINT),
-            occupants: spec.occupants,
-            ventilation: 0.0,
-        };
-        let base = run(&before, climate, july(), &suns, base_use, &tune);
-        let new_use = Use {
-            heater,
-            heating: Heating::Thermostat(SETPOINT - lowered),
-            ventilation,
-            ..base_use
-        };
-        let changed = run(&after, climate, july(), &suns, new_use, &tune);
-        // The same fuel as today, through the new appliance.
-        let same_fuel: Vec<f64> = base
-            .iter()
-            .map(|h| h.heating_w / spec.heater.efficiency * heater.efficiency)
-            .collect();
-        let fixed_use = Use {
-            heating: Heating::Fixed(&same_fuel),
-            ..new_use
-        };
-        let warmed = run(&after, climate, july(), &suns, fixed_use, &tune);
-        (
-            figures(&base, climate, &before, spec.heater, spec.occupants, day),
-            figures(&changed, climate, &after, heater, spec.occupants, day),
-            figures(&warmed, climate, &after, heater, spec.occupants, day),
-        )
-    });
+    let results: [(&Figures, &Figures, &Figures); 3] =
+        [0, 1, 2].map(|i| (&base[i].1, &after[i].0, &after[i].1));
 
-    let range = |f: &dyn Fn(&(Figures, Figures, Figures)) -> f64| {
+    let range = |f: &dyn Fn(&(&Figures, &Figures, &Figures)) -> f64| {
         Range::of([f(&results[0]), f(&results[1]), f(&results[2])])
     };
     let now = price(heater.fuel).filter(|_| VALIDATED);
     let was = price(spec.heater.fuel).filter(|_| VALIDATED);
     let mouldy = results[1].1.mouldy_share;
+    let indoor_before_c = range(&|r| r.0.indoor_c);
+    let short = range(&|r| r.1.short);
+    let mut warnings = reviewed.plan.warnings();
+    if indoor_before_c.mid < MIN_HEALTHY_C {
+        warnings.push(Warning::ColdHome);
+    }
 
     Assessment {
         outdoor_c,
         indoor_c: range(&|r| r.1.indoor_c),
+        indoor_before_c,
+        comfort: Comfort {
+            setpoint_c: SETPOINT - lowered,
+            heating_c: range(&|r| r.1.heating_c),
+            reaches: if short.lo > 0.5 {
+                Reach::No
+            } else if short.hi < 0.1 {
+                Reach::Yes
+            } else {
+                Reach::Sometimes
+            },
+        },
+        lead: if indoor_before_c.mid < MIN_HEALTHY_C {
+            Benefit::Warmth
+        } else {
+            Benefit::Money
+        },
         loss_w: Loss {
             roof: range(&|r| r.1.loss[0]),
             walls: range(&|r| r.1.loss[1]),
@@ -855,6 +1001,6 @@ pub fn assess_with(
         },
         applied: plan.to_vec(),
         blocked: reviewed.blocked,
-        warnings: reviewed.plan.warnings(),
+        warnings,
     }
 }

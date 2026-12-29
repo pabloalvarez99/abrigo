@@ -47,6 +47,8 @@ impl Fit {
 
     fn variant(theta: [f64; 3]) -> Variant {
         Variant {
+            // Bills are read assuming the usual hours.
+            habit: abrigo_thermal::Habit::Usual,
             leakage: libm::exp(theta[0]),
             conduction: libm::exp(theta[1]),
             setpoint_offset: theta[2],

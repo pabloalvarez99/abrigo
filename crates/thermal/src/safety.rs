@@ -221,7 +221,15 @@ pub enum Reason {
     NoCoAlarm,
     /// Another measure in the plan already replaces the heater.
     OtherHeaterChosen,
+    /// The home does not reach [`MIN_HEALTHY_C`], or nobody knows if it does.
+    TooCold,
 }
+
+/// The indoor temperature below which nobody should be told to turn the heating
+/// down: the safe lower limit proposed by the WHO Housing and health guidelines
+/// (2018) for temperate and colder climates, °C. Higher may be needed for older
+/// people, children and the chronically ill.
+pub const MIN_HEALTHY_C: f64 = 18.0;
 
 impl Reason {
     pub fn text_es(self) -> &'static str {
@@ -243,6 +251,9 @@ impl Reason {
             }
             Reason::NoCoAlarm => {
                 "Con cocina a gas o una estufa a combustión, antes de sellar o aislar pon un detector de monóxido de carbono."
+            }
+            Reason::TooCold => {
+                "No te recomendamos bajar la calefacción: tu casa no llega a 18 °C y pasar frío enferma."
             }
             Reason::OtherHeaterChosen => "Ya elegiste otro reemplazo para la estufa.",
         }
@@ -268,6 +279,9 @@ impl Reason {
             Reason::NoCoAlarm => {
                 "With a gas cooker or a fire in the house, fit a carbon monoxide alarm before sealing or insulating."
             }
+            Reason::TooCold => {
+                "We will not suggest turning the heating down: your home does not reach 18 °C and cold harms health."
+            }
             Reason::OtherHeaterChosen => "Another heater replacement is already chosen.",
         }
     }
@@ -288,6 +302,8 @@ pub enum Warning {
     NoExtractorFlue,
     /// Something else burns: air the house through vents, not by extraction.
     NoExtractor,
+    /// The home is colder than is healthy.
+    ColdHome,
 }
 
 impl Warning {
@@ -301,6 +317,7 @@ impl Warning {
             Warning::FluedFire => "flued-fire",
             Warning::NoExtractorFlue => "no-extractor-flue",
             Warning::NoExtractor => "no-extractor",
+            Warning::ColdHome => "cold-home",
         }
     }
 
@@ -311,6 +328,7 @@ impl Warning {
             Warning::NoExtractorFlue | Warning::NoExtractor => {
                 "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html"
             }
+            Warning::ColdHome => "https://www.ncbi.nlm.nih.gov/books/NBK535294/",
             _ => "https://energia.gob.cl/node/22743",
         }
     }
@@ -346,6 +364,9 @@ impl Warning {
             Warning::NoExtractor => {
                 "Para ventilar usa rejillas permanentes, no extractor. La campana de cocina saca vapor, pero no reemplaza la entrada de aire."
             }
+            Warning::ColdHome => {
+                "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano. Lo primero es abrigarla, no gastar menos. Con niños, personas mayores o enfermas puede hacer falta más."
+            }
         }
     }
 
@@ -374,6 +395,9 @@ impl Warning {
             }
             Warning::NoExtractor => {
                 "Ventilate with permanent vents, not an extractor fan. A cooker hood removes steam but does not replace an air inlet."
+            }
+            Warning::ColdHome => {
+                "Your home is below the 18 °C the WHO proposes as a healthy minimum. Warming it comes before spending less. Children, older or ill people may need more."
             }
         }
     }
@@ -417,7 +441,15 @@ pub struct Review {
 
 /// Splits the wanted measures into a safe plan and refusals. `main` is the main
 /// heater; `flames` everything else that burns.
-pub fn review(main: Combustion, flames: Flames, wanted: &[Measure]) -> Review {
+///
+/// `indoor_c` is the temperature the home keeps with the thermostat turned down;
+/// unknown (`None` or not a number) counts as too cold.
+pub fn review(
+    main: Combustion,
+    flames: Flames,
+    indoor_c: Option<f64>,
+    wanted: &[Measure],
+) -> Review {
     let mut chosen = wanted.to_vec();
     chosen.sort_unstable();
     chosen.dedup();
@@ -435,6 +467,14 @@ pub fn review(main: Combustion, flames: Flames, wanted: &[Measure]) -> Review {
         }
         None => true,
     });
+    if !indoor_c.is_some_and(|t| t >= MIN_HEALTHY_C) {
+        chosen.retain(|&m| {
+            if m == Measure::LowerThermostat {
+                blocked.push((m, Reason::TooCold));
+            }
+            m != Measure::LowerThermostat
+        });
+    }
     let main = after.unwrap_or(main);
     let has = |m| chosen.contains(&m);
 
