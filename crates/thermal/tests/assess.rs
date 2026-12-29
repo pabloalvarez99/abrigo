@@ -361,3 +361,22 @@ fn storeys_and_a_different_side_wall_count() {
         a.loss_w.walls
     );
 }
+
+/// A shaded flat can burn much more: its costly end says so, its middle and a
+/// house with its own roof do not move.
+#[test]
+fn a_flats_range_covers_something_standing_in_front_of_it() {
+    let house_spec = house(Fuel::Electricity, false);
+    assert!(Variant::prior(&house_spec).iter().all(|v| v.sun == 1.0));
+    let mut flat = house_spec.clone();
+    flat.roof_exposed = false;
+    flat.floor_exposed = false;
+    flat.heater.max_w = 1e4;
+    let shaded = Variant::prior(&flat);
+    let mut open = shaded;
+    open[2].sun = 1.0;
+    let run = |v| assess_with(&winter(), &flat, ONLY_A_COOKER, &[], &|_| None, v).monthly_kwh;
+    let (a, b) = (run(open), run(shaded));
+    assert!(b.hi > 1.02 * a.hi, "{a:?} {b:?}");
+    assert_eq!(a.mid, b.mid);
+}

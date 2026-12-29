@@ -91,7 +91,9 @@ pub fn district(
             } else {
                 &[measure]
             };
-            for group in stock {
+            // A flat between others has no roof or floor to insulate: that is
+            // not a home waiting for anything.
+            for group in stock.iter().filter(|g| measure.applies_to(&g.spec)) {
                 let a = assess(climate, &group.spec, flames, plan, price);
                 let refused = a.blocked.iter().any(|(m, _)| *m == measure);
                 let Some(saving) = a.saving_clp.filter(|_| !refused) else {

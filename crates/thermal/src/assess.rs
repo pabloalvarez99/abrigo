@@ -72,6 +72,8 @@ pub struct Variant {
     /// Added to the thermostat, K.
     pub setpoint_offset: f64,
     pub habit: Habit,
+    /// Share of the sun that reaches the windows.
+    pub sun: f64,
 }
 
 impl Variant {
@@ -85,16 +87,25 @@ impl Variant {
     /// Tight and well built, as described, leaky and badly built: what is
     /// assumed before any bill.
     pub fn prior(spec: &HouseSpec) -> [Variant; 3] {
-        let at = |ach50: f64, conduction, setpoint_offset, habit| Variant {
+        let at = |ach50: f64, conduction, setpoint_offset, habit, sun| Variant {
             leakage: ach50 / spec.ach50,
             conduction,
             setpoint_offset,
             habit,
+            sun,
+        };
+        // A flat between others lives on the sun through its one facade, and in
+        // a dense block something often stands in front. The costly end assumes
+        // half of it is lost; the factor is ours, not measured.
+        let shaded = if !spec.roof_exposed && !spec.floor_exposed {
+            FLAT_SHADE
+        } else {
+            1.0
         };
         [
-            at(spec.ach50_range.0, 0.87, -1.0, Habit::Short),
-            at(spec.ach50, 1.0, 0.0, Habit::Usual),
-            at(spec.ach50_range.1, 1.25, 1.0, Habit::Long),
+            at(spec.ach50_range.0, 0.87, -1.0, Habit::Short, 1.0),
+            at(spec.ach50, 1.0, 0.0, Habit::Usual, 1.0),
+            at(spec.ach50_range.1, 1.25, 1.0, Habit::Long, shaded),
         ]
     }
 
@@ -196,6 +207,7 @@ pub struct Assessment {
 const UTC_OFFSET_H: i64 = -4;
 /// Thermostat of the central run, °C (assumed).
 const SETPOINT: f64 = 19.0;
+const FLAT_SHADE: f64 = 0.5;
 /// Extra air changes per hour of the ventilation measure (assumed).
 const VENTILATION_ACH: f64 = 0.2;
 /// Leakage left if works are done with no thought for air: insulating closes
@@ -578,6 +590,16 @@ struct Use<'a> {
 pub(crate) struct Summering {
     pub(crate) sun_pass: f64,
     pub(crate) window_ach: f64,
+}
+
+impl Summering {
+    /// No summer habits, `sun_pass` of the sun getting in.
+    fn sun(sun_pass: f64) -> Self {
+        Self {
+            sun_pass,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for Summering {
@@ -1074,7 +1096,7 @@ fn assess_in(
             floor_area: spec.floor_area_m2,
             ventilation: 0.0,
             habit: variant.habit,
-            summer: Summering::default(),
+            summer: Summering::sun(variant.sun),
         };
         let out = run(&before, climate, july(), &suns, live, &variant.tune());
         let set = SETPOINT + variant.setpoint_offset;
@@ -1132,7 +1154,7 @@ fn assess_in(
                 floor_area: spec.floor_area_m2,
                 ventilation,
                 habit: variant.habit,
-                summer: Summering::default(),
+                summer: Summering::sun(variant.sun),
             };
             let changed = run(&after, climate, july(), &suns, new_use, &tune);
             // Today's spend, through the new appliance.
@@ -1250,7 +1272,7 @@ fn assess_in(
             floor_area: spec.floor_area_m2,
             ventilation: 0.0,
             habit: variant.habit,
-            summer: Summering::default(),
+            summer: Summering::sun(variant.sun),
         };
         let out = run(&house, climate, july(), &suns, live, &variant.tune());
         let then = figures(

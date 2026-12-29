@@ -72,6 +72,7 @@ impl Fit {
             leakage: libm::exp(theta[0]),
             conduction: libm::exp(theta[1]),
             setpoint_offset: theta[2],
+            sun: 1.0,
         }
     }
 
