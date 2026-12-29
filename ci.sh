@@ -56,7 +56,7 @@ protective() {
 
 pages() {
   local check
-  for check in a11y storage stale-advice offline large-text; do
+  for check in a11y storage life stale-advice offline large-text; do
     (cd web && node "scripts/$check.mjs")
   done
 }
