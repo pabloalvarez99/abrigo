@@ -71,3 +71,47 @@ fn a_room_costs_less_to_keep_warm_than_the_house() {
     let whole = abrigo_thermal::assess(&winter(), &spec, Flames::default(), &[], &|_| Some(250.0));
     assert!(plain.monthly_clp.unwrap().mid < 0.5 * whole.monthly_clp.unwrap().mid);
 }
+
+#[test]
+fn the_guide_names_the_fires_and_the_damp_with_official_pages() {
+    let out = plan(&house(Fuel::Kerosene, false));
+    let ids: Vec<&str> = out.steps.iter().map(|s| s.id).collect();
+    for id in [
+        "no-bedroom",
+        "room-no-brazier",
+        "room-symptoms",
+        "room-mould",
+        "room-air-others",
+    ] {
+        assert!(ids.contains(&id), "{id} missing from {ids:?}");
+    }
+    for s in &out.steps {
+        let host = s.source_url.split('/').nth(2).unwrap_or("");
+        assert!(
+            host.ends_with("sec.cl") || host.ends_with(".gob.cl"),
+            "{}",
+            s.source_url
+        );
+    }
+}
+
+#[test]
+fn an_open_stove_is_replaced_and_anything_that_burns_brings_an_alarm() {
+    let mut spec = house(Fuel::Firewood, true);
+    for open in [false, true] {
+        spec.open_stove = open;
+        for o in plan(&spec).options {
+            let replaced = o
+                .measures
+                .iter()
+                .any(|m| m.replaces_heater_with().is_some());
+            assert!(!open || replaced, "{:?}", o.measures);
+            let burns = !replaced || o.measures.contains(&Measure::FluedHeater);
+            assert!(
+                !burns || o.measures.contains(&Measure::CoAlarm),
+                "{:?}",
+                o.measures
+            );
+        }
+    }
+}
