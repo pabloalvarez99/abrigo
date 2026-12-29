@@ -346,9 +346,9 @@ struct Revised {
     /// elevation, so this counts the altitude twice and is not in the
     /// revised configuration.
     air: bool,
-    /// Outdoor air under the raised floor, with no sun or sky, instead of the
-    /// ground at 10 °C. The wind under it is still the weather's: against the
-    /// floor's R 25 the outside film hardly counts.
+    /// Outdoor air under the raised floor, with no sun, instead of the ground
+    /// at 10 °C (ANSI/ASHRAE 140 §5.2.1.5). The specification also asks for no
+    /// wind there; ours is the weather's, which against R 25 hardly counts.
     floor_air: bool,
     /// Room convection from the temperature difference, the library's default.
     convection: bool,
@@ -378,7 +378,6 @@ fn figures(heavy: bool, with: Revised) -> [f64; 7] {
             .expect("floor");
         floor.outside = Outside::Air;
         floor.absorptance_out = 0.0;
-        floor.emissivity_out = 0.0;
     }
     if with.air {
         building.zones[0].leakage = Leakage::Constant(0.414);

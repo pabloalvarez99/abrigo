@@ -22,34 +22,55 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: an approximation, 11 of 14
+## Revised ASHRAE 140: an approximation, under review
 
-The claim on the page stays **BESTEST 1995** and no more.
+The claim on the page and in the README stays **BESTEST 1995**. No count for the
+newer version is published until a second reader has redone it from this table.
 
-Ranges as quoted in the LBNL Modelica Buildings library
-(`ThermalZones/Detailed/Validation/BESTEST`), Denver TMY3 weather. Reproduce:
-`cargo test -p abrigo-thermal --test bestest -- --ignored --nocapture`.
+Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
+Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
+`Glass600`, U 2.82 W/m²K by our calculation); convection from the temperature
+difference; raised floor over outdoor air with no sun; 0.5 air changes.
 
-Revised inputs we apply: the glass (solar layers, U 2.82 by our calculation),
-convection from the temperature difference, and outdoor air under the raised
-floor. Air changes stay at 0.5: the 0.414 of `Case600.mo` is meant for programs
-that use sea-level density, and ours already lowers it with elevation (found by
-`sol`, `docs/PHYSICS-REVIEW.md` in that branch). We had applied both.
+**Limits.** "B8" is the lowest and highest example result in ANSI/ASHRAE
+140-2020, Informative Annex B8, Section B8.1, as reprinted in Trane's
+[TRACE 3D Plus report](https://www.trane.com/content/dam/Trane/Commercial/software/trace-3d-plus/TRACE3DPlus_V6_2_ASHRAESTD140_Results.pdf)
+(31-07-2024, read 29-12-2026). The report says these statistics **are not
+acceptance criteria**. "A3" is the normative acceptance range in
+[Addendum c to 140-2023](https://www.ashrae.org/File%20Library/Technical%20Resources/Standards%20and%20Guidelines/Standards%20Addenda/140_2023_c_20261030.pdf)
+(the new, underlined values); it exists only for annual loads.
 
-| | 600 heating | 900 heating | 900FF minimum | inside |
-|---|---|---|---|---|
-| revised inputs | **4.528** | **1.863** | **0.47** | 11 of 14 |
-| the same, floor still on ground at 10 °C | 4.483 | **1.823** | inside | 13 of 14 |
-| range | 3.99–4.50 | 1.38–1.81 | 0.6–2.2 | |
+| # | figure | ours | B8 low | B8 high | B8 table | inside B8 | A3 range (table) | inside A3 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 600 annual heating, MWh | 4.528 | 3.993 | 4.504 | B8-1 | **no** | 4.10–4.77 (A3-1) | yes |
+| 2 | 600 annual sensible cooling, MWh | 5.826 | 5.432 | 6.162 | B8-2 | yes | 5.32–6.51 (A3-1) | yes |
+| 3 | 600 peak heating, kW | 3.224 | 3.020 | 3.359 | B8-3 | yes | none | |
+| 4 | 600 peak sensible cooling, kW | 6.263 | 5.422 | 6.481 | B8-4 | yes | none | |
+| 5 | 600FF hourly minimum, °C | -12.62 | -13.8 | -9.9 | B8-5 | yes | none | |
+| 6 | 600FF hourly maximum, °C | 64.95 | 62.4 | 68.4 | B8-5 | yes | none | |
+| 7 | 600FF annual mean, °C | 24.54 | 24.3 | 26.1 | B8-5 | yes | none | |
+| 8 | 900 annual heating, MWh | 1.863 | 1.379 | 1.814 | B8-1 | **no** | 1.16–2.27 (A3-4) | yes |
+| 9 | 900 annual sensible cooling, MWh | 2.335 | 2.267 | 2.714 | B8-2 | yes | 2.20–2.67 (A3-4) | yes |
+| 10 | 900 peak heating, kW | 2.770 | 2.443 | 2.778 | B8-3 | yes | none | |
+| 11 | 900 peak sensible cooling, kW | 3.062 | 2.556 | 3.376 | B8-4 | yes | none | |
+| 12 | 900FF hourly minimum, °C | 0.47 | 0.6 | 2.2 | B8-5 | **no** | none | |
+| 13 | 900FF hourly maximum, °C | 44.27 | 43.3 | 46.0 | B8-5 | yes | none | |
+| 14 | 900FF annual mean, °C | 24.55 | 24.5 | 25.7 | B8-5 | yes | none | |
 
-Bold is outside; heating in MWh, temperature in °C. The other figures are inside
-in both rows. The floor as specified is the right input, so **11 of 14** is the
-number to quote; the earlier "all fourteen" counted the altitude twice.
+**Why `sol` and `motor` got different counts.** One input: the floor. `sol`'s run
+(0.5 air changes) kept the 1995 floor over ground held at 10 °C; there only row
+8 is outside (1.823). `motor` then put outdoor air under the floor, as
+§5.2.1.5.1 of the [specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
+asks; rows 1, 8 and 12 are outside. The first "all inside" of `motor` also used
+0.414 air changes, which §5.2.1.6.1 and Annex B3.1 give only to programs
+assuming sea-level density: ours already lowers it, so it counted the altitude
+twice.
 
-Open: our inputs come from a library's case files and one summary, not the text
-of the standard, and outdoor convection is still our 1981 correlation. The house
-model uses the fixed indoor coefficients, the ones that pass 1995; with them
-heating may run high by about a tenth.
+**Not covered.** Only cases 600, 900 and their free-float runs of the many the
+standard asks for, including the case-difference ranges, so this is no statement
+of conformance. The glass comes from a library's files, outdoor convection is
+our 1981 correlation and we keep the weather's wind under the floor. The house
+model uses the fixed indoor coefficients, the ones that pass 1995.
 
 ## Blind check against measured consumption: 4 of 5 inside
 
