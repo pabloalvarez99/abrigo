@@ -45,9 +45,11 @@ pub fn handle(request: &Value) -> Result<Value, &'static str> {
     let placed: Vec<Value> = order(&items, lead)
         .iter()
         .map(|p| {
+            // Degrees bought with a dearer bill are not «fix this first».
+            let dearer = p.appraisal.saving_clp.is_some_and(|s| s.hi < 0.0);
             json!({
                 "id": p.appraisal.measure.id(),
-                "worth": matches!(p.group, Group::NearlyFree | Group::Investment),
+                "worth": !dearer && matches!(p.group, Group::NearlyFree | Group::Investment),
                 "places": [p.places.0, p.places.1],
             })
         })

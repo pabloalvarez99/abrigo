@@ -66,6 +66,9 @@ export function arrange(list: Ranked[], order: Placed[]): Ranked[] {
 /** The only measures a card may call «for safety»: what takes combustion out, lets air in or raises the alarm. */
 export const SAFETY: ReadonlySet<string> = new Set(["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"]);
 
+/** Even the best case makes the monthly bill go up. */
+export const dearer = (r: Ranked): boolean => !!r.saving && r.saving.hi < 0;
+
 /** What a card says when its measure does not pay off. Never dress a poor buy up as protection. */
 export function excuse(r: Ranked): "safety" | "littleForCost" | "little" | "nothing" {
   if (SAFETY.has(r.id)) return "safety";

@@ -58,3 +58,18 @@ describe("what a card says when a measure does not pay off", async () => {
     expect(excuse(floor)).not.toBe("safety");
   });
 });
+
+it("a heater that multiplies the bill never goes up top, however much it warms", async () => {
+  const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
+  const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
+  const flames = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no" };
+  for (const city of ["temuco", "concepcion", "coyhaique"]) {
+    ask({ v: 1, op: "climate", city, csv: readFileSync(new URL(`../../data/climate/${city}.csv`, import.meta.url), "utf8") });
+    const electric = (await evaluate("electric-heater", false, async (chosen) => ask<Result>({ v: 1, op: "simulate", city, house: "timber", heater: "wood", heats: "part", flames, bills: [], measures: chosen })))!;
+    expect(electric.saving!.hi, city).toBeLessThan(0);
+    for (const lead of ["warmth", "money"]) {
+      const { order } = ask<{ order: Placed[] }>({ v: 1, op: "order", lead, items: [electric] });
+      expect(order[0]!.worth, `${city} ${lead}`).toBe(false);
+    }
+  }
+});

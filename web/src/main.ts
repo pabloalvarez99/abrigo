@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { arrange, evaluate, excuse, type Group, type Placed, type Ranked } from "./rank";
+import { arrange, dearer, evaluate, excuse, SAFETY, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
 
@@ -279,7 +279,13 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
     else if (item.worth) gain.push(t("noSaving"));
     if (item.warmer.mid >= 0.2) gain[base.lead === "warmth" ? "unshift" : "push"](base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
-    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t(excuse(item));
+    // A measure that raises the bill says by how much, and promises nothing else.
+    const more = () => {
+      const { lo, mid, hi } = item.saving!;
+      const spends = t("spendsMore").replace("{clp}", range({ lo: -hi, mid: -mid, hi: -lo }, lang, 0, 1000, "$"));
+      return SAFETY.has(item.id) ? `${t("safety")} · ${spends}` : spends;
+    };
+    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : dearer(item) ? more() : item.worth ? gain.join(" · ") : t(excuse(item));
     const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
     card.querySelector("[data-cost]")!.textContent = [
