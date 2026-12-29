@@ -15,7 +15,8 @@ await run("window.before = true");
 await send("Page.reload", { ignoreCache: false });
 // Ranked cards prove that the page, the worker and the engine all came from the cache: the title and
 // the warnings in the HTML are there without any of them.
-const answered = await waiter(run)("!window.before && " + RANKED).catch(() => false);
+// Asked in the middle of the reload the question throws: that is "not yet", and time still runs out.
+const answered = await waiter((expression) => run(expression).catch(() => false))("!window.before && " + RANKED);
 const text = await run("document.querySelector('#app')?.innerText ?? ''");
 close();
 const ok = answered && !/No se pudo|calculation failed/.test(text);
