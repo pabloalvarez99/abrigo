@@ -26,6 +26,7 @@ fn answer(request: &[u8]) -> Result<Value, &'static str> {
     match request["op"].as_str() {
         Some("catalog") => Ok(ops::catalog()),
         Some("climate") => ops::load_climate(&request),
+        Some("appraise") => ops::appraise(&request),
         Some("order") => order::handle(&request),
         Some("simulate") => ops::simulate(&request),
         _ => Err("unknown_op"),

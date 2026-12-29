@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { arrange, dearer, evaluate, excuse, SAFETY, type Group, type Placed, type Ranked } from "./rank";
+import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
 
@@ -111,7 +111,7 @@ function start(catalog: Catalog): void {
 <div class="stage">
 <div class="center">
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
-<section id="air" aria-live="assertive"></section>
+<section id="air" aria-live="polite"></section>
 </div>
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
   (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
@@ -149,7 +149,9 @@ function start(catalog: Catalog): void {
       const card = document.createElement("label");
       card.className = "measure";
       card.dataset.id = m.id;
-      card.innerHTML = `<input type="checkbox" value="${esc(m.id)}"${scenario.measures.includes(m.id) ? " checked" : ""}><span>${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain></small><small data-cost></small><strong data-why="${esc(m.id)}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
+      // A screen reader names the box by the measure; the figures are its description.
+      const id = esc(m.id);
+      card.innerHTML = `<input type="checkbox" value="${id}" aria-labelledby="name-${id}" aria-describedby="gain-${id} cost-${id} why-${id}"${scenario.measures.includes(m.id) ? " checked" : ""}><span id="name-${id}">${esc(m.name[lang])}</span>${m.free ? `<em>${t("free")}</em>` : ""}<small data-gain id="gain-${id}"></small><small data-cost id="cost-${id}"></small><strong data-why="${id}" id="why-${id}" role="alert"></strong><button type="button" data-add="${esc(m.id)}" hidden>${t("add")}</button>`;
       app.querySelector(`[data-group="${m.free ? "free" : "works"}"]`)!.append(card);
     }
     bindLanguage(draw);
@@ -224,19 +226,14 @@ function start(catalog: Catalog): void {
   const tryAll = async (key: string, lead: Result["lead"]): Promise<Ranked[] | null> => {
     const asked = structuredClone(scenario);
     const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
-    const list: Ranked[] = [];
+    const list: Appraised[] = [];
     let failed = false;
     await Promise.all(
       helpers.map(async (helper) => {
         for (let m = queue.shift(); m && !failed; m = queue.shift()) {
-          const one = (await helper.loadClimate(asked.city))
-            ? await evaluate(m.id, m.free, async (measures) => {
-                const answer = await helper.ask<Result>({ v: 1, op: "simulate", ...asked, measures });
-                return answer.ok ? answer : null;
-              })
-            : null;
+          const one = (await helper.loadClimate(asked.city)) ? await helper.ask<Appraised>({ v: 1, op: "appraise", ...asked, measure: m.id }) : null;
           // A newer pass is on its way: stop using the cores for this one.
-          if (!one || key !== keyNow()) failed = true;
+          if (!one?.ok || key !== keyNow()) failed = true;
           else list.push(one);
         }
       }),
@@ -268,31 +265,39 @@ function start(catalog: Catalog): void {
 const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
 
 const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
+/** The measures that take a flame out of the house, and the question each depends on. */
+const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
+
 const urgency = (code: string) => (URGENCY.indexOf(code) + URGENCY.length + 1) % (URGENCY.length + 1);
 
 /** Moves the cards: the three best up top, the rest folded in their groups, best first. */
 function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Result): void {
-  const best = list.filter((x) => x.worth).slice(0, 3);
+  // Dangers first, whatever they cost; then the three that yield most.
+  // Taking something out goes up top once the person says it is there; until then the warnings cover it.
+  const dangers = list.filter((x) => x.worth && x.kind === "safety" && (!REMOVES[x.id] || scenario.flames[REMOVES[x.id]!] === "yes"));
+  const best = list.filter((x) => x.worth && x.kind === "saving").slice(0, 3);
   for (const item of list) {
     const card = app.querySelector<HTMLElement>(`[data-id="${item.id}"]`)!;
     const gain: string[] = [];
     if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
-    else if (item.worth) gain.push(t("noSaving"));
+    else if (item.worth && item.kind === "saving") gain.push(t("noSaving"));
     if (item.warmer.mid >= 0.2) gain[base.lead === "warmth" ? "unshift" : "push"](base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
     // A measure that raises the bill says by how much, and promises nothing else.
-    const more = () => {
+    if (dearer(item)) {
       const { lo, mid, hi } = item.saving!;
-      const spends = t("spendsMore").replace("{clp}", range({ lo: -hi, mid: -mid, hi: -lo }, lang, 0, 1000, "$"));
-      return SAFETY.has(item.id) ? `${t("safety")} · ${spends}` : spends;
-    };
-    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : dearer(item) ? more() : item.worth ? gain.join(" · ") : t(excuse(item));
+      gain.splice(0, gain.length, t("spendsMore").replace("{clp}", range({ lo: -hi, mid: -mid, hi: -lo }, lang, 0, 1000, "$")));
+    }
+    if (item.kind === "safety" && item.needed) gain.unshift(t("forSafety"));
+    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth || (dearer(item) && item.kind === "saving") ? gain.join(" · ") : t(excuse(item));
     const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
-    const free = catalog.measures.find((m) => m.id === item.id)!.free;
     card.querySelector("[data-cost]")!.textContent = [
-      item.cost ? `${t(free ? "ifBought" : "costs")} ${range(item.cost, lang, 0, 1000, "$")}.` : "",
+      item.cost ? `${t("costs")} ${range(item.cost, lang, 0, 1000, "$")}.` : "",
+      item.ifBought ? `${t("ifBought")} ${range(item.ifBought, lang, 0, 1000, "$")}.` : "",
       needs && !item.refused ? `${t("withThese")} ${needs}.` : "",
     ].join(" ").trim();
-    app.querySelector(best.includes(item) ? "#top" : `[data-group="${item.group}"]`)!.append(card);
+    const free = catalog.measures.find((m) => m.id === item.id)!.free;
+    const up = dangers.includes(item) || best.includes(item);
+    app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
   }
   const undecided = Object.values(scenario.flames).includes("unknown");
   const tied = best.some((x) => x.places[0] !== x.places[1]);
@@ -331,8 +336,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     button.value = add ?? "";
   }
   // Nothing to take out if the person says there is none.
-  const absent: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
-  for (const [measure, flame] of Object.entries(absent)) {
+  for (const [measure, flame] of Object.entries(REMOVES)) {
     const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`)!;
     box.closest("label")!.hidden = scenario.flames[flame] === "no";
   }
@@ -341,9 +345,16 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   const [worst, ...others] = warnings;
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
-  $("#air").innerHTML = worst
+  const air = worst
     ? `<h2>${t("airTitle")}</h2>${say(worst)}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
     : "";
+  // Rewriting the same text would make a screen reader read it all again on every tap.
+  const box = $("#air");
+  const said = warnings.map((w) => `${lang}:${w.code}`).join();
+  if (box.dataset.said !== said) {
+    box.dataset.said = said;
+    box.innerHTML = air;
+  }
 
   const money = r.validated && r.monthlyClp;
   // "The same fuel as today" can overshoot any comfortable room: past 22 °C, say that instead of a figure.

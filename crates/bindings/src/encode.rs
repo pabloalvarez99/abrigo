@@ -5,7 +5,7 @@ use abrigo_thermal::{Assessment, Benefit, MouldRisk, Range, Reach, VALIDATED};
 use serde_json::{Value, json};
 
 /// A missing or non-finite figure is `null`, never zero.
-fn range(r: Range) -> Value {
+pub fn range(r: Range) -> Value {
     if [r.lo, r.mid, r.hi].iter().all(|v| v.is_finite()) {
         json!({"lo": r.lo, "mid": r.mid, "hi": r.hi})
     } else {

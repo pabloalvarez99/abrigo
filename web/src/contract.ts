@@ -50,5 +50,6 @@ export type Request =
   | { v: 1; op: "catalog" }
   | { v: 1; op: "climate"; city: string; csv: string }
   | ({ v: 1; op: "simulate" } & Scenario)
-  | { v: 1; op: "order"; lead: "warmth" | "money"; items: { id: string; refused: boolean; cost: Range | null; saving: Range | null; warmer: Range }[] };
+  | ({ v: 1; op: "appraise"; measure: string } & Scenario)
+  | { v: 1; op: "order"; lead: "warmth" | "money"; items: import("./rank").Appraised[] };
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
