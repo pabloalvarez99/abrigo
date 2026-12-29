@@ -628,6 +628,37 @@ fn figures(
     }
 }
 
+/// Fuel or electricity bought for heating in the whole typical year, kWh, for
+/// the house as it is. The unit of work when simulating many houses.
+///
+/// # Panics
+/// If the climate does not hold a full year.
+pub fn annual_heating_kwh(climate: &Climate, spec: &HouseSpec) -> f64 {
+    assert_eq!(climate.hours.len(), 8760);
+    let b = building(spec, &[], 1.0, climate);
+    let live = Use {
+        heater: spec.heater,
+        heating: Heating::Thermostat(SETPOINT),
+        occupants: spec.occupants,
+        ventilation: 0.0,
+    };
+    let span = Span::days(0, 365);
+    let out = run::<f64>(
+        &b,
+        climate,
+        span,
+        &suns(climate, span),
+        live,
+        &Tune::default(),
+    );
+    out[WARMUP_DAYS * 24..]
+        .iter()
+        .map(|h| h.heating_w)
+        .sum::<f64>()
+        / spec.heater.efficiency
+        / 1000.0
+}
+
 /// What the measures would do to this house in this climate, knowing nothing
 /// beyond its description.
 ///
