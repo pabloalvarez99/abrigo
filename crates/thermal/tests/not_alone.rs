@@ -71,8 +71,12 @@ fn every_refusal_that_names_a_fire_says_it_is_not_enough() {
                     reviewed
                 };
                 rows += 1;
-                refused +=
-                    usize::from(!reviewed.plan.measures.contains(&Measure::CeilingInsulation));
+                refused += usize::from(
+                    !reviewed
+                        .plan
+                        .measures()
+                        .contains(&Measure::CeilingInsulation),
+                );
                 for (_, reason) in &reviewed.blocked {
                     if names_a_fire(*reason) {
                         assert!(reason.text_es().ends_with(NOT_ALONE[0]), "{reason:?}");
@@ -83,7 +87,7 @@ fn every_refusal_that_names_a_fire_says_it_is_not_enough() {
                     }
                 }
                 // Beside an open stove, no warning says a check settles it.
-                for warning in reviewed.plan.warnings.iter().filter(|_| open) {
+                for warning in reviewed.plan.warnings().into_iter().filter(|_| open) {
                     assert!(
                         !warning
                             .text_es()
