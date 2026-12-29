@@ -64,6 +64,13 @@ const SEMI_SOURCE: Source = Source {
     assumed: true,
 };
 
+const FLAT_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 7, turned; assumed shape, build-ups and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
 /// Plastered brick, the same wall in every masonry home here.
 fn brick_walls() -> Vec<Layer> {
     vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)]
@@ -83,9 +90,30 @@ fn semi_detached(heater: Heater) -> HouseSpec {
     }
 }
 
-// No flat yet. "Tipología 7" has 16 m2 of window on a single facade, and our
-// own runs for Concepción give July heating from 0 (facing north) to 600 kWh
-// (south): it needs the person to say which way the window faces.
+/// "Tipología 7", p. 302: 64.4 m2 between other flats, one facade with 16.3 m2
+/// of window and 5.7 m2 of wall. The door opens indoors, and concrete slabs
+/// separate it from the flats above and below. The survey's faces north; the
+/// person picks which way theirs looks.
+fn flat(front_azimuth_deg: f64, heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 64.4,
+        ceiling_height_m: 2.6,
+        // (16.3 + 5.7) m2 of facade over the height.
+        width_m: 8.46,
+        front_azimuth_deg,
+        ceiling: vec![Layer::new(CONCRETE, 150.0)],
+        window_area_m2: [16.3, 0.0, 0.0, 0.0],
+        door_area_m2: 0.0,
+        shared_sides: [false, true, true, true],
+        roof_exposed: false,
+        floor_exposed: false,
+        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
+    }
+}
+
+// No north-facing flat: with no shade from other buildings and no window ever
+// opened, the model keeps it at 25 C on a winter night without heating, which
+// we do not believe.
 pub fn houses() -> Vec<HouseKind> {
     let heater = usual_heater("concepcion").heater;
     vec![
@@ -125,6 +153,33 @@ pub fn houses() -> Vec<HouseKind> {
             note_en: "68 m², one wall shared with the neighbour.",
             spec: semi_detached(heater),
             source: SEMI_SOURCE,
+        },
+        HouseKind {
+            id: "flat-east",
+            name_es: "Departamento, ventanas al oriente",
+            name_en: "Flat, windows facing east",
+            note_es: "64 m², vecinos arriba, abajo y a los lados; una sola fachada.",
+            note_en: "64 m², neighbours above, below and on both sides; one facade.",
+            spec: flat(90.0, heater),
+            source: FLAT_SOURCE,
+        },
+        HouseKind {
+            id: "flat-west",
+            name_es: "Departamento, ventanas al poniente",
+            name_en: "Flat, windows facing west",
+            note_es: "64 m², vecinos arriba, abajo y a los lados; una sola fachada.",
+            note_en: "64 m², neighbours above, below and on both sides; one facade.",
+            spec: flat(270.0, heater),
+            source: FLAT_SOURCE,
+        },
+        HouseKind {
+            id: "flat-south",
+            name_es: "Departamento, ventanas al sur",
+            name_en: "Flat, windows facing south",
+            note_es: "64 m², vecinos arriba, abajo y a los lados; una sola fachada.",
+            note_en: "64 m², neighbours above, below and on both sides; one facade.",
+            spec: flat(180.0, heater),
+            source: FLAT_SOURCE,
         },
     ]
 }

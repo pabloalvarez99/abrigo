@@ -64,3 +64,20 @@ fn the_outside_wall_is_the_surveyed_one() {
         - spec.door_area_m2;
     assert!((wall / 51.0 - 1.0).abs() < 0.03, "{wall}");
 }
+
+#[test]
+fn a_flat_has_the_surveyed_facade_and_no_roof_or_floor() {
+    // CDT/In-Data 2019, p. 302: 5.7 m2 of wall beside 16.3 m2 of window.
+    let flats: Vec<_> = houses()
+        .into_iter()
+        .filter(|h| h.id.starts_with("flat-"))
+        .collect();
+    assert_eq!(flats.len(), 3);
+    for h in flats {
+        let s = h.spec;
+        assert!(!s.roof_exposed && !s.floor_exposed);
+        assert_eq!(s.shared_sides, [false, true, true, true]);
+        let wall = s.width_m * s.ceiling_height_m - s.window_area_m2.iter().sum::<f64>();
+        assert!((wall - 5.7).abs() < 0.1, "{wall}");
+    }
+}
