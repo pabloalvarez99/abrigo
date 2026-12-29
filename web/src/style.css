@@ -1,0 +1,72 @@
+:root {
+  --paper: #f5efe2; --ink: #2b2620; --soft: #5f564a; --line: #c9bda6;
+  --heat: #e8590c; --core: #ffb22e; --danger: #8f1d0d; --card: #fbf7ee;
+  font: 1.125rem/1.5 system-ui, sans-serif;
+  color: var(--ink); background: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #191713; --ink: #ece5d6; --soft: #b5ab98; --line: #4a4439; --danger: #ffb4a3; --card: #221f19; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+h1 { grid-column: 1 / -1; font: 600 1.8rem/1.15 Georgia, serif; margin: .6rem 0 0; }
+h2 { font-size: 1rem; margin-bottom: .2rem; }
+.brand { margin: 0; letter-spacing: .25em; text-transform: uppercase; font-size: .85rem; }
+button, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--ink); border-radius: 3px; min-height: 3rem; padding: .4rem .8rem; }
+.lede { color: var(--soft); margin: .4rem 0; }
+figure { margin: 0; background: var(--paper); }
+svg { width: 100%; height: auto; display: block; }
+.ink { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.thin { stroke: var(--line); stroke-width: 1; fill: none; }
+.leak { fill: none; stroke-linecap: round; opacity: var(--k, 0); transition: opacity .6s; }
+.leak .halo { stroke: var(--heat); stroke-width: 18; filter: url(#soft); }
+.leak .core { stroke: var(--core); stroke-width: 4; }
+.insulation { fill: var(--line); stroke: var(--ink); stroke-dasharray: 3 2; opacity: 0; transition: opacity .6s; }
+.insulated .insulation { opacity: 1; }
+.flue { display: none; }
+.vented .flue { display: inline; }
+.labels { font-size: 13px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+figcaption { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-block: 1px solid var(--line); padding: .5rem 0; }
+figcaption b { font-size: 1.5rem; }
+figcaption small { width: 100%; color: var(--soft); }
+fieldset { border: 0; padding: 0; margin: 1rem 0; }
+legend { font-weight: 600; padding: 0; }
+.measure { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: .9rem; margin-top: .5rem; cursor: pointer; }
+.measure:has(:checked) { border: 2px solid var(--ink); padding: calc(.9rem - 1px); }
+.measure input { width: 1.5rem; height: 1.5rem; accent-color: var(--ink); flex: none; }
+.measure strong { width: 100%; font-weight: 600; color: var(--danger); }
+.measure strong:empty { display: none; }
+.measure.refused { border-color: var(--danger); }
+.measure span { flex: 1; }
+.measure em { font-style: normal; font-size: .85rem; border: 1px solid var(--ink); padding: 0 .4rem; }
+dl { display: grid; grid-template-columns: 1fr; margin: .8rem 0; }
+dt { color: var(--soft); font-size: .95rem; }
+dd { margin: 0 0 .7rem; font-size: 1.4rem; font-weight: 600; }
+dd small { display: block; font-size: .95rem; font-weight: 400; }
+.danger, .info, .notice, .mock { border-left: 4px solid var(--line); padding: .5rem .8rem; background: var(--card); }
+.danger { border-color: var(--danger); color: var(--danger); }
+.mock { border: 2px dashed var(--danger); color: var(--danger); font-weight: 700; }
+.house label { display: block; margin-top: .8rem; }
+.house select { display: block; width: 100%; }
+details { margin-top: 1rem; }
+summary { cursor: pointer; min-height: 2.5rem; }
+th { text-align: left; padding-right: 1rem; font-weight: 400; }
+footer { color: var(--soft); font-size: .95rem; margin-top: 1.5rem; border-top: 1px solid var(--line); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--heat); outline-offset: 2px; }
+/* On a tall phone the house stays in view while you tap. */
+@media (max-width: 59.99rem) and (min-height: 40rem) {
+  figure { position: sticky; top: 0; z-index: 1; }
+  figcaption { gap: 0 1rem; padding: .2rem 0; }
+  figcaption { font-size: 1rem; }
+  figcaption b { font-size: 1.1rem; }
+  figcaption small { display: none; }
+}
+@media (min-width: 60rem) {
+  main { max-width: 68rem; }
+  .stage { display: grid; grid-template-columns: 3fr 2fr; column-gap: 2.5rem; align-items: start; }
+  figure { position: sticky; top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
