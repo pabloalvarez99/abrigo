@@ -31,16 +31,28 @@ pub fn answer() -> impl Strategy<Value = Answer> {
 /// Half the time nothing else burns and vents and alarm are there, so that the
 /// allowed side of the rule is exercised too.
 pub fn flames() -> impl Strategy<Value = Flames> {
-    let any = (answer(), answer(), answer(), answer(), answer(), answer()).prop_map(
-        |(brazier, other_stove, gas_cooker, water_heater, vents, co_alarm)| Flames {
-            brazier,
-            other_stove,
-            gas_cooker,
-            water_heater,
-            vents,
-            co_alarm,
-        },
-    );
+    let any = (
+        answer(),
+        answer(),
+        answer(),
+        answer(),
+        answer(),
+        answer(),
+        answer(),
+    )
+        .prop_map(
+            |(brazier, other_stove, gas_cooker, water_heater, vents, co_alarm, flue_checked)| {
+                Flames {
+                    flue_checked,
+                    brazier,
+                    other_stove,
+                    gas_cooker,
+                    water_heater,
+                    vents,
+                    co_alarm,
+                }
+            },
+        );
     let clear = Flames {
         brazier: Answer::No,
         other_stove: Answer::No,
@@ -48,8 +60,14 @@ pub fn flames() -> impl Strategy<Value = Flames> {
         water_heater: Answer::No,
         vents: Answer::Yes,
         co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
     };
-    prop_oneof![any, Just(clear)]
+    // And all solved but the flue, which alone must be enough to close nothing.
+    let flue = answer().prop_map(move |flue_checked| Flames {
+        flue_checked,
+        ..clear
+    });
+    prop_oneof![2 => any, 1 => Just(clear), 1 => flue]
 }
 
 pub fn measures() -> impl Strategy<Value = Vec<Measure>> {
@@ -66,10 +84,14 @@ pub fn home() -> impl Strategy<Value = HouseSpec> {
         0.5..1.8f64,
         0.2..=1.0f64,
         0.4..2.5f64,
-        (any::<bool>(), proptest::bool::weighted(0.15)),
+        (
+            any::<bool>(),
+            proptest::bool::weighted(0.15),
+            proptest::bool::weighted(0.15),
+        ),
     )
         .prop_map(
-            |(house, heater, size, leak, heated, power, (flip, second))| {
+            |(house, heater, size, leak, heated, power, (flip, second, open))| {
                 let mut spec = houses()[house].spec.clone();
                 spec.heater = HEATERS[heater].heater;
                 spec.heater.max_w *= power;
@@ -81,6 +103,8 @@ pub fn home() -> impl Strategy<Value = HouseSpec> {
                 spec.ach50_range = (spec.ach50_range.0 * leak, spec.ach50_range.1 * leak);
                 spec.heated_fraction = heated;
                 spec.other_indoor_flame = second;
+                // A salamander or an open fireplace.
+                spec.open_stove = open;
                 spec
             },
         )
