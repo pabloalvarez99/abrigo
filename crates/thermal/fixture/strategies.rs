@@ -6,7 +6,8 @@
 use abrigo_catalog::{Climate, HEATERS, HouseSpec, houses};
 use abrigo_thermal::safety::{Answer, Flames, Measure};
 use proptest::prelude::*;
-use proptest::test_runner::FileFailurePersistence;
+use proptest::test_runner::{FileFailurePersistence, TestCaseError, TestRunner};
+use std::cell::Cell;
 
 /// `fast` cases in the everyday suite; `PROPTEST_CASES` asks for more
 /// (`scripts/properties-long.sh`). Failing seeds are kept in the repository.
@@ -24,12 +25,47 @@ pub fn config(fast: u32) -> ProptestConfig {
     }
 }
 
+/// Runs a property and says, for each of its checks, in how many cases it really
+/// had something to compare. A check that almost never does proves nothing:
+/// under one case in twenty it fails.
+pub fn check<S: Strategy, const N: usize>(
+    test: &str,
+    fast: u32,
+    names: [&str; N],
+    strategy: S,
+    case: impl Fn(S::Value) -> Result<[bool; N], TestCaseError>,
+) {
+    let seen = Cell::new(0u64);
+    let hits: [Cell<u64>; N] = std::array::from_fn(|_| Cell::new(0));
+    let outcome = TestRunner::new(config(fast)).run(&strategy, |value| {
+        let reached = case(value)?;
+        seen.set(seen.get() + 1);
+        for (hit, yes) in hits.iter().zip(reached) {
+            hit.set(hit.get() + u64::from(yes));
+        }
+        Ok(())
+    });
+    if let Err(e) = outcome {
+        panic!("{e}");
+    }
+    for (name, hit) in names.iter().zip(&hits) {
+        println!("REACH {test} {name} {}/{}", hit.get(), seen.get());
+        assert!(
+            hit.get() * 20 >= seen.get(),
+            "{test}: the check of {name} ran in {} of {} cases",
+            hit.get(),
+            seen.get()
+        );
+    }
+}
+
 pub fn answer() -> impl Strategy<Value = Answer> {
     prop_oneof![Just(Answer::No), Just(Answer::Yes), Just(Answer::Unknown)]
 }
 
-/// Half the time nothing else burns and vents and alarm are there, so that the
-/// allowed side of the rule is exercised too.
+/// Any answers at all, or a house where everything is solved, with or without a
+/// gas cooker, and at most one answer changed: each condition of the rule then
+/// decides on its own, which uniform answers almost never let it do.
 pub fn flames() -> impl Strategy<Value = Flames> {
     let any = (
         answer(),
@@ -53,25 +89,55 @@ pub fn flames() -> impl Strategy<Value = Flames> {
                 }
             },
         );
-    let clear = Flames {
-        brazier: Answer::No,
-        other_stove: Answer::No,
-        gas_cooker: Answer::No,
-        water_heater: Answer::No,
-        vents: Answer::Yes,
-        co_alarm: Answer::Yes,
-        flue_checked: Answer::Yes,
-    };
-    // And all solved but the flue, which alone must be enough to close nothing.
-    let flue = answer().prop_map(move |flue_checked| Flames {
-        flue_checked,
-        ..clear
-    });
-    prop_oneof![2 => any, 1 => Just(clear), 1 => flue]
+    let near = (
+        prop_oneof![Just(Answer::No), Just(Answer::Yes), Just(Answer::Unknown)],
+        proptest::option::weighted(0.4, (0..7usize, answer())),
+    )
+        .prop_map(|(gas_cooker, changed)| {
+            let mut f = Flames {
+                brazier: Answer::No,
+                other_stove: Answer::No,
+                gas_cooker,
+                water_heater: Answer::No,
+                vents: Answer::Yes,
+                co_alarm: Answer::Yes,
+                flue_checked: Answer::Yes,
+            };
+            if let Some((which, to)) = changed {
+                *[
+                    &mut f.brazier,
+                    &mut f.other_stove,
+                    &mut f.gas_cooker,
+                    &mut f.water_heater,
+                    &mut f.vents,
+                    &mut f.co_alarm,
+                    &mut f.flue_checked,
+                ][which] = to;
+            }
+            f
+        });
+    prop_oneof![1 => any, 6 => near]
 }
 
+/// The measures that replace today's heater.
+pub const REPLACERS: [Measure; 3] = [
+    Measure::ElectricHeater,
+    Measure::HeatPump,
+    Measure::FluedHeater,
+];
+
+/// Any selection, or one that keeps today's heater, in any order.
 pub fn measures() -> impl Strategy<Value = Vec<Measure>> {
-    proptest::sample::subsequence(Measure::ALL.to_vec(), 0..=Measure::ALL.len()).prop_shuffle()
+    let kept: Vec<Measure> = Measure::ALL
+        .into_iter()
+        .filter(|m| !REPLACERS.contains(m))
+        .collect();
+    let most = kept.len();
+    prop_oneof![
+        1 => proptest::sample::subsequence(Measure::ALL.to_vec(), 0..=Measure::ALL.len()),
+        3 => proptest::sample::subsequence(kept, 0..=most),
+    ]
+    .prop_shuffle()
 }
 
 /// A catalog house with any catalog heater (or an odd one) and other sizes,
@@ -108,6 +174,18 @@ pub fn home() -> impl Strategy<Value = HouseSpec> {
                 spec
             },
         )
+}
+
+/// A house from [`home`], half the time burning through a flue today, so that
+/// the flue's own condition is reached.
+pub fn flued_often() -> impl Strategy<Value = HouseSpec> {
+    (home(), any::<bool>()).prop_map(|(mut spec, flue)| {
+        if flue && spec.heater.fuel.is_combustion() {
+            spec.heater.flued = true;
+            spec.open_stove = false;
+        }
+        spec
+    })
 }
 
 /// The made-up winter, colder or much milder.
