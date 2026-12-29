@@ -53,7 +53,9 @@ export const NONE = "no";
  * gets sealed or insulated until it is answered. `usual` is the city's most common heater, which
  * the figures assume while the person has not named one.
  */
-export function forEngine<T extends { heater: string; flames: Record<string, FlameAnswer> }>(scenario: T, usual: string): T {
+const TAKES_A_FIRE_AWAY = ["remove-brazier", "remove-second-stove", "water-heater-outside"];
+
+export function forEngine<T extends { heater: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as T["flames"];
   let heater = scenario.heater;
   if (heater === UNKNOWN) heater = "kerosene";
@@ -62,7 +64,9 @@ export function forEngine<T extends { heater: string; flames: Record<string, Fla
     heater = usual;
     if (flames["otherStove"] === "no") (flames as Record<string, FlameAnswer>)["otherStove"] = "unknown";
   }
-  return { ...scenario, heater, flames };
+  // Nor can a ticked box clear a fire while the main one is unnamed.
+  const measures = scenario.heater ? scenario.measures : scenario.measures.filter((m) => !TAKES_A_FIRE_AWAY.includes(m));
+  return { ...scenario, heater, flames, measures };
 }
 
 /** Whether some question about fire indoors still has no answer. */
