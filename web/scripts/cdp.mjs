@@ -11,7 +11,8 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function serve() {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const url = `http://127.0.0.1:${port}/`;
-  const server = spawn("node_modules/.bin/vite", ["preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: fileURLToPath(new URL("..", import.meta.url)) });
+  // Through node: on Windows `node_modules/.bin/vite` is a shell script that cannot be spawned.
+  const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: fileURLToPath(new URL("..", import.meta.url)) });
   for (let i = 0; ; i++) {
     if (server.exitCode !== null || i > 100) throw new Error("preview server did not start");
     if (await fetch(url).then((r) => r.ok, () => false)) break;

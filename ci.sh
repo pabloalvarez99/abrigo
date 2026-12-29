@@ -74,7 +74,9 @@ pages() {
 
 # gate-parts.txt is the one list of parts: a whole run takes them all, and the gate
 # fails unless gate.yml starts exactly those.
-mapfile -t parts < gate-parts.txt
+# Not `mapfile`: the bash that macOS ships (3.2) does not have it.
+parts=()
+while IFS= read -r line || [ -n "$line" ]; do parts+=("$line"); done < gate-parts.txt
 
 run() {
   case "$1" in

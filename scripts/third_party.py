@@ -20,7 +20,7 @@ TOOLS = ["tools/horizon/Cargo.toml"]
 
 
 def cargo(*args):
-    return subprocess.run(["cargo", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["cargo", *args], cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
 
 
 def metadata():
@@ -51,7 +51,7 @@ def licence_text(package):
     match = [f for f in files if wanted in f.name.upper()] or files
     if not match:
         sys.exit(f"{package['name']}: no licence file to reproduce")
-    return match[0].read_text().strip()
+    return match[0].read_text(encoding="utf-8").strip()
 
 
 def table(rows, header):
@@ -60,7 +60,7 @@ def table(rows, header):
 
 
 def data_table():
-    section = (ROOT / "DATA.md").read_text().split("## Files", 1)[1].split("\n## ", 1)[0]
+    section = (ROOT / "DATA.md").read_text(encoding="utf-8").split("## Files", 1)[1].split("\n## ", 1)[0]
     rows = [line for line in section.splitlines() if line.startswith("|")]
     if len(rows) < 3:
         sys.exit("DATA.md: no file table")
@@ -75,8 +75,8 @@ def build():
         used |= names("--manifest-path", manifest, "--target", "all", "-e", "normal,build,dev")
     others = sorted(k for k in used if k in crates and k not in shipped)
     row = lambda k: [k[0], k[1], crates[k]["license"]]
-    lock = json.loads((ROOT / "web/package-lock.json").read_text())["packages"]
-    runtime = json.loads((ROOT / "web/package.json").read_text()).get("dependencies", {})
+    lock = json.loads((ROOT / "web/package-lock.json").read_text(encoding="utf-8"))["packages"]
+    runtime = json.loads((ROOT / "web/package.json").read_text(encoding="utf-8")).get("dependencies", {})
     if runtime:
         sys.exit("web has runtime dependencies: list them as shipped before going on")
     npm = sorted({(path.rsplit("node_modules/", 1)[1], p["version"], p.get("license", "?")) for path, p in lock.items() if path})
@@ -118,7 +118,7 @@ def build():
 if __name__ == "__main__":
     text = build()
     if "--check" in sys.argv[1:]:
-        if not OUT.exists() or OUT.read_text() != text:
+        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
             sys.exit("THIRD_PARTY.md is out of date: run scripts/third_party.py")
     else:
-        OUT.write_text(text)
+        OUT.write_text(text, encoding="utf-8", newline="\n")
