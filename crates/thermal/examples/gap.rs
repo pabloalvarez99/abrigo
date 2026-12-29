@@ -6,7 +6,7 @@ use abrigo_catalog::{
     CITIES, Climate, Fuel, HouseSpec, houses, measured_heating, usual_heated_fraction, usual_heater,
 };
 use abrigo_thermal::sim::Tune;
-use abrigo_thermal::{Habit, monthly_heating_kwh_with};
+use abrigo_thermal::{Habit, Variant, monthly_heating_kwh_with, set_wood_stove};
 
 /// Mean built area of homes in the zone, CDT 2019 table 9, m².
 fn surveyed_area(city: &str) -> f64 {
@@ -63,6 +63,9 @@ fn main() {
         let mut base = houses().remove(0).spec;
         base.heater = usual_heater(slug).heater;
         base.heated_fraction = usual_heated_fraction(slug).expect("fraction");
+        // The city's own mix of wood stoves.
+        let mut unused = Variant::prior(&base);
+        set_wood_stove(&mut base, &mut unused, None, slug);
         let timber = {
             let mut t = houses().remove(1).spec;
             t.heater = base.heater;
