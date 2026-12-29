@@ -282,8 +282,8 @@ macro_rules! not_alone_en {
     };
 }
 
-/// The last sentence of every refusal that names a fire: doing what it asks
-/// does not clear the house of the others. Spanish, then English.
+/// What every refusal that names a fire says right after what it asks for:
+/// doing it does not clear the house of the others. Spanish, then English.
 pub const NOT_ALONE: [&str; 2] = [not_alone_es!(), not_alone_en!()];
 
 /// Why a measure was refused.
@@ -321,9 +321,10 @@ impl Reason {
         match self {
             Reason::FlueUnchecked => {
                 concat!(
-                    "Antes de sellar o aislar, un instalador tiene que revisar tu estufa y su cañón: uno tapado o mal puesto devuelve monóxido a una casa cerrada. Si no sabes si se revisó, cuenta como que no.",
+                    "Antes de sellar o aislar, un instalador tiene que revisar tu estufa y su cañón: uno tapado o mal puesto devuelve monóxido a una casa cerrada.",
                     " ",
-                    not_alone_es!()
+                    not_alone_es!(),
+                    " Si no sabes si se revisó, cuenta como que no."
                 )
             }
             Reason::OpenStove => {
@@ -338,23 +339,26 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Primero sácalo. Si no tienes, respóndelo.",
+                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Primero sácalo.",
                     " ",
-                    not_alone_es!()
+                    not_alone_es!(),
+                    " Si no tienes brasero, respóndelo."
                 )
             }
             Reason::SecondStove => {
                 concat!(
-                    "Hay, o puede haber, otra estufa botando gases adentro. Primero deja de usarla. Si no tienes, respóndelo.",
+                    "Hay, o puede haber, otra estufa botando gases adentro. Primero deja de usarla.",
                     " ",
-                    not_alone_es!()
+                    not_alone_es!(),
+                    " Si no tienes otra estufa, respóndelo."
                 )
             }
             Reason::WaterHeater => {
                 concat!(
-                    "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera. Si no tienes, respóndelo.",
+                    "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera.",
                     " ",
-                    not_alone_es!()
+                    not_alone_es!(),
+                    " Si no tienes calefón, respóndelo."
                 )
             }
             Reason::NoVentilation => {
@@ -375,9 +379,10 @@ impl Reason {
         match self {
             Reason::FlueUnchecked => {
                 concat!(
-                    "Before sealing or insulating, have an installer check your stove and its flue: a blocked or badly fitted one sends carbon monoxide back into a closed house. Not knowing whether it was checked counts as no.",
+                    "Before sealing or insulating, have an installer check your stove and its flue: a blocked or badly fitted one sends carbon monoxide back into a closed house.",
                     " ",
-                    not_alone_en!()
+                    not_alone_en!(),
+                    " Not knowing whether it was checked counts as no."
                 )
             }
             Reason::OpenStove => {
@@ -392,23 +397,26 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. Take it out first. If you have none, say so.",
+                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. Take it out first.",
                     " ",
-                    not_alone_en!()
+                    not_alone_en!(),
+                    " If you have no brazier, say so."
                 )
             }
             Reason::SecondStove => {
                 concat!(
-                    "There is, or may be, another stove venting indoors. Stop using it first. If you have none, say so.",
+                    "There is, or may be, another stove venting indoors. Stop using it first.",
                     " ",
-                    not_alone_en!()
+                    not_alone_en!(),
+                    " If you have no other stove, say so."
                 )
             }
             Reason::WaterHeater => {
                 concat!(
-                    "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside. If you have none, say so.",
+                    "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside.",
                     " ",
-                    not_alone_en!()
+                    not_alone_en!(),
+                    " If you have no water heater, say so."
                 )
             }
             Reason::NoVentilation => {
