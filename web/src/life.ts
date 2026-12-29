@@ -104,6 +104,10 @@ export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker"
 
 export const OPEN = ["salamander", "fireplace"];
 
+/** A stove nobody has checked closes nothing: said as soon as it is answered. Not for heaters without a flue. */
+export const flueBlocks = (flueChecked: FlameAnswer, heater: string): boolean =>
+  (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
+
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = "", rest = ""): string[] {
   // An open wood stove lets its smoke into the room, if wood may be what heats it.

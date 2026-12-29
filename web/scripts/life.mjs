@@ -11,7 +11,7 @@ const failures = [];
 let checked = 0;
 const set = (name, value) => `(()=>{const s=document.querySelector('select[name=${name}]');s.value='${value}';s.dispatchEvent(new Event('change'))})()`;
 // Each answer and the words that must be up, read in the same turn as the change.
-const cases = [["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases[\s\S]*SENAPRED|vents its gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
+const cases = [["flueChecked", "no", /No selles ni aísles|Do not seal or insulate/], ["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /bota los gases|vents its gases/i], ["heater", "lpg", /bota los gases|vents its gases/i], ["heater", "brazier", /bota los gases[\s\S]*SENAPRED|vents its gases[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
@@ -85,7 +85,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     const all = seen.map((p) => p.text).join(" ");
     if (!words.test(all)) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
     else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
-    if (name === "woodStove") await run(set(name, ""));
+    if (name === "woodStove" || name === "flueChecked") await run(set(name, ""));
     else if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
   }
