@@ -44,7 +44,7 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
       const here = texts.filter((t) => t.scene === name);
       await arrive({ send, run }, url, lang, scene);
       // Wait for the answers and the ranking; what never shows up is then reported as missing.
-      await until(`${JSON.stringify(here.map((t) => t[lang]))}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && !!document.querySelector("#top .measure")?.offsetParent && !document.querySelector("#ranking").textContent`);
+      await until(`${JSON.stringify(here.map((t) => t[lang]))}.every((s) => document.querySelector("#app").textContent.replace(/\\s+/g, " ").includes(s)) && !!document.querySelector("#top .measure")`);
       const look = async (entry, when) => {
         checked++;
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);

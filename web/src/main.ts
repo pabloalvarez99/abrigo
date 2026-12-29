@@ -1,10 +1,10 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, type Heats, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
+import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, type Heats, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario, STOVES } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { forEngine, LIFE, lifeCodes, NONE, unanswered, UNKNOWN, UNVENTED } from "./life";
-import { ICONS } from "./icons";
+import { forEngine, LIFE, lifeCodes, NONE, OPEN, unanswered, UNKNOWN, UNVENTED } from "./life";
+import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
@@ -54,9 +54,10 @@ const t = (key: Key) => STRINGS[lang][key];
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** What the person has marked about fire and heating; it outlives a failed or slow engine. */
-const marked: { flames: Scenario["flames"]; heater: string | null } = {
-  flames: { brazier: "", otherStove: "", gasCooker: "", waterHeater: "", vents: "", coAlarm: "" },
+const marked: { flames: Scenario["flames"]; heater: string | null; woodStove: string } = {
+  flames: { brazier: "", otherStove: "", gasCooker: "", waterHeater: "", vents: "", coAlarm: "", flueChecked: "" },
   heater: null,
+  woodStove: "",
 };
 
 const answerName = (id: FlameAnswer) => t(id || "unanswered");
@@ -65,7 +66,7 @@ const answerName = (id: FlameAnswer) => t(id || "unanswered");
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
-  app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater).map(say).join("");
+  app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove).map(say).join("");
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
@@ -163,6 +164,7 @@ function start(catalog: Catalog): void {
     city: city.id,
     house: (catalog.houses.find((h) => h.id === "timber") ?? first(catalog.houses)).id,
     heater: marked.heater ?? "",
+    woodStove: marked.woodStove,
     flames: marked.flames,
     measures: [],
     bills: [],
@@ -170,6 +172,12 @@ function start(catalog: Catalog): void {
   };
   const usual = () => catalog.cities.find((c) => c.id === scenario.city)!.usualHeater;
   const told = (s: Scenario) => forEngine(s, usual());
+  /** The two questions only make sense for what may be burning. */
+  const ask2 = () => {
+    const heater = catalog.heaters.find((h) => h.id === told(scenario).heater)!;
+    app.querySelector<HTMLElement>("#stove")!.hidden = heater.id !== "wood";
+    app.querySelector<HTMLElement>("#flue")!.hidden = !(heater.combustion && heater.vented);
+  };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
   let ranking: { key: string; list: Promise<Ranked[] | null> } | null = null;
@@ -226,6 +234,10 @@ function start(catalog: Catalog): void {
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
 <label>${t("heater")}<select name="heater" autocomplete="off">${options([{ id: "", name: t("unanswered") }, { id: NONE, name: t("noneUnvented") }, ...catalog.heaters.map((h) => ({ id: h.id, name: h.name[lang] })), { id: UNKNOWN, name: t("dontKnowHeater") }], scenario.heater, (h) => h.name)}</select></label>
+<fieldset id="stove"><legend>${t("whichStove")}</legend><p>${t("whyStove")}</p>${[...STOVES, "pellet", UNKNOWN]
+      .map((id) => `<label><input type="radio" name="woodStove" value="${id}" autocomplete="off"${scenario.woodStove === id ? " checked" : ""}>${STOVE_DRAWINGS[id]}<span>${t(`stove-${id}` as Key)}</span></label>`)
+      .join("")}<p>${t("labValue")}</p></fieldset>
+<div id="flue"><label>${t("flueChecked")}<select name="flueChecked" autocomplete="off">${options(ANSWERS.map((id) => ({ id })), scenario.flames.flueChecked, (o) => answerName(o.id))}</select></label><p>${t("whyFlue")}</p></div>
 <label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
@@ -253,7 +265,7 @@ function start(catalog: Catalog): void {
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
-        if (([...FLAMES, ...PRESENT] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
+        if (([...FLAMES, ...PRESENT, "flueChecked"] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater"] = select.value;
         // Kept for the warnings if the engine fails from here on.
@@ -261,12 +273,28 @@ function start(catalog: Catalog): void {
         // The warnings go up now; the figures may take a while, or never come.
         showLife(scenario.heater);
         reveal(select.name, select.value);
+        ask2();
         void update();
       });
     }
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
-        scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
+        scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input[type=checkbox]:checked")].map((i) => i.value);
+        void update();
+      });
+    }
+    for (const radio of app.querySelectorAll<HTMLInputElement>("input[name=woodStove]")) {
+      radio.addEventListener("change", () => {
+        // Pellet is not a wood stove: it is another way of heating.
+        if (radio.value === "pellet") {
+          const heater = app.querySelector<HTMLSelectElement>("select[name=heater]")!;
+          heater.value = "pellet";
+          heater.dispatchEvent(new Event("change"));
+          return;
+        }
+        scenario.woodStove = marked.woodStove = radio.value;
+        showLife(scenario.heater);
+        if (OPEN.includes(radio.value)) app.querySelector("#life")!.scrollIntoView({ block: "start" });
         void update();
       });
     }
@@ -288,6 +316,7 @@ function start(catalog: Catalog): void {
       });
     }
     showLife(scenario.heater);
+    ask2();
     void update();
   };
 
@@ -466,7 +495,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const warnings = [...new Map([...base.warnings, ...r.warnings].map((w) => [w.code, w])).values()].sort((a, b) => urgency(a.code) - urgency(b.code));
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${t("guide")}</a></p>`;
   // What is already up top, from the answers themselves, is not said twice.
-  const up = lifeCodes(scenario.flames, scenario.heater);
+  const up = lifeCodes(scenario.flames, scenario.heater, scenario.woodStove);
   const [worst, ...others] = warnings.filter((w) => !up.includes(w.code));
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
   const air = warnings.length
