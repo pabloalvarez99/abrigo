@@ -13,7 +13,6 @@ mod material;
 mod measured;
 mod prices;
 mod subsidies;
-mod subsidy;
 pub mod typical;
 
 pub use city::{CITIES, City};
@@ -26,7 +25,6 @@ pub use material::{Layer, Material, materials};
 pub use measured::{Measured, measured_heating, usual_heated_fraction};
 pub use prices::{Price, fuel_price};
 pub use subsidies::{SUBSIDIES, Subsidy, UF_CLP};
-pub use subsidy::{DS27_2026, Programme};
 
 /// Where a figure comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

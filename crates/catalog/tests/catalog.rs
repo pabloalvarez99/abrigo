@@ -84,7 +84,7 @@ fn a_flat_has_the_surveyed_facade_and_no_roof_or_floor() {
 
 #[test]
 fn the_subsidy_covers_only_measures_we_know() {
-    for (id, condition) in abrigo_catalog::DS27_2026.covers {
+    for (id, condition) in abrigo_catalog::SUBSIDIES[0].covers {
         assert!(MEASURES.contains(id), "{id}");
         assert!(!condition.is_empty(), "{id}");
     }
