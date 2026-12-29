@@ -92,10 +92,10 @@ footer { color: var(--soft); font-size: 1rem; margin-top: 1.5rem; border-top: 1p
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--heat); outline-offset: 2px; }
 
-/* On a tall phone the house stays in view while you tap. */
+/* On a tall phone the house stays in view while you try improvements. */
 @media (max-width: 69.99rem) and (min-height: 36rem) {
-  figure { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--pad)); padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
-  figure svg { max-height: 30vh; }
+  .stage.trying figure { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--pad)); padding-inline: .2rem; border-radius: 0 0 .8rem .8rem; }
+  figure svg { max-height: 24vh; }
   figcaption { font-size: .8rem; gap: 0 .8rem; line-height: 1.35; }
   figcaption b { font-size: .95rem; }
 }

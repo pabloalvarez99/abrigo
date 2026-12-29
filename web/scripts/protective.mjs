@@ -51,6 +51,14 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
       if (!ready) failures.push(`${screen} ${lang} scene ${name} never arrived: ${JSON.stringify(await run(`({ missing: ${absent}, ranked: ${RANKED}, ranking: document.querySelector("#ranking").textContent })`))}`);
       const look = async (entry, when) => {
         checked++;
+        if (entry.sheet) {
+          // As printed. The engine's warnings carry some of the same words: the paragraph must start with them.
+          await send("Emulation.setEmulatedMedia", { media: "print" });
+          const printed = await run(`[...document.querySelectorAll("#sheet p b")].some((b) => b.textContent.startsWith(${JSON.stringify(entry[lang])}) && b.checkVisibility())`);
+          await send("Emulation.setEmulatedMedia", { media: "" });
+          if (!printed) failures.push(`${screen} ${lang} ${entry.id} is not on the printed sheet${when}`);
+          return;
+        }
         for (const problem of await run(`(${inspect})(${JSON.stringify(entry)}, ${JSON.stringify(entry[lang])})`)) failures.push(`${screen} ${lang} ${entry.id} ${problem}${when}`);
       };
       for (const entry of here.filter((t) => t.leads)) await look(entry, " (before opening anything)");
