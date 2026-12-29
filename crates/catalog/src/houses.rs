@@ -64,13 +64,6 @@ const SEMI_SOURCE: Source = Source {
     assumed: true,
 };
 
-const FLAT_SOURCE: Source = Source {
-    name: "CDT/In-Data 2019, tipología 7; assumed shape, build-ups and air leakage",
-    url: SOURCE.url,
-    date: "2026-12-29",
-    assumed: true,
-};
-
 /// Plastered brick, the same wall in every masonry home here.
 fn brick_walls() -> Vec<Layer> {
     vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)]
@@ -90,24 +83,9 @@ fn semi_detached(heater: Heater) -> HouseSpec {
     }
 }
 
-/// "Tipología 7", p. 302: 64.4 m2, between other flats, one facade with 16.3 m2
-/// of window facing north and 5.7 m2 of wall. The door opens indoors.
-fn flat(heater: Heater) -> HouseSpec {
-    HouseSpec {
-        floor_area_m2: 64.4,
-        ceiling_height_m: 2.6,
-        // (16.3 + 5.7) m2 of facade over the height.
-        width_m: 8.46,
-        front_azimuth_deg: 0.0,
-        window_area_m2: [16.3, 0.0, 0.0, 0.0],
-        door_area_m2: 0.0,
-        shared_sides: [false, true, true, true],
-        roof_exposed: false,
-        floor_exposed: false,
-        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
-    }
-}
-
+// No flat yet. "Tipología 7" has 16 m2 of window on a single facade, and our
+// own runs for Concepción give July heating from 0 (facing north) to 600 kWh
+// (south): it needs the person to say which way the window faces.
 pub fn houses() -> Vec<HouseKind> {
     let heater = usual_heater("concepcion").heater;
     vec![
@@ -147,15 +125,6 @@ pub fn houses() -> Vec<HouseKind> {
             note_en: "68 m², one wall shared with the neighbour.",
             spec: semi_detached(heater),
             source: SEMI_SOURCE,
-        },
-        HouseKind {
-            id: "flat",
-            name_es: "Departamento con vecinos arriba y abajo",
-            name_en: "Flat with neighbours above and below",
-            note_es: "64 m², una sola fachada, ventanas al norte.",
-            note_en: "64 m², one facade, windows facing north.",
-            spec: flat(heater),
-            source: FLAT_SOURCE,
         },
     ]
 }

@@ -48,8 +48,8 @@ fn every_fuel_has_a_price_in_every_city() {
 
 #[test]
 fn the_outside_wall_is_the_surveyed_one() {
-    // CDT/In-Data 2019, "área muros envolvente", p. 300 and 302.
-    for (id, surveyed) in [("semi", 51.0), ("flat", 5.7)] {
+    // CDT/In-Data 2019, "área muros envolvente", p. 300.
+    for (id, surveyed) in [("semi", 51.0)] {
         let spec = houses().into_iter().find(|h| h.id == id).expect(id).spec;
         let sides = [spec.width_m, spec.floor_area_m2 / spec.width_m];
         let exposed: f64 = (0..4)
