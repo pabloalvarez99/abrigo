@@ -24,5 +24,5 @@
   "engine-bestest": 2,
   "engine-determinism": 3,
   "scripts-tests": 22,
-  "web-waits": 5
+  "web-waits": 9
 }
