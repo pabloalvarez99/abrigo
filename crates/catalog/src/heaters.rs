@@ -43,7 +43,9 @@ const fn kind(
 /// Most common main heater first (national figures).
 #[rustfmt::skip]
 pub const HEATERS: [HeaterKind; 7] = [
-    kind("wood", "Estufa a leña con cañón", "Wood stove with flue", Fuel::Firewood, true, 0.65, 8000.0),
+    // 0.60: a double-chamber stove (CDT/In-Data 2019, p. 281), only until
+    // the kind is set from `WOOD_STOVES`, which also covers «I do not know».
+    kind("wood", "Estufa a leña con cañón", "Wood stove with flue", Fuel::Firewood, true, 0.60, 8000.0),
     kind("lpg", "Estufa a gas (balón)", "Portable gas heater", Fuel::Lpg, false, 1.0, 4200.0),
     kind("kerosene", "Estufa a parafina", "Portable paraffin heater", Fuel::Kerosene, false, 1.0, 2800.0),
     kind("electric", "Estufa eléctrica", "Electric heater", Fuel::Electricity, false, 1.0, 2000.0),
