@@ -241,3 +241,70 @@ fn nobody_in_a_cold_home_is_told_to_turn_the_heating_down() {
         assert_eq!(r.plan.measures().contains(&Measure::LowerThermostat), asked);
     }
 }
+
+/// The orchestrator's cases, one by one.
+#[test]
+fn each_fire_is_handled_as_decided() {
+    let none = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+    };
+    let cooker = Flames {
+        gas_cooker: Answer::Yes,
+        ..none
+    };
+    let seal = Measure::Draughtproofing;
+    let (vents, alarm) = (Measure::Ventilation, Measure::CoAlarm);
+    let run = |main, flames, wanted: &[Measure]| review(main, flames, WARM, wanted);
+
+    // A gas cooker: vents and alarm are requirements, and they go first.
+    for (wanted, reason) in [
+        (vec![seal], Reason::NoVentilation),
+        (vec![seal, alarm], Reason::NoVentilation),
+        (vec![seal, vents], Reason::NoCoAlarm),
+    ] {
+        let r = run(Combustion::None, cooker, &wanted);
+        assert_eq!(r.blocked, [(seal, reason)]);
+    }
+    let r = run(Combustion::None, cooker, &[seal, vents, alarm]);
+    assert_eq!(r.plan.measures(), [alarm, vents, seal]);
+    let gas = Warning::GasCooker;
+    assert!(r.plan.warnings().contains(&gas));
+    assert!(gas.text_es().contains("La cocina nunca se sella"));
+
+    // An unflued stove or a water heater indoors blocks, whatever else is done.
+    for (main, flames, reason) in [
+        (Combustion::Indoors, none, Reason::BurnsIndoors),
+        (
+            Combustion::None,
+            Flames {
+                other_stove: Answer::Yes,
+                ..none
+            },
+            Reason::SecondStove,
+        ),
+        (
+            Combustion::None,
+            Flames {
+                water_heater: Answer::Yes,
+                ..none
+            },
+            Reason::WaterHeater,
+        ),
+        (
+            Combustion::None,
+            Flames {
+                brazier: Answer::Yes,
+                ..none
+            },
+            Reason::Brazier,
+        ),
+    ] {
+        for measure in WORK_ON_THE_ENVELOPE {
+            let r = run(main, flames, &[measure, vents, alarm]);
+            assert_eq!(r.blocked, [(measure, reason)]);
+        }
+    }
+}

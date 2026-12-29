@@ -33,6 +33,11 @@ dependencies = [
 [[package]]
 name = "abrigo-economics"
 version = "0.1.0"
+dependencies = [
+ "abrigo-catalog",
+ "abrigo-solar",
+ "abrigo-thermal",
+]
 
 [[package]]
 name = "abrigo-solar"

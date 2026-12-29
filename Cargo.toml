@@ -26,3 +26,6 @@ opt-level = 2
 # Generic over the number type, so the simulator is compiled into its callers.
 [profile.dev.package.abrigo-calibration]
 opt-level = 2
+
+[profile.dev.package.abrigo-economics]
+opt-level = 2
