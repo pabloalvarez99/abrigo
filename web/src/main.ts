@@ -3,36 +3,53 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, type Heats, type Answer
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { evaluate, rank, type Group, type Ranked } from "./rank";
+import { arrange, dearer, evaluate, excuse, SAFETY, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
 
-/** Hands a city's weather to the engine, once. */
-function loadClimate(city: string): Promise<boolean> {
-  let done = loaded.get(city);
-  if (!done) {
-    done = fetch(weather[`../../data/climate/${city}.csv`]!)
-      .then((r) => (r.ok ? r.text() : Promise.reject()))
-      .then(async (csv) => (await ask({ v: 1, op: "climate", city, csv })).ok)
-      .catch(() => false);
-    loaded.set(city, done);
+const csvs = new Map<string, Promise<string | null>>();
+function csv(city: string): Promise<string | null> {
+  let text = csvs.get(city);
+  if (!text) {
+    text = fetch(weather[`../../data/climate/${city}.csv`]!)
+      .then((r) => (r.ok ? r.text() : null))
+      .catch(() => null);
+    csvs.set(city, text);
     // A failed download may work on the next try.
-    void done.then((ok) => ok || loaded.delete(city));
+    void text.then((ok) => ok ?? csvs.delete(city));
   }
-  return done;
+  return text;
 }
+
+/** One worker and the weather it has been given. */
+function engine(): { ask: Ask; loadClimate: (city: string) => Promise<boolean> } {
+  const loaded = new Map<string, Promise<boolean>>();
+  const ask: Ask = workerClient(() => loaded.clear());
+  const loadClimate = (city: string) => {
+    let done = loaded.get(city);
+    if (!done) {
+      done = csv(city).then(async (text) => !!text && (await ask({ v: 1, op: "climate", city, csv: text })).ok);
+      loaded.set(city, done);
+      void done.then((ok) => ok || loaded.delete(city));
+    }
+    return done;
+  };
+  return { ask, loadClimate };
+}
+
+/** Answers what the person taps. */
+const { ask, loadClimate } = engine();
+// «What to fix first» is many independent runs: spread them over other cores.
+const helpers = Array.from({ length: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) }, engine);
 
 const app = document.querySelector<HTMLElement>("#app")!;
 let lang: Lang = navigator.language.startsWith("en") ? "en" : "es";
 const t = (key: Key) => STRINGS[lang][key];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const loaded = new Map<string, Promise<boolean>>();
-const ask: Ask = workerClient(() => loaded.clear());
 
 async function load(): Promise<void> {
   app.innerHTML = `<p class="notice">${t("loading")}</p>`;
@@ -84,7 +101,7 @@ function start(catalog: Catalog): void {
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
-  let ranking: { key: string; list: Ranked[] } | null = null;
+  let ranking: { key: string; list: Promise<Ranked[] | null> } | null = null;
 
   const draw = () => {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
@@ -96,6 +113,9 @@ function start(catalog: Catalog): void {
 <figure>${sectionSvg()}<figcaption id="temps" aria-live="polite"></figcaption></figure>
 <section id="air" aria-live="assertive"></section>
 </div>
+<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
+  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
+).join("")}<p>${t("mainOnly")}</p></fieldset>
 <div class="actions">
 <h2 class="best">${t("best")}</h2>
 <p id="ranking" role="status"></p>
@@ -111,9 +131,6 @@ function start(catalog: Catalog): void {
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
 <label>${t("heater")}<select name="heater">${options(catalog.heaters, scenario.heater, (h) => h.name[lang])}</select></label>
 <label>${t("heats")}<select name="heats">${options(HEATS.map((id) => ({ id })), scenario.heats, (o) => t(o.id))}</select></label>
-<fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(
-  (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
-).join("")}<p>${t("mainOnly")}</p></fieldset>
 <details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
       .map((month) => {
         const bill = scenario.bills.find((b) => b.month === month);
@@ -124,7 +141,9 @@ function start(catalog: Catalog): void {
 </div>
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
-<footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul></footer>`;
+<footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
+<p>${t("checked")}</p>
+<p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
     for (const m of catalog.measures) {
       const card = document.createElement("label");
@@ -150,10 +169,6 @@ function start(catalog: Catalog): void {
     }
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
-        // A card's figures include its safety companions, so ticking it ticks them.
-        if (box.checked) {
-          for (const id of ranking?.list.find((x) => x.id === box.value)?.needs ?? []) app.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked = true;
-        }
         scenario.measures = [...app.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
         void update();
       });
@@ -203,28 +218,48 @@ function start(catalog: Catalog): void {
     void prioritise(key, base);
   };
 
-  /** Tries every measure on its own, one request at a time so taps are not held up. */
+  const keyNow = () => JSON.stringify({ ...scenario, measures: [] });
+
+  /** Tries every measure on its own. `null` when an engine failed or the questions changed meanwhile. */
+  const tryAll = async (key: string, lead: Result["lead"]): Promise<Ranked[] | null> => {
+    const asked = structuredClone(scenario);
+    const queue = catalog.measures.filter((m) => !app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden);
+    const list: Ranked[] = [];
+    let failed = false;
+    await Promise.all(
+      helpers.map(async (helper) => {
+        for (let m = queue.shift(); m && !failed; m = queue.shift()) {
+          const one = (await helper.loadClimate(asked.city))
+            ? await evaluate(m.id, m.free, async (measures) => {
+                const answer = await helper.ask<Result>({ v: 1, op: "simulate", ...asked, measures });
+                return answer.ok ? answer : null;
+              })
+            : null;
+          // A newer pass is on its way: stop using the cores for this one.
+          if (!one || key !== keyNow()) failed = true;
+          else list.push(one);
+        }
+      }),
+    );
+    if (failed) return null;
+    const placed = await ask<{ order: Placed[] }>({ v: 1, op: "order", lead, items: list });
+    return placed.ok ? arrange(list, placed.order) : null;
+  };
+
   const prioritise = async (key: string, base: Result) => {
+    const status = app.querySelector("#ranking")!;
     if (ranking?.key !== key) {
-      const status = app.querySelector("#ranking")!;
       status.textContent = t("ranking");
       // Figures from the previous answers would be wrong now.
       for (const stale of app.querySelectorAll("[data-gain], [data-cost]")) stale.textContent = "";
-      const list: Ranked[] = [];
-      for (const m of catalog.measures) {
-        if (app.querySelector<HTMLElement>(`[data-id="${m.id}"]`)!.hidden) continue;
-        const one = await evaluate(m.id, m.free, async (measures) => {
-          const answer = await ask<Result>({ v: 1, op: "simulate", ...scenario, measures });
-          return answer.ok ? answer : null;
-        });
-        // The questions changed while this ran: a newer pass is on its way.
-        if (key !== JSON.stringify({ ...scenario, measures: [] })) return;
-        if (!one) return void (status.textContent = t("failed"));
-        list.push(one);
-      }
-      ranking = { key, list: rank(list) };
+      ranking = { key, list: tryAll(key, base.lead) };
     }
-    place(catalog, scenario, ranking.list, base);
+    const mine = ranking;
+    const list = await mine.list;
+    if (!list && ranking === mine) ranking = null;
+    if (key !== keyNow()) return;
+    if (!list) return void (status.textContent = t("failed"));
+    place(catalog, scenario, list, base);
   };
 
   draw();
@@ -244,7 +279,13 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     if (item.saving && item.saving.mid >= 500) gain.push(`${t("saves")} ${range({ lo: Math.max(0, item.saving.lo), mid: item.saving.mid, hi: item.saving.hi }, lang, 0, 1000, "$")}`);
     else if (item.worth) gain.push(t("noSaving"));
     if (item.warmer.mid >= 0.2) gain[base.lead === "warmth" ? "unshift" : "push"](base.night.indoorC.mid + item.warmer.mid > 22 ? t("enough") : `${t("warms")} ${range(item.warmer, lang, 1)} °C`);
-    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : item.worth ? gain.join(" · ") : t("safety");
+    // A measure that raises the bill says by how much, and promises nothing else.
+    const more = () => {
+      const { lo, mid, hi } = item.saving!;
+      const spends = t("spendsMore").replace("{clp}", range({ lo: -hi, mid: -mid, hi: -lo }, lang, 0, 1000, "$"));
+      return SAFETY.has(item.id) ? `${t("safety")} · ${spends}` : spends;
+    };
+    card.querySelector("[data-gain]")!.textContent = item.refused ? "" : dearer(item) ? more() : item.worth ? gain.join(" · ") : t(excuse(item));
     const needs = item.needs.map((id) => catalog.measures.find((m) => m.id === id)!.name[lang]).join("; ");
     const free = catalog.measures.find((m) => m.id === item.id)!.free;
     card.querySelector("[data-cost]")!.textContent = [
@@ -254,7 +295,8 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     app.querySelector(best.includes(item) ? "#top" : `[data-group="${item.group}"]`)!.append(card);
   }
   const undecided = Object.values(scenario.flames).includes("unknown");
-  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : "";
+  const tied = best.some((x) => x.places[0] !== x.places[1]);
+  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : tied ? t("tied") : "";
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -275,6 +317,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
 <span>${t("inside")} <b>${range(r.night.indoorC, lang)} °C</b></span>
+${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} °C</b></span>` : ""}
 <span class="bill">${r.validated && r.monthlyClp ? `${t("billShort")} <b>${range(r.monthlyClp, lang, 0, 1000, "$")}</b>` : ""}</span><small>${t("night")}</small>`;
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {

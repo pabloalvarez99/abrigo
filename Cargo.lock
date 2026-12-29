@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "abrigo-calibration",
  "abrigo-catalog",
+ "abrigo-economics",
  "abrigo-thermal",
  "serde_json",
 ]

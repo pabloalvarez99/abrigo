@@ -1,19 +1,13 @@
 // node scripts/offline.mjs: after one visit, does the built page load with the server gone?
-import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { browser, sleep } from "./cdp.mjs";
+import { browser, serve, sleep } from "./cdp.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const port = 5312;
-const server = spawn("node_modules/.bin/vite", ["preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { cwd: root });
-await new Promise((resolve) => server.stdout.on("data", (d) => String(d).includes(String(port)) && resolve()));
+const { url, stop } = await serve();
 
 const { send, run, close } = await browser();
-await send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
+await send("Page.navigate", { url });
 await sleep(1500);
 await run("navigator.serviceWorker.ready.then(() => true)");
-server.kill();
-await new Promise((resolve) => server.once("exit", resolve));
+await stop();
 await send("Page.reload", { ignoreCache: false });
 await sleep(2000);
 const text = await run("document.querySelector('#app')?.innerText ?? ''");
