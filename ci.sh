@@ -26,9 +26,7 @@ engine() {
   ./scripts/fetch-bestest.sh
   ./scripts/gate.py rust --only abrigo-thermal
   # The reference cases by name: the crate's count alone would not miss them.
-  local cases
-  cases=$(cargo test --locked -p abrigo-thermal --test bestest | grep -c '^test case_.* ok$')
-  printf 'engine-bestest\t%s\n' "$cases" >> "$GATE_REPORT"
+  ./scripts/gate.py cargo engine-bestest -- -p abrigo-thermal --test bestest case_
   ./scripts/determinism.sh
 }
 

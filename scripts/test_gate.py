@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from gate import not_green, passed, problems, rust_skips, vitest_problems
+from gate import not_green, passed, problems, rust_skips, tap_problems, vitest_problems
 
 
 def run(*args):
@@ -74,6 +74,17 @@ class Gate(unittest.TestCase):
             done, report = run("vitest", str(output))
         self.assertNotEqual(done.returncode, 0)
         self.assertEqual(report, "")
+
+    def test_node_tests_must_all_run_and_pass(self):
+        def tap(passed=3, failed=0, cancelled=0, skipped=0, todo=0, extra=""):
+            return (f"{extra}# pass {passed}\n# fail {failed}\n# cancelled {cancelled}\n"
+                    f"# skipped {skipped}\n# todo {todo}\n")
+        self.assertEqual(tap_problems("web", tap(), {}), ([], 3))
+        skip = tap(skipped=1, extra="    ok 2 - slow phone # SKIP\n")
+        self.assertEqual(tap_problems("web", skip, {"slow phone": "why"}), ([], 3))
+        for output, allowed in [(skip, {}), (tap(failed=1), {}), (tap(cancelled=1), {}), (tap(todo=1), {}),
+                                (tap(), {"gone": "why"}), ("", {})]:
+            self.assertTrue(tap_problems("web", output, allowed)[0], (output, allowed))
 
     def test_an_ignored_rust_test_needs_a_written_reason(self):
         output = "test a ... ignored, slow\ntest result: ok. 3 passed; 0 failed; 1 ignored; 0 measured\n"
