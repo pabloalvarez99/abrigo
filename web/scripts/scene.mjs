@@ -21,7 +21,8 @@ export const RANKED = `!document.querySelector("#top").hidden && !/Calculando qu
 export async function arrive({ send, run }, url, lang, scene) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url });
-  if (!(await waiter(run)("!!document.querySelector('.fires select')"))) throw new Error("the page never showed its questions");
+  // The loading screen has the fire questions too: wait for the page itself.
+  if (!(await waiter(run)("!!document.querySelector('select[name=city]')"))) throw new Error("the page never showed its questions");
   await run(`if (document.documentElement.lang !== "${lang}") document.querySelector("#lang").click()`);
   await run(`{
     const set = (selector, value) => { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event("change")); };
