@@ -51,6 +51,9 @@ fn base(walls: Vec<Layer>, ach50: f64, ach50_range: (f64, f64), heater: Heater) 
         heater,
         other_indoor_flame: false,
         heated_fraction: 1.0,
+        shared_sides: [false; 4],
+        roof_exposed: true,
+        floor_exposed: true,
     }
 }
 

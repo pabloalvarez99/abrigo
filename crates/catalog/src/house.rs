@@ -93,4 +93,11 @@ pub struct HouseSpec {
     pub other_indoor_flame: bool,
     /// Share of the floor that is kept warm, `0.0..=1.0` (1.0 is all of it).
     pub heated_fraction: f64,
+    /// Walls shared with a heated neighbour, so no heat crosses them. Same
+    /// order as `window_area_m2`.
+    pub shared_sides: [bool; 4],
+    /// False under another home.
+    pub roof_exposed: bool,
+    /// False over another home.
+    pub floor_exposed: bool,
 }
