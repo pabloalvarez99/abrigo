@@ -590,6 +590,8 @@ struct Use<'a> {
 pub(crate) struct Summering {
     pub(crate) sun_pass: f64,
     pub(crate) window_ach: f64,
+    /// Share of the sun the roof takes in, if it was painted.
+    pub roof_absorptance: Option<f64>,
 }
 
 impl Summering {
@@ -606,6 +608,7 @@ impl Default for Summering {
     fn default() -> Self {
         Self {
             sun_pass: 1.0,
+            roof_absorptance: None,
             window_ach: 0.0,
         }
     }
@@ -613,6 +616,19 @@ impl Default for Summering {
 
 /// Nobody cools a room below this by opening a window.
 const WINDOW_ABOVE_C: f64 = 22.0;
+
+/// The roof outside, painted if `absorptance` says so.
+fn painted(mut b: Building, absorptance: Option<f64>) -> Building {
+    if let Some(a) = absorptance {
+        // The only outside face of the attic.
+        for s in &mut b.surfaces {
+            if s.zone == 1 && s.outside == Outside::Air {
+                s.absorptance_out = a;
+            }
+        }
+    }
+    b
+}
 
 /// Air temperature of the lived-in room through December, January and
 /// February with the heating off.
@@ -623,7 +639,7 @@ pub(crate) fn free_summer(
     habits: Summering,
 ) -> Vec<f64> {
     assert_eq!(climate.hours.len(), 8760);
-    let b = building(spec, &[], 1.0, climate);
+    let b = painted(building(spec, &[], 1.0, climate), habits.roof_absorptance);
     let tune = Tune {
         leakage: variant.leakage,
         conduction: [variant.conduction; 4],
@@ -645,9 +661,10 @@ pub(crate) fn free_summer(
     out[WARMUP_DAYS * 24..].iter().map(|h| h.air_c[0]).collect()
 }
 
-/// July's heat for a house as described whose windows let `sun_pass` through.
-pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass: f64) -> f64 {
-    let b = building(spec, &[], 1.0, climate);
+/// July's heat for a house as described with `summer` left as it was: shade up,
+/// roof painted.
+pub(crate) fn july_heating_left(climate: &Climate, spec: &HouseSpec, summer: Summering) -> f64 {
+    let b = painted(building(spec, &[], 1.0, climate), summer.roof_absorptance);
     // A heater with room to spare: one already flat out would hide the cost.
     let heater = Heater {
         max_w: 1e5,
@@ -661,8 +678,8 @@ pub(crate) fn july_heating_shaded(climate: &Climate, spec: &HouseSpec, sun_pass:
         ventilation: 0.0,
         habit: Habit::Usual,
         summer: Summering {
-            sun_pass,
-            ..Summering::default()
+            window_ach: 0.0,
+            ..summer
         },
     };
     let span = july();
