@@ -22,22 +22,30 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Against newer ASHRAE 140 results: not met in full
+## Revised ASHRAE 140: partly run, four figures outside
 
-ASHRAE Standard 140 has since revised the case definitions and the weather
-file, so the numbers are not directly comparable. The acceptance values quoted
-in the LBNL Modelica Buildings library
-(`ThermalZones/Detailed/Validation/BESTEST`) are narrower, and our figures for
-the **1995** inputs would fall outside several of them:
+The claim on the page and in the README stays **BESTEST 1995** and no more.
 
-| | ours | newer |
-|---|---|---|
-| 600 cooling, MWh | 6.98 | 5.00 – 6.83 |
-| 600 heating, MWh | 5.21 | 3.75 – 4.98 |
-| 600FF minimum, °C | -18.6 | -13.8 – -9.9 |
+Run with the revised weather year (Denver TMY3) and every other input still as
+in 1995, against the reference ranges quoted in the LBNL Modelica Buildings
+library (`ThermalZones/Detailed/Validation/BESTEST`). Reproduce:
+`cargo test -p abrigo-thermal --test bestest revised -- --nocapture`.
 
-Running the revised cases is pending. Until then the claim is exactly
-"inside BESTEST 1995", nothing more.
+| figure | ours | newer range | outside by |
+|---|---|---|---|
+| 600 heating, MWh | 5.01 | 3.99 – 4.50 | +0.51 (11 % over) |
+| 600 cooling, MWh | 6.35 | 5.43 – 6.16 | +0.18 (3 % over) |
+| 900 heating, MWh | 2.04 | 1.38 – 1.81 | +0.23 (13 % over) |
+| 900 peak heating, kW | 2.87 | 2.44 – 2.78 | +0.09 (3 % over) |
+
+The other ten are inside, among them the 600FF minimum (-12.6 in -13.8 – -9.9),
+so its place near the edge in 1995 came mostly with that weather file.
+
+**This is not the revised standard.** We do not have its text. The newer cases
+also change the window and compute surface convection hour by hour, where we
+keep the 1995 window and fixed coefficients; that is the likely source of the
+excess heating, not yet shown. Read it as: annual heating may be about a tenth
+high against current reference programs.
 
 ## Real consumption
 
@@ -94,3 +102,11 @@ The moisture balance is checked against its own steady solutions only. It gives
 high night-time indoor humidity (often 75-95 %) and has not been compared with
 any measured house. Use it to compare a house before and after, never as a
 reading of how humid a home is.
+
+## Speed, for a whole comuna
+
+`scripts/scale.sh` writes `docs/scale.csv`: one simulated year per house. On a
+Ryzen 7 7700X that was already busy (load 32 on 16 threads) it did 17 houses a
+second on one thread and 150 on sixteen, about 11 minutes for 100,000 houses,
+in under 70 MiB. The mean is identical for every thread count. An idle machine
+should do better; it has not been measured with this version.
