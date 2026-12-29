@@ -42,10 +42,17 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   },
 };
 
-/** What the marked answers call for, the gravest first. Only what was said, not what is unknown. */
+/** «I do not know which heater I have»: it counts as fire that stays in the room. */
+export const UNKNOWN = "unknown";
+
+/** The engine has no unknown heater: it is told the unvented one, so nothing gets sealed around it. */
+export const forEngine = <T extends { heater: string }>(scenario: T): T =>
+  scenario.heater === UNKNOWN ? { ...scenario, heater: "kerosene" } : scenario;
+
+/** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string): string[] {
   return [
-    UNVENTED.includes(heater) && "co-indoors",
+    (UNVENTED.includes(heater) || heater === UNKNOWN) && "co-indoors",
     flames.brazier === "yes" && "co-brazier",
     flames.waterHeater === "yes" && "co-water-heater",
     flames.otherStove === "yes" && "co-second-stove",

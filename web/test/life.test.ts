@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
-import { LIFE, lifeCodes, UNVENTED } from "../src/life";
+import { forEngine, LIFE, lifeCodes, UNKNOWN, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
@@ -17,6 +17,15 @@ describe("warnings shown without the engine", () => {
       expect({ url: theirs.url, text: theirs.text }, code).toEqual(ours);
     }
     expect(Object.keys(LIFE).sort()).toEqual(lifeCodes(all, "kerosene").sort());
+  });
+
+  it("count an unknown heater as fire, and seal nothing around it", () => {
+    const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
+    expect(lifeCodes(none, UNKNOWN)).toEqual(["co-indoors"]);
+    const told = forEngine({ heater: UNKNOWN }).heater;
+    expect(UNVENTED).toContain(told);
+    const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
+    expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
   });
 
   it("know every heater that vents indoors", () => {
