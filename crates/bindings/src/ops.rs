@@ -272,7 +272,17 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
             home.guesses(),
         );
         let mut card = order::card(&a, &home.spec);
-        card["reason"] = a.refused.map_or(Value::Null, why);
+        card["reason"] = a.refused.map_or(Value::Null, |last| {
+            a.refused_first.map_or_else(
+                || why(last),
+                |first| {
+                    json!({
+                        "es": format!("{} {}", first.text_es(), last.text_es()),
+                        "en": format!("{} {}", first.text_en(), last.text_en()),
+                    })
+                },
+            )
+        });
         Ok(card)
     })
 }
