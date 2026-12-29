@@ -1,0 +1,270 @@
+//! `catalog`, `climate` and `simulate`.
+
+use crate::encode;
+use abrigo_calibration::{Bill, calibrate};
+use abrigo_catalog::HouseSpec;
+use abrigo_catalog::{
+    CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, fuel_price, houses, measure_cost,
+    usual_heated_fraction, usual_heater,
+};
+use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::{Variant, assess_with};
+use serde_json::{Value, json};
+use std::{cell::RefCell, collections::BTreeMap};
+
+thread_local! {
+    /// Weather handed over by the page, by city.
+    static CLIMATES: RefCell<BTreeMap<&'static str, Climate>> = const { RefCell::new(BTreeMap::new()) };
+    /// The last fit: it is slow, and every ticked box asks again.
+    static FIT: RefCell<Option<(String, Option<[Variant; 3]>)>> = const { RefCell::new(None) };
+}
+
+/// Required wording of the weather data's licence.
+const CLIMATE_SOURCE: Source = Source {
+    name: "Weather data by Open-Meteo.com (ERA5, Copernicus), CC BY 4.0",
+    url: "https://open-meteo.com/",
+    date: "2026-12-28",
+    assumed: false,
+};
+
+fn source(s: &Source) -> Value {
+    json!({"name": s.name, "url": s.url, "date": s.date, "assumed": s.assumed})
+}
+
+pub fn catalog() -> Value {
+    json!({
+        "ok": true,
+        "cities": CITIES.iter().map(|c| json!({
+            "id": c.slug, "name": c.name, "usualHeater": usual_heater(c.slug).id,
+        })).collect::<Vec<_>>(),
+        "houses": houses().iter().map(|h| json!({
+            "id": h.id, "name": {"es": h.name_es, "en": h.name_en},
+            "note": {"es": h.note_es, "en": h.note_en},
+        })).collect::<Vec<_>>(),
+        "heaters": HEATERS.iter().map(|h| json!({
+            "id": h.id, "name": {"es": h.name_es, "en": h.name_en},
+            "combustion": h.heater.fuel.is_combustion(), "vented": h.heater.flued,
+        })).collect::<Vec<_>>(),
+        "measures": Measure::ALL.iter().map(|m| json!({
+            "id": m.id(), "name": {"es": m.name_es(), "en": m.name_en()}, "free": m.is_free(),
+        })).collect::<Vec<_>>(),
+        "sources": [source(&CLIMATE_SOURCE)],
+    })
+}
+
+pub fn load_climate(request: &Value) -> Result<Value, &'static str> {
+    let city = CITIES
+        .iter()
+        .find(|c| request["city"].as_str() == Some(c.slug))
+        .ok_or("unknown_city")?;
+    let csv = request["csv"].as_str().ok_or("bad_climate")?;
+    let climate = Climate::parse(csv).map_err(|_| "bad_climate")?;
+    // `assess` needs a whole year.
+    if climate.hours.len() != 8760 {
+        return Err("bad_climate");
+    }
+    CLIMATES.with_borrow_mut(|all| all.insert(city.slug, climate));
+    Ok(json!({"ok": true}))
+}
+
+fn heater(id: &Value) -> Result<&'static HeaterKind, &'static str> {
+    HEATERS
+        .iter()
+        .find(|h| id.as_str() == Some(h.id))
+        .ok_or("unknown_heater")
+}
+
+/// What else burns in the house. Anything not said is `Unknown`, which the life
+/// rule treats as present; an unreadable answer is an error, never a "no".
+fn flames(value: &Value) -> Result<Flames, &'static str> {
+    let answer = |key: &str| match &value[key] {
+        Value::Null => Ok(Answer::Unknown),
+        Value::String(s) if s == "unknown" => Ok(Answer::Unknown),
+        Value::String(s) if s == "yes" => Ok(Answer::Yes),
+        Value::String(s) if s == "no" => Ok(Answer::No),
+        _ => Err("bad_flames"),
+    };
+    if !(value.is_null() || value.is_object()) {
+        return Err("bad_flames");
+    }
+    Ok(Flames {
+        brazier: answer("brazier")?,
+        other_stove: answer("otherStove")?,
+        gas_cooker: answer("gasCooker")?,
+        water_heater: answer("waterHeater")?,
+    })
+}
+
+/// A list of ids; absent means none.
+fn list(value: &Value) -> Result<&[Value], &'static str> {
+    match value {
+        Value::Null => Ok(&[]),
+        Value::Array(items) => Ok(items),
+        _ => Err("bad_list"),
+    }
+}
+
+/// Winter bills, in pesos, as fuel bought at `clp_per_kwh`.
+fn bills(value: &Value, clp_per_kwh: Option<f64>) -> Result<Vec<Bill>, &'static str> {
+    let items = list(value)?;
+    if items.is_empty() {
+        return Ok(Vec::new());
+    }
+    let price = clp_per_kwh.ok_or("no_price")?;
+    if items.len() > 12 {
+        return Err("bad_bills");
+    }
+    items
+        .iter()
+        .map(|b| {
+            let month = b["month"]
+                .as_u64()
+                .and_then(|m| u8::try_from(m).ok())
+                .filter(|m| (1..=12).contains(m));
+            let clp = b["clp"].as_f64().filter(|c| c.is_finite() && *c >= 0.0);
+            match (month, clp) {
+                (Some(month), Some(clp)) => Ok(Bill {
+                    month,
+                    kwh: clp / price,
+                }),
+                _ => Err("bad_bills"),
+            }
+        })
+        .collect()
+}
+
+/// A fit must explain what was paid: the median bill within this share of the
+/// fitted house's range, or the bills are not used.
+const BILL_TOLERANCE: f64 = 0.15;
+
+/// The fitted guesses, or `None` when the model cannot explain the bills: then
+/// it has learnt nothing and must not look as if it had.
+fn fit(
+    climate: &Climate,
+    spec: &HouseSpec,
+    bills: &[Bill],
+    price: &dyn Fn(Fuel) -> Option<f64>,
+) -> Option<[Variant; 3]> {
+    let key = format!("{:?}{:?}{bills:?}", climate.site, spec);
+    FIT.with_borrow_mut(|last| match last {
+        Some((k, v)) if *k == key => *v,
+        _ => {
+            let v = calibrate(climate, spec, bills).variants();
+            let fitted = assess_with(climate, spec, Flames::default(), &[], price, v);
+            let mut paid: Vec<f64> = bills.iter().map(|b| b.kwh).collect();
+            paid.sort_by(f64::total_cmp);
+            let median = (paid[(paid.len() - 1) / 2] + paid[paid.len() / 2]) / 2.0;
+            let range = fitted.monthly_kwh;
+            let explains = median >= range.lo * (1.0 - BILL_TOLERANCE)
+                && median <= range.hi * (1.0 + BILL_TOLERANCE);
+            let v = explains.then_some(v);
+            *last = Some((key, v));
+            v
+        }
+    })
+}
+
+pub fn simulate(request: &Value) -> Result<Value, &'static str> {
+    let house = houses()
+        .into_iter()
+        .find(|h| request["house"].as_str() == Some(h.id))
+        .ok_or("unknown_house")?;
+    let main = heater(&request["heater"])?;
+    let flames = flames(&request["flames"])?;
+    let wanted = list(&request["measures"])?
+        .iter()
+        .map(|m| {
+            m.as_str()
+                .and_then(Measure::from_id)
+                .ok_or("unknown_measure")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut spec = house.spec;
+    spec.heater = main.heater;
+    // Most homes warm only some rooms; the person can say they heat it all.
+    let whole = match request["heats"].as_str() {
+        Some("all") => true,
+        Some("part") => false,
+        None if request["heats"].is_null() => false,
+        _ => return Err("bad_heats"),
+    };
+
+    CLIMATES.with_borrow(|all| {
+        let (city, climate) = request["city"]
+            .as_str()
+            .and_then(|city| all.get_key_value(city))
+            .ok_or("climate_not_loaded")?;
+        if !whole {
+            spec.heated_fraction = usual_heated_fraction(city).ok_or("unknown_city")?;
+        }
+        let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
+        let bills = bills(&request["bills"], price(main.heater.fuel))?;
+        let fitted = if bills.is_empty() {
+            None
+        } else {
+            fit(climate, &spec, &bills, &price)
+        };
+        let guesses = fitted.unwrap_or_else(|| Variant::prior(&spec));
+        let a = assess_with(climate, &spec, flames, &wanted, &price, guesses);
+
+        let mut sources = vec![CLIMATE_SOURCE, house.source, main.source];
+        sources.extend(fuel_price(main.heater.fuel, city).map(|p| p.source));
+        let mut costs = serde_json::Map::new();
+        for m in Measure::ALL {
+            if let Some(cost) = measure_cost(m.id(), &spec)
+                && cost.hi > 0.0
+            {
+                costs.insert(
+                    m.id().into(),
+                    json!({"lo": cost.lo, "mid": cost.mid, "hi": cost.hi}),
+                );
+                sources.push(cost.source);
+            }
+        }
+        // A new heater is paid for with a different fuel.
+        for m in &a.applied {
+            let fuel = match m {
+                Measure::ElectricHeater | Measure::HeatPump => Fuel::Electricity,
+                Measure::FluedHeater => Fuel::Lpg,
+                _ => continue,
+            };
+            sources.extend(fuel_price(fuel, city).map(|p| p.source));
+        }
+        let mut seen = Vec::new();
+        sources.retain(|s| {
+            let new = !seen.contains(&s.name);
+            seen.push(s.name);
+            new
+        });
+
+        let mut answer = encode::assessment(&a);
+        answer["costs"] = Value::Object(costs);
+        answer["calibrated"] = json!(fitted.is_some());
+        answer["billsUnexplained"] = json!(!bills.is_empty() && fitted.is_none());
+        answer["priceAssumed"] =
+            json!(fuel_price(main.heater.fuel, city).is_some_and(|p| p.source.assumed));
+        answer["sources"] = sources.iter().map(source).collect();
+        Ok(answer)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_not_said_is_unknown_and_nonsense_is_not_a_no() {
+        assert_eq!(flames(&Value::Null), Ok(Flames::default()));
+        let said = flames(&json!({"brazier": "no", "gasCooker": "yes"})).unwrap();
+        assert_eq!(said.brazier, Answer::No);
+        assert_eq!(said.gas_cooker, Answer::Yes);
+        assert_eq!(said.water_heater, Answer::Unknown);
+        for bad in [
+            json!({"brazier": false}),
+            json!({"brazier": "n"}),
+            json!("no"),
+        ] {
+            assert_eq!(flames(&bad), Err("bad_flames"));
+        }
+    }
+}
