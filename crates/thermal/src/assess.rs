@@ -322,6 +322,7 @@ fn building(
         ],
         surfaces,
         elevation: climate.site.elevation_m,
+        mixing: Vec::new(),
     }
 }
 

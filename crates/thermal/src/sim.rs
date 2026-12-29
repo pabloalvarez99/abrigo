@@ -423,6 +423,14 @@ pub fn simulate<S: Scalar>(
     // Outdoor conductance and sky exchange of each exposed surface.
     let mut exterior = vec![(0.0, 0.0); surfaces];
 
+    // A zone without surfaces has no equation for its radiant node.
+    for z in 0..zones {
+        assert!(
+            building.surfaces.iter().any(|s| s.zone == z),
+            "zone {z} has no surface"
+        );
+    }
+
     let mut hour = Hour {
         outdoor_c: 0.0,
         wind_ms: 0.0,
@@ -631,6 +639,16 @@ pub fn simulate<S: Scalar>(
                 let fixed = use_.heat_fixed_w;
                 rhs[a] = rhs[a] + S::from_f64(fixed * (1.0 - use_.heat_radiant_fraction));
                 rhs[m] = rhs[m] + S::from_f64(fixed * use_.heat_radiant_fraction);
+            }
+
+            // What one zone gains the other loses, so the balance is untouched.
+            for link in &building.mixing {
+                let g = S::from_f64(density * AIR_HEAT_CAPACITY * link.flow);
+                let (a, b) = (2 * link.zones.0, 2 * link.zones.1);
+                for (from, to) in [(a, b), (b, a)] {
+                    matrix[from * n + from] = matrix[from * n + from] + g;
+                    matrix[from * n + to] = matrix[from * n + to] - g;
+                }
             }
 
             let solution = thermostat(&matrix, &rhs, &hour.zones, tune.setpoint, &mut power);
