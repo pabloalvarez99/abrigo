@@ -70,18 +70,36 @@ for (const type of ["focusin", "change"]) {
   app.addEventListener(type, (event) => app.querySelector(".stage")?.classList.toggle("trying", !!(event.target as Element).closest(".actions")));
 }
 
+/** To the first question still waiting: on a phone it is screens below. */
+app.addEventListener("click", (event) => {
+  if (!(event.target as Element).closest("#answer")) return;
+  const next = [...app.querySelectorAll<HTMLSelectElement>("select")].find((s) => ["brazier", "otherStove", "gasCooker", "waterHeater", "heater", "rest"].includes(s.name) && !s.value && s.checkVisibility());
+  next?.focus({ preventScroll: true });
+  next?.scrollIntoView({ block: "center" });
+});
+
+/** The last verdict refused to seal or insulate. It stays up until a newer one: it only asks for care. */
+let refusing = false;
+
+/** Says so up top, before any question; the reason is with the cards, screens below on a phone. */
+function sayRefusal(): void {
+  app.querySelector('#life [data-code="refused"]')?.remove();
+  if (refusing) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="refused">${t("refusedUp")}</p>`);
+}
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
   app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove, marked.rest).map(say).join("");
-  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);
+  if (flueBlocks(marked.flames.flueChecked, heater, marked.rest)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);
+  sayRefusal();
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
   const all = () => `${Object.keys(LIFE).map(say).join("")}<p>${t("emergency")}</p>`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
-    ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
+    ? `<p>${t("unasked")}</p><button type="button" id="answer">${t("answerNow")}</button><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
 }
 
@@ -249,16 +267,6 @@ function start(catalog: Catalog): void {
 ).join("")}<div id="gas">${PRESENT.map(
   (f) => `<label>${t(f)}<select name="${f}" autocomplete="off">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => answerName(o.id))}</select></label>`,
 ).join("")}</div><p>${t("mainOnly")}</p></fieldset>
-<div class="actions">
-<h2 class="best">${t("best")}</h2>
-<p id="ranking" role="status"></p>
-<div id="top"></div>
-<details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
-      .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
-      .join("")}</details>
-<section id="money" aria-live="polite"></section>
-<button type="button" id="print" disabled>${t("print")}</button>
-</div>
 <div class="settings">
 <label>${t("city")}<select name="city">${options(catalog.cities, scenario.city, (c) => c.name)}</select></label>
 <label>${t("house")}<select name="house">${options(catalog.houses, scenario.house, (h) => h.name[lang])}</select></label>
@@ -275,6 +283,16 @@ function start(catalog: Catalog): void {
         return `<label>${t("month")} ${new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2026, month - 1, 1))}<input type="number" inputmode="numeric" min="0" step="1000" data-month="${month}" value="${bill?.clp ?? ""}" placeholder="$"></label>`;
       })
       .join("")}</details>
+</div>
+<div class="actions">
+<h2 class="best">${t("best")}</h2>
+<p id="ranking" role="status"></p>
+<div id="top"></div>
+<details id="rest"><summary>${t("rest")}</summary>${(["free", "cheap", "works"] as const)
+      .map((g) => `<fieldset data-group="${g}"><legend>${t(groupName[g])}</legend></fieldset>`)
+      .join("")}</details>
+<section id="money" aria-live="polite"></section>
+<button type="button" id="print" disabled>${t("print")}</button>
 </div>
 </div>
 <section id="sheet"></section>
@@ -433,6 +451,7 @@ const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", 
 
 const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
 const SEALS = ["ceiling-insulation", "draughtproofing"];
+const ENVELOPE = [...SEALS, "wall-insulation", "floor-insulation", "double-glazing"];
 /** The measures that take a flame out of the house, and the question each depends on. */
 const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
 
@@ -476,6 +495,8 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
   const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
   // «I do not know» is an answer, taken as the worst: only what is left blank is asked for.
   const undecided = asked.some((f) => !scenario.flames[f]) || unanswered(scenario.flames, scenario.heater, scenario.rest);
+  refusing = list.some((x) => ENVELOPE.includes(x.id) && x.refused && !x.notHere);
+  sayRefusal();
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   // Why the house is not to be sealed or insulated, in sight without ticking anything.
   const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);

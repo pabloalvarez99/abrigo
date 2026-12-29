@@ -17,6 +17,8 @@ export const scenes = {
   unnamed: { city: "santiago", heater: "no", rest: "", flames: { ...no, gasCooker: "no" }, tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   unknownHeater: { heater: "unknown", flames: no },
   flueUnchecked: { heater: "wood", flames: { ...no, flueChecked: "no" }, tick: ["ceiling-insulation"] },
+  // A wood stove named and the flue question left alone.
+  flueUnanswered: { heater: "wood", flames: { ...no, flueChecked: "" }, tick: ["ceiling-insulation"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
@@ -77,11 +79,14 @@ export const texts = [
   { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, trátala como fuego que bota los gases adentro.", en: "If you do not know which heater you have, treat it as a fire that vents its gases into the house." },
   { id: "flue-first", scene: "flueUnchecked", about: LIST, leads: true, es: "No selles ni aísles hasta que un instalador revise la estufa y el cañón.", en: "Do not seal or insulate until an installer has checked the stove and its flue." },
 
+  { id: "flue-first-unanswered", scene: "flueUnanswered", about: LIST, leads: true, es: "No selles ni aísles hasta que un instalador revise la estufa y el cañón.", en: "Do not seal or insulate until an installer has checked the stove and its flue." },
+
   // Only on the printed sheet (`sheet`), each in a paragraph of its own.
   { id: "unknown-heater-paper", scene: "unknownHeater", sheet: true, es: "Si no sabes qué estufa tienes, trátala como fuego", en: "If you do not know which heater you have, treat it as a fire" },
   { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
 
-  // Why a measure is refused: read before its box.
+  // Why a measure is refused: read before its box. That it is, up top, before any question.
+  { id: "refused-up-top", scene: "unanswered", about: LIST, es: "Por seguridad, todavía no se puede sellar ni aislar.", en: "For safety, no sealing or insulating yet." },
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
   { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },
   { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },

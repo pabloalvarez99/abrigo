@@ -76,8 +76,17 @@ describe("warnings shown without the engine", () => {
   });
 
   it("say at once that an unchecked flue closes nothing", () => {
-    for (const heater of ["", "no", "wood", "pellet", "lpg-flued", UNKNOWN]) for (const answer of ["no", "unknown"] as const) expect(flueBlocks(answer, heater), heater).toBe(true);
-    for (const heater of ["electric", "kerosene", "lpg", "brazier"]) expect(flueBlocks("no", heater), heater).toBe(false);
-    for (const answer of ["", "yes"] as const) expect(flueBlocks(answer, "wood")).toBe(false);
+    for (const flued of ["wood", "pellet", "lpg-flued"]) {
+      for (const answer of ["", "no", "unknown"] as const) {
+        expect(flueBlocks(answer, flued, ""), flued).toBe(true);
+        expect(flueBlocks(answer, "no", flued), flued).toBe(true);
+      }
+      expect(flueBlocks("yes", flued, "")).toBe(false);
+    }
+    for (const heater of ["", "no", UNKNOWN]) {
+      expect(flueBlocks("no", heater, ""), heater).toBe(true);
+      expect(flueBlocks("", heater, ""), heater).toBe(false);
+    }
+    for (const heater of ["electric", "kerosene", "lpg", "brazier"]) expect(flueBlocks("no", heater, ""), heater).toBe(false);
   });
 });

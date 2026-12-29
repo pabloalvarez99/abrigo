@@ -62,6 +62,7 @@ script() {
 protective() {
   build
   script protective.mjs "$1" "$2"
+  if [ "$1" = phone ]; then script refusal.mjs "$2"; fi
 }
 
 pages() {

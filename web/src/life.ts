@@ -104,9 +104,17 @@ export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker"
 
 export const OPEN = ["salamander", "fireplace"];
 
-/** A stove nobody has checked closes nothing: said as soon as it is answered. Not for heaters without a flue. */
-export const flueBlocks = (flueChecked: FlameAnswer, heater: string): boolean =>
-  (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
+/** Heaters with a flue: nothing gets closed until theirs is checked. */
+const FLUED = ["wood", "pellet", "lpg-flued"];
+
+/**
+ * A stove nobody has checked closes nothing, said at once. With such a heater named, anything short
+ * of «yes» says it, unanswered too; with none named, «no» and «I do not know».
+ */
+export const flueBlocks = (flueChecked: FlameAnswer, heater: string, rest: string): boolean => {
+  if (FLUED.includes(heating(heater, rest))) return flueChecked !== "yes";
+  return (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
+};
 
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string, stove = "", rest = ""): string[] {
