@@ -598,6 +598,68 @@ const WATER_HEATER_ROOM: Step = Step {
     source_url: SEC_FUELS,
 };
 
+/// SENAPRED winter advice (read 2026-12-29).
+const SENAPRED: &str = "https://www.senapred.gob.cl/invierno/";
+/// MINVU home ventilation guide (read 2026-12-29).
+const VENTILATION_GUIDE: &str =
+    "https://www.minvu.gob.cl/wp-content/uploads/2020/09/Guia-ventilacion.pdf";
+/// MINVU, DITEC, condensation in homes (read 2026-12-29).
+const CONDENSATION: &str =
+    "https://www.minvu.gob.cl/wp-content/uploads/2025/11/Condensacion_DITEC.pdf";
+
+const ROOM_NO_BRAZIER: Step = Step {
+    id: "room-no-brazier",
+    text_es: "Nunca un brasero en una pieza cerrada: sus gases pueden matar.",
+    text_en: "Never a brazier in a closed room: its gases can kill.",
+    source_url: SENAPRED,
+};
+const ROOM_SYMPTOMS: Step = Step {
+    id: "room-symptoms",
+    text_es: "Si hay dolor de cabeza, náuseas o mareos: apaga, ventila, sal y llama al 131.",
+    text_en: "Headache, nausea or dizziness: put it out, air the place, get out and call 131.",
+    source_url: SEC_HEATING,
+};
+const ROOM_ELECTRIC: Step = Step {
+    id: "room-electric",
+    text_es: "Estufa eléctrica: con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño.",
+    text_en: "Electric heater: with the SEC seal, never on an overloaded extension lead, never in a bathroom.",
+    source_url: ENERGY,
+};
+const ROOM_NO_DRYING: Step = Step {
+    id: "room-no-drying",
+    text_es: "No seques ropa dentro de la casa; si no hay otra, que sea con buena ventilación.",
+    text_en: "Do not dry clothes indoors; if there is no other way, with good ventilation.",
+    source_url: VENTILATION_GUIDE,
+};
+const ROOM_AIR_OTHERS: Step = Step {
+    id: "room-air-others",
+    text_es: "Ventila toda la casa tres veces al día, también las piezas sin calefacción; con frío, cerca del mediodía.",
+    text_en: "Air the whole home three times a day, unheated rooms too; in cold weather, around noon.",
+    source_url: VENTILATION_GUIDE,
+};
+const ROOM_MOULD: Step = Step {
+    id: "room-mould",
+    text_es: "Las piezas frías juntan condensación, y con ella moho y hongos: míralas, sobre todo esquinas y detrás de los muebles.",
+    text_en: "Cold rooms collect condensation, and with it mould: look, above all at corners and behind furniture.",
+    source_url: CONDENSATION,
+};
+
+/// For keeping only the room one sleeps in warm: what to do against the fires,
+/// then against the damp of the rooms left cold. The 131 is SAMU.
+#[must_use]
+pub fn room_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
+    let mut steps = first_steps(fuel, unflued, flames);
+    steps.extend([
+        ROOM_NO_BRAZIER,
+        ROOM_SYMPTOMS,
+        ROOM_ELECTRIC,
+        ROOM_NO_DRYING,
+        ROOM_AIR_OTHERS,
+        ROOM_MOULD,
+    ]);
+    steps
+}
+
 /// What to do at once, in order, for a house with this main heater.
 /// `unflued`: it releases its fumes inside. Unanswered questions count as yes.
 pub fn first_steps(fuel: Fuel, unflued: bool, flames: Flames) -> Vec<Step> {
