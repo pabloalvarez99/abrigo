@@ -146,7 +146,7 @@ function offerRetry(retry: () => void): void {
 function header(): string {
   document.documentElement.lang = lang;
   document.title = `abrigo — ${t("title")}`;
-  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1></header>`;
+  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${t("ill")}</p></header>`;
 }
 
 function bindLanguage(redraw: () => void): void {
@@ -561,6 +561,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
+<p>${t("ill")}</p>
 <p>${t("quote")}</p>`;
 
   $("#sources").innerHTML = r.sources

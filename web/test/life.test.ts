@@ -36,7 +36,7 @@ describe("warnings shown without the engine", () => {
   it("seal nothing while a fire question is unanswered", () => {
     const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "yes", coAlarm: "yes", flueChecked: "yes" } as const;
     const refused = (heater: string, flames: Record<string, string>, usual: string) => {
-      const told = forEngine({ heater, woodStove: "double", flames: flames as typeof all, measures: ["remove-brazier", "remove-second-stove", "water-heater-outside", "ceiling-insulation", "draughtproofing"] }, usual);
+      const told = forEngine({ heater, woodStove: "double", flames: flames as typeof all, measures: ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm", "ceiling-insulation", "draughtproofing"] }, usual);
       const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told.heater, heats: "part", flames: told.flames, bills: [], measures: told.measures, woodStove: told.woodStove });
       return blocked.map((b) => b.measure).sort();
     };
