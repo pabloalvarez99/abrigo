@@ -1,0 +1,6 @@
+id,kwh_year,raw,conversion,source
+c1,13338,5.4 m3 solid,2470 kWh/m3 solid (mean of c3 and c5 factors),INFOR BES 12 (2020) Cuadro 1 from SICAM 2018
+c2,14083,2934 kg pellet,4.8 kWh/kg (catalog),INFOR BES 14 (2021) p. text on pellet in Coyhaique
+c3,28509,11.8 m3 solid,2416 kWh/m3 solid (BES 14 regional: 80% of 1708 GWh over 565456 m3),INFOR BES 14 (2021) Cuadro 2
+c4,19473,7.7 m3 solid (read off chart; +-0.2),2529 kWh/m3 solid (BES 15: Puerto Montt urban 1101 GWh over 435428 m3),INFOR BES 15 (2022) Figure 12; year 2019
+c5,7382,1468 astillas,astillas to stere 3.2/1006 (press account of SICAM); 0.64 solid per stere (BES 14); 2470 kWh/m3,SICAM inventory Concepcion Metropolitano (CPC Biobio chapter) Tabla 13

@@ -47,6 +47,26 @@ keep the 1995 window and fixed coefficients; that is the likely source of the
 excess heating, not yet shown. Read it as: annual heating may be about a tenth
 high against current reference programs.
 
+## Blind check against measured consumption: 4 of 5 inside
+
+The engine's range was fixed and its hash published before the measured figures
+were revealed (`crates/thermal/examples/blind.rs`; cases, predictions and
+figures with their sources in `docs/blind/`). kWh of fuel a year:
+
+| case | measured | predicted low – high | mid / measured | |
+|---|---|---|---|---|
+| Temuco, wood | 13,338 | 5,966 – 16,114 | 0.80 | inside |
+| Coyhaique, pellet | 14,083 | 9,348 – 20,856 | 1.06 | inside |
+| Coyhaique, wood | 28,509 | 12,225 – 27,273 | 0.68 | above |
+| Puerto Montt, wood | 19,473 | 7,483 – 19,625 | 0.67 | inside, barely |
+| Concepción, wood | 7,382 | 3,486 – 11,248 | 0.93 | inside |
+
+Read it for what it is: five survey means, not houses; wide ranges (the top is
+2.2 to 3.2 times the bottom); the middle runs low in all four wood cases, which
+may be cooking on the stove (not modelled) but that is not shown. It rules out a
+gross error and does not establish accuracy. National CDT figures by zone had
+been read earlier in the project.
+
 ## Real consumption
 
 The reference brick house, unfitted, against CDT/In-Data 2019 table 75 (survey

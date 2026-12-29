@@ -376,6 +376,8 @@ pub enum Warning {
     DampIfUnvented,
     /// Closed curtains leave the glass behind them colder and wetter.
     CurtainsDamp,
+    /// The state retrofit subsidy requires an extractor, and something burns.
+    SubsidyExtractor,
 }
 
 impl Warning {
@@ -393,6 +395,7 @@ impl Warning {
             Warning::MoreDamp => "more-damp",
             Warning::DampIfUnvented => "damp-if-unvented",
             Warning::CurtainsDamp => "curtains-damp",
+            Warning::SubsidyExtractor => "subsidy-extractor",
         }
     }
 
@@ -400,7 +403,7 @@ impl Warning {
     /// (SEC and Ministry of Energy, Chile) or backdrafting (US EPA, archived).
     pub fn source_url(self) -> &'static str {
         match self {
-            Warning::NoExtractorFlue | Warning::NoExtractor => {
+            Warning::NoExtractorFlue | Warning::NoExtractor | Warning::SubsidyExtractor => {
                 "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html"
             }
             Warning::ColdHome => "https://www.ncbi.nlm.nih.gov/books/NBK535294/",
@@ -453,6 +456,9 @@ impl Warning {
             Warning::CurtainsDamp => {
                 "Detrás de cortinas cerradas el vidrio queda más frío y se moja. Ábrelas en la mañana y seca el vidrio."
             }
+            Warning::SubsidyExtractor => {
+                "El subsidio térmico exige extractor en cocina y baño. Con algo quemando adentro, un extractor puede devolver los gases a la casa. Antes de postular, saca o resuelve lo que quema y díselo a la Entidad Patrocinante."
+            }
             Warning::ColdHome => {
                 "Tu casa está bajo los 18 °C que la OMS propone como mínimo sano. Lo primero es abrigarla, no gastar menos. Con niños, personas mayores o enfermas puede hacer falta más."
             }
@@ -493,6 +499,9 @@ impl Warning {
             }
             Warning::CurtainsDamp => {
                 "Behind closed curtains the glass gets colder and wetter. Open them in the morning and dry the glass."
+            }
+            Warning::SubsidyExtractor => {
+                "The thermal subsidy requires extractor fans in kitchen and bathroom. With something burning indoors an extractor can pull its gases into the house. Before applying, remove or solve what burns and tell the sponsoring entity."
             }
             Warning::ColdHome => {
                 "Your home is below the 18 °C the WHO proposes as a healthy minimum. Warming it comes before spending less. Children, older or ill people may need more."
@@ -615,6 +624,21 @@ impl SafePlan {
 pub struct Review {
     pub plan: SafePlan,
     pub blocked: Vec<(Measure, Reason)>,
+}
+
+/// Whether to warn about the extractors the state subsidy requires: whenever
+/// anything burns, or may, inside the house as it is.
+pub fn subsidy_caution(main: Combustion, flames: Flames) -> Option<Warning> {
+    let burns = main != Combustion::None
+        || [
+            flames.brazier,
+            flames.other_stove,
+            flames.gas_cooker,
+            flames.water_heater,
+        ]
+        .into_iter()
+        .any(Answer::assumed);
+    burns.then_some(Warning::SubsidyExtractor)
 }
 
 /// Splits the wanted measures into a safe plan and refusals. `main` is the main

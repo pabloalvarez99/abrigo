@@ -372,3 +372,25 @@ fn first_steps_fit_the_house() {
         assert!(!step.text_es.is_empty() && !step.text_en.is_empty());
     }
 }
+
+/// The subsidy's compulsory extractor is warned about whenever something burns.
+#[test]
+fn the_subsidy_extractor_is_warned_about_beside_any_fire() {
+    use abrigo_thermal::safety::subsidy_caution;
+    for main in MAINS {
+        for flames in all_flames() {
+            let clean = main == Combustion::None
+                && [
+                    flames.brazier,
+                    flames.other_stove,
+                    flames.gas_cooker,
+                    flames.water_heater,
+                ]
+                .iter()
+                .all(|&a| a == Answer::No);
+            assert_eq!(subsidy_caution(main, flames).is_none(), clean);
+        }
+    }
+    let w = Warning::SubsidyExtractor;
+    assert!(w.is_danger() && w.text_es().contains("extractor"));
+}
