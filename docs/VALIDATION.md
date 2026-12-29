@@ -5,7 +5,8 @@ Reproduce: `cargo test -p abrigo-thermal --test bestest -- --nocapture`
 
 ## BESTEST 1995 (NREL/TP-472-6231), eight reference programs
 
-All fourteen figures fall inside the published ranges, with no tuning.
+All fourteen figures fell inside the published ranges, with no tuning. **Under
+review:** whether this run counted the altitude twice in its air changes.
 
 | | case 600 | range | case 900 | range |
 |---|---|---|---|---|
@@ -22,31 +23,55 @@ All fourteen figures fall inside the published ranges, with no tuning.
 SRES/SUN -18.0); ESP gives -15.6. The range's warm end, -10.0, is one program
 (SERIRES) far from the other seven. The rest of the difference is unexplained.
 
-## Revised ASHRAE 140: partly run, four figures outside
+## Revised ASHRAE 140: an approximation, 11 of 14
 
-The claim on the page and in the README: **14 of 14 in the 1995 test; in the
-newer version some figures fall outside and we are reviewing them.**
+11 of 14 values fall inside the range of the reference programs' example
+results, which are not a pass criterion. The four annual loads, which have an
+acceptance range, fall inside it. Outside the example ranges: row 1 by 0.024 MWh
+above, row 8 by 0.049 MWh above, row 12 by 0.13 °C below. Recounted from the
+table by a second reader. The revised inputs are not yet in this branch's tests.
 
-Run with the revised weather year (Denver TMY3) and every other input still as
-in 1995, against the reference ranges quoted in the LBNL Modelica Buildings
-library (`ThermalZones/Detailed/Validation/BESTEST`). Reproduce:
-`cargo test -p abrigo-thermal --test bestest revised -- --nocapture`.
+Reproduce: `cargo test -p abrigo-thermal --test bestest -- --include-ignored revised_inputs --nocapture`.
+Inputs: Denver TMY3; revised glass (solar layers as in the LBNL Modelica
+`Glass600`, U 2.82 W/m²K by our calculation); convection from the temperature
+difference; raised floor over outdoor air with no sun; 0.5 air changes.
 
-| figure | ours | newer range | outside by |
-|---|---|---|---|
-| 600 heating, MWh | 5.01 | 3.99 – 4.50 | +0.51 (11 % over) |
-| 600 cooling, MWh | 6.35 | 5.43 – 6.16 | +0.18 (3 % over) |
-| 900 heating, MWh | 2.04 | 1.38 – 1.81 | +0.23 (13 % over) |
-| 900 peak heating, kW | 2.87 | 2.44 – 2.78 | +0.09 (3 % over) |
+**Limits.** "B8" is the lowest and highest example result in ANSI/ASHRAE
+140-2020, Informative Annex B8, Section B8.1, as reprinted in Trane's
+[TRACE 3D Plus report](https://www.trane.com/content/dam/Trane/Commercial/software/trace-3d-plus/TRACE3DPlus_V6_2_ASHRAESTD140_Results.pdf)
+(31-07-2024, read 29-12-2026). The report says these statistics **are not
+acceptance criteria**. "A3" is the normative acceptance range in
+[Addendum c to 140-2023](https://www.ashrae.org/File%20Library/Technical%20Resources/Standards%20and%20Guidelines/Standards%20Addenda/140_2023_c_20261030.pdf)
+(the new, underlined values); it exists only for annual loads.
 
-The other ten are inside, among them the 600FF minimum (-12.6 in -13.8 – -9.9),
-so its place near the edge in 1995 came mostly with that weather file.
+| # | figure | ours | B8 low | B8 high | B8 table | inside B8 | A3 range (table) | inside A3 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 600 annual heating, MWh | 4.528 | 3.993 | 4.504 | B8-1 | **no** | 4.10–4.77 (A3-1) | yes |
+| 2 | 600 annual sensible cooling, MWh | 5.826 | 5.432 | 6.162 | B8-2 | yes | 5.32–6.51 (A3-1) | yes |
+| 3 | 600 peak heating, kW | 3.224 | 3.020 | 3.359 | B8-3 | yes | none | |
+| 4 | 600 peak sensible cooling, kW | 6.263 | 5.422 | 6.481 | B8-4 | yes | none | |
+| 5 | 600FF hourly minimum, °C | -12.62 | -13.8 | -9.9 | B8-5 | yes | none | |
+| 6 | 600FF hourly maximum, °C | 64.95 | 62.4 | 68.4 | B8-5 | yes | none | |
+| 7 | 600FF annual mean, °C | 24.54 | 24.3 | 26.1 | B8-5 | yes | none | |
+| 8 | 900 annual heating, MWh | 1.863 | 1.379 | 1.814 | B8-1 | **no** | 1.16–2.27 (A3-4) | yes |
+| 9 | 900 annual sensible cooling, MWh | 2.335 | 2.267 | 2.714 | B8-2 | yes | 2.20–2.67 (A3-4) | yes |
+| 10 | 900 peak heating, kW | 2.770 | 2.443 | 2.778 | B8-3 | yes | none | |
+| 11 | 900 peak sensible cooling, kW | 3.062 | 2.556 | 3.376 | B8-4 | yes | none | |
+| 12 | 900FF hourly minimum, °C | 0.47 | 0.6 | 2.2 | B8-5 | **no** | none | |
+| 13 | 900FF hourly maximum, °C | 44.27 | 43.3 | 46.0 | B8-5 | yes | none | |
+| 14 | 900FF annual mean, °C | 24.55 | 24.5 | 25.7 | B8-5 | yes | none | |
 
-**This is not the revised standard.** We do not have its text. The newer cases
-also change the window and compute surface convection hour by hour, where we
-keep the 1995 window and fixed coefficients; that is the likely source of the
-excess heating, not yet shown. Read it as: annual heating may be about a tenth
-high against current reference programs.
+Two inputs matter to the count. The floor faces outdoor air, as §5.2.1.5.1 of the
+[specification update](https://publications.anl.gov/anlpubs/2020/05/158451.pdf)
+asks; over ground at 10 °C only row 8 is outside. Air changes are 0.5: the 0.414
+of §5.2.1.6.1 is for programs assuming sea-level density, and using it here would
+count the altitude twice.
+
+**Not covered.** Only cases 600, 900 and their free-float runs of the many the
+standard asks for, including the case-difference ranges, so this is no statement
+of conformance. The glass comes from a library's files, outdoor convection is
+our 1981 correlation and we keep the weather's wind under the floor. The house
+model uses the fixed indoor coefficients, the ones that pass 1995.
 
 ## Blind check against measured consumption: 4 of 5 inside
 
