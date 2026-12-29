@@ -86,4 +86,14 @@ a { color: inherit; }
   .actions { grid-area: actions; }
   .actions fieldset { margin-top: 0; }
 }
+.bills label { display: block; margin-top: .6rem; }
+.bills input { display: block; width: 100%; font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .5rem; min-height: 3.2rem; padding: .4rem .8rem; }
+#print { width: 100%; font-weight: 700; }
+#print:disabled { opacity: .5; }
+#sheet { display: none; }
+@media print {
+  :root { color: #000; background: #fff; font-size: 12pt; }
+  main > :not(#sheet) { display: none; }
+  #sheet { display: block; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

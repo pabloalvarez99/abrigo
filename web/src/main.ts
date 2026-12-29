@@ -1,5 +1,5 @@
 import { workerClient, type Ask } from "./client";
-import { ELEMENTS, type Catalog, ANSWERS, FLAMES, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
+import { ELEMENTS, type Catalog, ANSWERS, FLAMES, type Answer, type Flame, type FlameAnswer, type Lang, type Range, type Result, type Scenario } from "./contract";
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
@@ -77,8 +77,10 @@ function start(catalog: Catalog): void {
     heater: city.usualHeater,
     flames: { brazier: "unknown", otherStove: "unknown", gasCooker: "unknown", waterHeater: "unknown" },
     measures: [],
+    bills: [],
   };
   let latest = 0;
+  let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
 
   const draw = () => {
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
@@ -95,6 +97,13 @@ function start(catalog: Catalog): void {
   (f) => `<label>${t(f)}<select name="${f}">${options(ANSWERS.map((id) => ({ id })), scenario.flames[f], (o) => t(o.id))}</select></label>`,
 ).join("")}<p>${t("mainOnly")}</p></fieldset>
 </div>
+<details class="bills"${scenario.bills.length ? " open" : ""}><summary>${t("bills")}</summary><p>${t("billsHelp")}</p>${[6, 7, 8]
+      .map((month, i) => {
+        const bill = scenario.bills.find((b) => b.month === month);
+        return `<label>${t("month")} ${new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2026, month - 1, 1))}<input type="number" inputmode="numeric" min="0" step="1000" data-month="${month}" value="${bill?.clp ?? ""}" aria-label="${t("paid")} ${i + 1}"></label>`;
+      })
+      .join("")}</details>
+</div>
 <div class="actions">
 <div id="warnings" aria-live="assertive"></div>
 <fieldset><legend>${t("improve")}</legend>${[...catalog.measures]
@@ -105,8 +114,10 @@ function start(catalog: Catalog): void {
       )
       .join("")}</fieldset>
 <section id="money" aria-live="polite"></section>
+<button type="button" id="print" disabled>${t("print")}</button>
 </div>
 </div>
+<section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
 <footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
@@ -130,6 +141,15 @@ function start(catalog: Catalog): void {
         void update();
       });
     }
+    for (const input of app.querySelectorAll<HTMLInputElement>("input[data-month]")) {
+      input.addEventListener("change", () => {
+        scenario.bills = [...app.querySelectorAll<HTMLInputElement>("input[data-month]")]
+          .filter((i) => i.value !== "" && Number(i.value) >= 0)
+          .map((i) => ({ month: Number(i.dataset.month), clp: Number(i.value) }));
+        void update();
+      });
+    }
+    app.querySelector("#print")!.addEventListener("click", () => window.print());
     for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {
       button.addEventListener("click", () => {
         const box = app.querySelector<HTMLInputElement>(`input[value="${button.value}"]`)!;
@@ -155,10 +175,11 @@ function start(catalog: Catalog): void {
     const ready = await loadClimate(scenario.city);
     if (mine !== latest) return;
     if (!ready) return offerRetry(() => void update());
-    const [now, base] = await Promise.all([
-      ask<Result>({ v: 1, op: "simulate", ...scenario }),
-      ask<Result>({ v: 1, op: "simulate", ...scenario, measures: [] }),
-    ]);
+    // The untouched house only changes with the questions, not with the ticked boxes.
+    const key = JSON.stringify({ ...scenario, measures: [] });
+    if (untouched?.key !== key) untouched = { key, answer: ask<Result>({ v: 1, op: "simulate", ...scenario, measures: [] }) };
+    const [now, base] = await Promise.all([ask<Result>({ v: 1, op: "simulate", ...scenario }), untouched.answer]);
+    if (!base.ok) untouched = null;
     if (mine !== latest) return;
     if (!now.ok || !base.ok) return offerRetry(() => void update());
     show(catalog, scenario, now, base);
@@ -170,7 +191,7 @@ function start(catalog: Catalog): void {
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
 
 function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): void {
-  const $ = (selector: string) => app.querySelector<HTMLElement>(selector)!;
+  const $ = <E extends HTMLElement = HTMLElement>(selector: string) => app.querySelector<E>(selector)!;
   const scale = Math.max(...ELEMENTS.map((e) => base.lossW[e].mid));
   for (const e of ELEMENTS) {
     app.querySelector<SVGElement>(`[data-leak="${e}"]`)!.style.setProperty("--k", String(strength(r.lossW[e].mid, scale)));
@@ -223,13 +244,21 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   }
   $("#money").innerHTML = `${
     money
-      ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t("schedule")}</small></dd>${saved}</dl>`
+      ? `<dl><dt>${t("bill")}</dt><dd>${range(money, lang, 0, 1000, "$")}<small>${t(r.calibrated ? "calibrated" : "schedule")}</small></dd>${saved}</dl>`
       : `<p class="info">${t(r.validated ? "noPrice" : "noMoney")}</p>`
   }<dl>${applied.length ? `<dt>${t("warmer")}</dt><dd>${warmer}</dd>` : ""}
 <dt>${t("energy")}</dt><dd>${range(r.monthlyKwh, lang, 0, 10)} kWh</dd>
 <dt>${t("humidity")}</dt><dd>${t(r.humidity.mouldRisk)} <small>${t("rh")}: ${range(r.humidity.indoorRh, lang)} %</small></dd></dl>`;
 
   $("#table").innerHTML = ELEMENTS.map((e) => `<tr><th scope="row">${t(e)}</th><td>${range(atLeastZero(r.lossW[e]), lang, 0, 10)} W</td></tr>`).join("");
+  const names = (id: string) => esc(catalog.measures.find((m) => m.id === id)!.name[lang]);
+  $<HTMLButtonElement>("#print").disabled = !applied.length;
+  $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
+<p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
+<ol>${applied.map((id) => `<li>${names(id)}${r.costs[id] ? `: ${range(r.costs[id], lang, 0, 1000, "$")}` : ""}</li>`).join("")}</ol>
+${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
+<p>${t("quote")}</p>`;
+
   $("#sources").innerHTML = r.sources
     .map((s) => `<li><a href="${esc(s.url)}" rel="noreferrer">${esc(s.name)}</a>, ${esc(s.date)}${s.assumed ? ` (${t("estimated")})` : ""}</li>`)
     .join("");

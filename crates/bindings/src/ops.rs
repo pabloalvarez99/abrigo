@@ -1,18 +1,22 @@
 //! `catalog`, `climate` and `simulate`.
 
 use crate::encode;
+use abrigo_calibration::{Bill, calibrate};
+use abrigo_catalog::HouseSpec;
 use abrigo_catalog::{
     CITIES, Climate, Fuel, HEATERS, HeaterKind, Source, fuel_price, houses, measure_cost,
     usual_heater,
 };
-use abrigo_thermal::assess;
 use abrigo_thermal::safety::{Answer, Flames, Measure};
+use abrigo_thermal::{Variant, assess_with};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
 
 thread_local! {
     /// Weather handed over by the page, by city.
     static CLIMATES: RefCell<BTreeMap<&'static str, Climate>> = const { RefCell::new(BTreeMap::new()) };
+    /// The last fit: it is slow, and every ticked box asks again.
+    static FIT: RefCell<Option<(String, [Variant; 3])>> = const { RefCell::new(None) };
 }
 
 /// Required wording of the weather data's licence.
@@ -100,6 +104,51 @@ fn list(value: &Value) -> Result<&[Value], &'static str> {
     }
 }
 
+/// Winter bills, in pesos, as fuel bought at `clp_per_kwh`.
+fn bills(value: &Value, clp_per_kwh: Option<f64>) -> Result<Vec<Bill>, &'static str> {
+    let items = list(value)?;
+    if items.is_empty() {
+        return Ok(Vec::new());
+    }
+    let price = clp_per_kwh.ok_or("no_price")?;
+    if items.len() > 12 {
+        return Err("bad_bills");
+    }
+    items
+        .iter()
+        .map(|b| {
+            let month = b["month"]
+                .as_u64()
+                .and_then(|m| u8::try_from(m).ok())
+                .filter(|m| (1..=12).contains(m));
+            let clp = b["clp"].as_f64().filter(|c| c.is_finite() && *c >= 0.0);
+            match (month, clp) {
+                (Some(month), Some(clp)) => Ok(Bill {
+                    month,
+                    kwh: clp / price,
+                }),
+                _ => Err("bad_bills"),
+            }
+        })
+        .collect()
+}
+
+/// The three guesses about the house: fitted to the bills, or the prior.
+fn variants(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> [Variant; 3] {
+    if bills.is_empty() {
+        return Variant::prior(spec);
+    }
+    let key = format!("{:?}{:?}{bills:?}", climate.site, spec);
+    FIT.with_borrow_mut(|last| match last {
+        Some((k, v)) if *k == key => *v,
+        _ => {
+            let v = calibrate(climate, spec, bills).variants();
+            *last = Some((key, v));
+            v
+        }
+    })
+}
+
 pub fn simulate(request: &Value) -> Result<Value, &'static str> {
     let house = houses()
         .into_iter()
@@ -124,7 +173,9 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
             .and_then(|city| all.get_key_value(city))
             .ok_or("climate_not_loaded")?;
         let price = |fuel: Fuel| fuel_price(fuel, city).map(|p| p.clp_per_kwh());
-        let a = assess(climate, &spec, flames, &wanted, &price);
+        let bills = bills(&request["bills"], price(main.heater.fuel))?;
+        let guesses = variants(climate, &spec, &bills);
+        let a = assess_with(climate, &spec, flames, &wanted, &price, guesses);
 
         let mut sources = vec![CLIMATE_SOURCE, house.source, main.source];
         sources.extend(fuel_price(main.heater.fuel, city).map(|p| p.source));
@@ -158,6 +209,7 @@ pub fn simulate(request: &Value) -> Result<Value, &'static str> {
 
         let mut answer = encode::assessment(&a);
         answer["costs"] = Value::Object(costs);
+        answer["calibrated"] = json!(!bills.is_empty());
         answer["sources"] = sources.iter().map(source).collect();
         Ok(answer)
     })

@@ -20,7 +20,8 @@ export const FLAMES = ["brazier", "otherStove", "gasCooker", "waterHeater"] as c
 export type Flame = (typeof FLAMES)[number];
 export const ANSWERS = ["unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
-export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame, FlameAnswer>; measures: string[] }
+export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame, FlameAnswer>; measures: string[]; bills: Bill[] }
+export interface Bill { month: number; clp: number }
 
 export interface Result {
   night: { outdoorC: number; indoorC: Range };
@@ -36,6 +37,7 @@ export interface Result {
   costs: Record<string, Range>;
   sources: Source[];
   validated: boolean;
+  calibrated: boolean;
 }
 
 export type Request =

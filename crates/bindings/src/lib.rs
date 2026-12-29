@@ -81,6 +81,23 @@ mod tests {
         assert_eq!(unknown["applied"], json!(["ventilation"]));
         let no_vents = run(&["ceiling-insulation"], &none);
         assert_eq!(no_vents["blocked"][0]["add"], "ventilation");
+
+        // A low bill pulls the estimate down and narrows it. A wood stove, so the
+        // heater is not flat out and there is a range to narrow.
+        let billed = |bills: Value| {
+            ask(
+                json!({"v":1,"op":"simulate","city":"concepcion","house":"timber",
+                "heater":"wood","flames":none,"measures":[],"bills":bills}),
+            )
+        };
+        let prior = billed(json!([]));
+        let lean = billed(json!([{"month":6,"clp":30000},{"month":7,"clp":35000}]));
+        assert_eq!(lean["calibrated"], true);
+        assert!(mid(&lean, "/monthlyKwh/mid") < mid(&prior, "/monthlyKwh/mid"));
+        let width = |a: &Value| mid(a, "/monthlyKwh/hi") - mid(a, "/monthlyKwh/lo");
+        assert!(width(&lean) < width(&prior), "{lean} {prior}");
+        assert_eq!(billed(json!([{"month":13,"clp":1}]))["error"], "bad_bills");
+        assert_eq!(billed(json!([{"month":7,"clp":-1}]))["error"], "bad_bills");
     }
 
     #[test]
