@@ -77,23 +77,36 @@ may be cooking on the stove (not modelled) but that is not shown. It rules out a
 gross error and does not establish accuracy. National CDT figures by zone had
 been read earlier in the project.
 
-## What would narrow the range
+## Which questions narrow the answer
 
-`cargo run --release -p abrigo-thermal --example width`: width of the annual
-range as a share of its middle, five cities.
+`cargo run --release -p abrigo-thermal --example questions`: everything a
+household might not have said varies at once; the width is the 5th to 95th
+percentile of annual heating as a share of the median, averaged over five
+cities.
 
-| known | width |
+| asked | width |
 |---|---|
-| nothing | 99 % |
-| which of the two houses | 92 % |
-| hours the heating is on | 57 % |
-| indoor temperature kept | 66 % |
-| draughts | 92 % |
-| insulation | 87 % |
+| nothing | 255 % |
+| 1. how much of the home do you heat | 186 % |
+| 2. and how warm do you keep it | 138 % |
+| 3. and is there insulation above the ceiling | 101 % |
 
-Asking the hours is the cheapest gain (`Variant::heating_at`). Whether the
-narrower range still covers measured homes is **not shown**: the five blind
-cases have been seen, so new ones with known hours are needed.
+Alone, these change the width by less than a tenth and can go: draughts, how
+good walls and roof are, brick or timber, single or double glass, how many
+live there, size of the home. The hours of heating are worth little by
+themselves (241 %). The kind of house is still needed to know which works
+apply.
+
+Limits: the levels of each answer are our assumptions (size 0.7/1/1.4 of the
+reference, heated share 0.2/0.6/1, temperature ±2 K, leakage 0.7/1/1.4,
+conduction 0.8/1/1.25), and a different spread would reorder close ones. A
+person may not know the answer, above all the third. Whether the narrower
+range still covers measured homes is **not shown**: the five blind cases have
+been seen.
+
+The range the page prints today holds only hours, temperature, draughts and
+conduction fixed around the reference house; it is narrower than the first row
+because it takes size, heated share and insulation as known.
 
 ## Real consumption
 
