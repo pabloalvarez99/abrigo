@@ -240,19 +240,19 @@ table! { reason_rows, REASONS, Reason,
     Reason::Brazier => [
         (Explains, "Un brasero adentro puede matar", "A brazier indoors can kill"),
         (NoBrazierIndoors, "Primero sácalo", "Take it out first"),
-        (Explains, "respóndelo", "say so"),
+        (Explains, "Si no tienes brasero, respóndelo", "If you have no brazier, say so"),
         (StopAndReplace, "Eso solo no basta si adentro queda otro fuego", "That alone is not enough if another flame stays indoors"),
     ],
     Reason::SecondStove => [
         (Explains, "otra estufa botando gases adentro", "another stove venting indoors"),
         (StopAndReplace, "Primero deja de usarla", "Stop using it first"),
-        (Explains, "respóndelo", "say so"),
+        (Explains, "Si no tienes otra estufa, respóndelo", "If you have no other stove, say so"),
         (StopAndReplace, "Eso solo no basta si adentro queda otro fuego", "That alone is not enough if another flame stays indoors"),
     ],
     Reason::WaterHeater => [
         (Explains, "un calefón dentro de la casa", "a gas water heater indoors"),
         (MoveWaterHeater, "un instalador autorizado debe sacarlo afuera", "a licensed installer must move it outside"),
-        (Explains, "respóndelo", "say so"),
+        (Explains, "Si no tienes calefón, respóndelo", "If you have no water heater, say so"),
         (StopAndReplace, "Eso solo no basta si adentro queda otro fuego", "That alone is not enough if another flame stays indoors"),
     ],
     Reason::NoVentilation => [

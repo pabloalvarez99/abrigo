@@ -44,6 +44,49 @@ fn names_a_fire(reason: Reason) -> bool {
     }
 }
 
+/// What each asks for, and what may close it after the common sentence: its
+/// condition, which names the thing. Spanish, then English.
+fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
+    match reason {
+        Reason::FlueUnchecked => [
+            (
+                "devuelve monóxido a una casa cerrada.",
+                " Si no sabes si se revisó, cuenta como que no.",
+            ),
+            (
+                "back into a closed house.",
+                " Not knowing whether it was checked counts as no.",
+            ),
+        ],
+        Reason::BurnsIndoors => [
+            ("hay que cambiar esa estufa.", ""),
+            ("that heater has to be replaced.", ""),
+        ],
+        Reason::Brazier => [
+            ("Primero sácalo.", " Si no tienes brasero, respóndelo."),
+            ("Take it out first.", " If you have no brazier, say so."),
+        ],
+        Reason::SecondStove => [
+            (
+                "Primero deja de usarla.",
+                " Si no tienes otra estufa, respóndelo.",
+            ),
+            (
+                "Stop using it first.",
+                " If you have no other stove, say so.",
+            ),
+        ],
+        Reason::WaterHeater => [
+            ("debe sacarlo afuera.", " Si no tienes calefón, respóndelo."),
+            (
+                "must move it outside.",
+                " If you have no water heater, say so.",
+            ),
+        ],
+        _ => unreachable!("{reason:?} names no fire"),
+    }
+}
+
 #[test]
 fn every_refusal_that_names_a_fire_says_it_is_not_enough() {
     let fire = [Answer::No, Answer::Yes];
@@ -79,8 +122,13 @@ fn every_refusal_that_names_a_fire_says_it_is_not_enough() {
                 );
                 for (_, reason) in &reviewed.blocked {
                     if names_a_fire(*reason) {
-                        assert!(reason.text_es().ends_with(NOT_ALONE[0]), "{reason:?}");
-                        assert!(reason.text_en().ends_with(NOT_ALONE[1]), "{reason:?}");
+                        let texts = [reason.text_es(), reason.text_en()];
+                        for ((text, common), (action, condition)) in
+                            texts.into_iter().zip(NOT_ALONE).zip(order(*reason))
+                        {
+                            let end = format!("{action} {common}{condition}");
+                            assert!(text.ends_with(&end), "{reason:?}: {text}");
+                        }
                         if !seen.contains(reason) {
                             seen.push(*reason);
                         }
