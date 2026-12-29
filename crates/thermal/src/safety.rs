@@ -750,6 +750,11 @@ pub fn review(
         });
     }
 
+    // Turning down is judged with the works done, so it is the last step: a
+    // list followed in order must not lower the heating before what makes that
+    // safe.
+    chosen.sort_by_key(|&m| m == Measure::LowerThermostat);
+
     Review {
         plan: SafePlan {
             measures: chosen,
