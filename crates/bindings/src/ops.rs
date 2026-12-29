@@ -203,10 +203,18 @@ fn with_home<T>(
         .into_iter()
         .find(|h| request["house"].as_str() == Some(h.id))
         .ok_or("unknown_house")?;
-    let main = heater(&request["heater"])?;
+    // «I do not know» is assumed to be a paraffin heater in the figures, the
+    // worst of the common ones, and is never called one.
+    let unknown = request["heater"].as_str() == Some("unknown");
+    let main = if unknown {
+        heater(&json!("kerosene"))?
+    } else {
+        heater(&request["heater"])?
+    };
     let flames = flames(&request["flames"])?;
     let mut spec = house.spec.clone();
     spec.heater = main.heater;
+    spec.unknown_heater = unknown;
     // Most homes warm only some rooms; the person can say they heat it all.
     let whole = match request["heats"].as_str() {
         Some("all") => true,
@@ -241,6 +249,9 @@ fn with_home<T>(
                     request["flames"]["flueChecked"].as_str(),
                     Some("no" | "unknown")
                 ));
+        if spec.doubtful_flue {
+            spec.open_stove = WOOD_STOVES.iter().any(|s| Some(s.id) == stove && s.open);
+        }
         let bills = bills(&request["bills"], price(main.heater.fuel))?;
         let fitted = if bills.is_empty() {
             None
@@ -286,6 +297,13 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
             a.refused_first.map_or_else(
                 || why(last),
                 |first| {
+                    // The stove itself is said before what the home lacks.
+                    let (first, last) = if matches!(last, Reason::OpenStove | Reason::FlueUnchecked)
+                    {
+                        (last, first)
+                    } else {
+                        (first, last)
+                    };
                     json!({
                         "es": format!("{} {}", first.text_es(), last.text_es()),
                         "en": format!("{} {}", first.text_en(), last.text_en()),
