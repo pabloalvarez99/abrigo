@@ -1,6 +1,6 @@
 //! The solver against solutions known in closed form.
 
-use abrigo_thermal::model::{Building, Element, Layer, Leakage, Mixing, Surface, Zone};
+use abrigo_thermal::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, Zone};
 use abrigo_thermal::scalar::{Dual, Scalar};
 use abrigo_thermal::sim::{Hour, Options, Tune, ZoneHour, simulate};
 
@@ -356,6 +356,10 @@ fn air_between_rooms_behaves_as_conductances_in_series() {
         ..b.zones[0]
     };
     b.zones.push(cold);
+    let mut inside = Surface::opaque(Element::Interior, 20.0, vec![Layer::resistance(1.0)]);
+    inside.zone = 1;
+    inside.outside = Outside::Adiabatic;
+    b.surfaces.push(inside);
     b.mixing.push(Mixing {
         zones: (0, 1),
         flow: 0.02,

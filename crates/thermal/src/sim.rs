@@ -423,6 +423,14 @@ pub fn simulate<S: Scalar>(
     // Outdoor conductance and sky exchange of each exposed surface.
     let mut exterior = vec![(0.0, 0.0); surfaces];
 
+    // A zone without surfaces has no equation for its radiant node.
+    for z in 0..zones {
+        assert!(
+            building.surfaces.iter().any(|s| s.zone == z),
+            "zone {z} has no surface"
+        );
+    }
+
     let mut hour = Hour {
         outdoor_c: 0.0,
         wind_ms: 0.0,
