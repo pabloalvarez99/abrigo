@@ -9,6 +9,12 @@ version = "0.1.0"
 [[package]]
 name = "abrigo-calibration"
 version = "0.1.0"
+dependencies = [
+ "abrigo-catalog",
+ "abrigo-solar",
+ "abrigo-thermal",
+ "libm",
+]
 
 [[package]]
 name = "abrigo-catalog"
@@ -32,6 +38,11 @@ dependencies = [
 [[package]]
 name = "abrigo-thermal"
 version = "0.1.0"
+dependencies = [
+ "abrigo-catalog",
+ "abrigo-solar",
+ "libm",
+]
 
 [[package]]
 name = "libm"

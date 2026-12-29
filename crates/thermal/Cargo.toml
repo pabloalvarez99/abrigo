@@ -8,3 +8,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+abrigo-catalog = { path = "../catalog" }
+abrigo-solar = { path = "../solar" }
+libm.workspace = true
+
+# Built for wasm32 too, to compare bit for bit with the native build.
+[[example]]
+name = "determinism_wasm"
+crate-type = ["cdylib"]
