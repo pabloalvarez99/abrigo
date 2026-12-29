@@ -81,6 +81,45 @@ const ADOBE_SOURCE: Source = Source {
     assumed: true,
 };
 
+const TWO_STOREY_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019, tipología 2; assumed shape, build-ups and air leakage",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+const EXTENDED_SOURCE: Source = Source {
+    name: "CDT/In-Data 2019 areas and wall types; which side is extended is assumed",
+    url: SOURCE.url,
+    date: "2026-12-29",
+    assumed: true,
+};
+
+/// "Tipología 2", p. 297: two storeys of brick, 221.2 m2 in all, 199.8 m2 of
+/// outside wall, windows to the north, south and east.
+fn two_storey(heater: Heater) -> HouseSpec {
+    HouseSpec {
+        floor_area_m2: 221.2,
+        ceiling_height_m: 2.85,
+        storeys: 2,
+        // The front that, at this floor area, gives the surveyed outside wall.
+        width_m: 14.9,
+        front_azimuth_deg: 0.0,
+        window_area_m2: [28.7, 7.3, 16.4, 0.0],
+        ..base(brick_walls(), 11.8, (8.0, 16.0), heater)
+    }
+}
+
+/// Stud wall with no insulation, the same as the timber house.
+fn stud_walls() -> Vec<Layer> {
+    vec![
+        Layer::new(FIBRE_CEMENT, 6.0),
+        Layer::new(PLYWOOD_OSB, 11.0),
+        Layer::new(AIR_GAP, 90.0),
+        Layer::new(GYPSUM_BOARD, 12.5),
+    ]
+}
+
 /// Plastered brick, the same wall in every masonry home here.
 fn brick_walls() -> Vec<Layer> {
     vec![Layer::new(CEMENT_PLASTER, 20.0), Layer::new(BRICK, 140.0)]
@@ -142,17 +181,7 @@ pub fn houses() -> Vec<HouseKind> {
             name_en: "One-storey timber-frame house",
             note_es: "56 m², sin aislación, se cuela más aire.",
             note_en: "56 m², no insulation, leakier.",
-            spec: base(
-                vec![
-                    Layer::new(FIBRE_CEMENT, 6.0),
-                    Layer::new(PLYWOOD_OSB, 11.0),
-                    Layer::new(AIR_GAP, 90.0),
-                    Layer::new(GYPSUM_BOARD, 12.5),
-                ],
-                24.6,
-                (18.0, 30.0),
-                heater,
-            ),
+            spec: base(stud_walls(), 24.6, (18.0, 30.0), heater),
             source: SOURCE,
         },
         HouseKind {
@@ -164,6 +193,28 @@ pub fn houses() -> Vec<HouseKind> {
             // 60 cm is what gives the survey's U of 1.4 W/m2K with that earth.
             spec: base(vec![Layer::new(ADOBE, 600.0)], 11.8, (8.0, 25.0), heater),
             source: ADOBE_SOURCE,
+        },
+        HouseKind {
+            id: "extended",
+            name_es: "Casa de ladrillo ampliada con tabique",
+            name_en: "Brick house extended in timber frame",
+            note_es: "56 m², el lado de atrás es de tabique sin aislación.",
+            note_en: "56 m², the back side is uninsulated stud wall.",
+            spec: HouseSpec {
+                side_walls: [None, None, Some(stud_walls()), None],
+                // Between the brick and the timber house; the join is unknown.
+                ..base(brick_walls(), 15.0, (8.0, 30.0), heater)
+            },
+            source: EXTENDED_SOURCE,
+        },
+        HouseKind {
+            id: "two-storey",
+            name_es: "Casa de ladrillo de dos pisos",
+            name_en: "Two-storey brick house",
+            note_es: "221 m² en dos pisos, muchas ventanas al norte.",
+            note_en: "221 m² on two floors, large north windows.",
+            spec: two_storey(heater),
+            source: TWO_STOREY_SOURCE,
         },
         HouseKind {
             id: "semi",

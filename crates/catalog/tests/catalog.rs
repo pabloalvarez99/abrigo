@@ -27,7 +27,8 @@ fn every_measure_is_priced_for_every_house_in_order() {
                 0.0 <= cost.lo && cost.lo <= cost.mid && cost.mid <= cost.hi,
                 "{id} {cost:?}"
             );
-            assert!(cost.hi < 20e6, "{id} {cost:?}");
+            // 200 m2 of wall at 120 000 CLP is 24 million: the two-storey house.
+            assert!(cost.hi < 30e6, "{id} {cost:?}");
         }
         assert_eq!(measure_cost("seal-everything", &house.spec), None);
     }
@@ -106,4 +107,20 @@ fn the_adobe_wall_has_the_surveyed_transmittance() {
     // Surface resistances of a vertical wall, ISO 6946: 0.13 inside, 0.04 out.
     let u = 1.0 / (0.17 + layers);
     assert!((u - 1.4).abs() < 0.05, "{u}");
+}
+
+#[test]
+fn the_two_storey_house_has_the_surveyed_wall() {
+    // CDT/In-Data 2019, p. 297: 199.8 m2 of outside wall.
+    let s = houses()
+        .into_iter()
+        .find(|h| h.id == "two-storey")
+        .expect("two-storey")
+        .spec;
+    let ground = s.floor_area_m2 / f64::from(s.storeys);
+    let perimeter = 2.0 * (s.width_m + ground / s.width_m);
+    let wall = perimeter * s.ceiling_height_m * f64::from(s.storeys)
+        - s.window_area_m2.iter().sum::<f64>()
+        - s.door_area_m2;
+    assert!((wall / 199.8 - 1.0).abs() < 0.03, "{wall}");
 }
