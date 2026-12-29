@@ -21,6 +21,9 @@ version = "0.1.0"
 [[package]]
 name = "abrigo-solar"
 version = "0.1.0"
+dependencies = [
+ "libm",
+]
 
 [[package]]
 name = "abrigo-thermal"
