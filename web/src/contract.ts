@@ -29,5 +29,8 @@ export interface Result {
   validated: boolean;
 }
 
-export type Request = { v: 1; op: "catalog" } | ({ v: 1; op: "simulate" } & Scenario);
+export type Request =
+  | { v: 1; op: "catalog" }
+  | { v: 1; op: "climate"; city: string; csv: string }
+  | ({ v: 1; op: "simulate" } & Scenario);
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };

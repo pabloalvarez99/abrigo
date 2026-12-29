@@ -5,6 +5,25 @@ import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
 import "./style.css";
 
+// Listing them here puts every city's weather in the build, so the offline cache holds it.
+const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
+const loaded = new Map<string, Promise<boolean>>();
+
+/** Hands a city's weather to the engine, once. */
+function loadClimate(city: string): Promise<boolean> {
+  let done = loaded.get(city);
+  if (!done) {
+    done = fetch(weather[`../../data/climate/${city}.csv`]!)
+      .then((r) => (r.ok ? r.text() : Promise.reject()))
+      .then(async (csv) => (await ask({ v: 1, op: "climate", city, csv })).ok)
+      .catch(() => false);
+    loaded.set(city, done);
+    // A failed download may work on the next try.
+    void done.then((ok) => ok || loaded.delete(city));
+  }
+  return done;
+}
+
 const app = document.querySelector<HTMLElement>("#app")!;
 let lang: Lang = navigator.language.startsWith("en") ? "en" : "es";
 const t = (key: Key) => STRINGS[lang][key];
@@ -104,6 +123,7 @@ ${mock ? `<p class="mock" role="alert">${t("mock")}</p>` : ""}
 
   const update = async () => {
     const mine = ++latest;
+    if (!mock && !(await loadClimate(scenario.city))) return message("engine_failed");
     const [now, base] = await Promise.all([
       ask<Result>({ v: 1, op: "simulate", ...scenario }),
       ask<Result>({ v: 1, op: "simulate", ...scenario, measures: [] }),
