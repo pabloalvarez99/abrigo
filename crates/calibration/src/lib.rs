@@ -1,16 +1,22 @@
 //! What two or three bills say about a house.
 //!
-//! Three things nobody knows are estimated: how leaky the house is, how well it
-//! conducts heat compared with its description, and how warm the household
-//! keeps it. Each starts from a wide prior; the fit is the most probable value
-//! given the bills (Gauss-Newton with exact derivatives from the simulator) and
-//! its spread comes from the curvature there (Laplace). Bills cannot separate
-//! everything: what they do not inform stays as wide as it was.
+//! Unknown: how leaky the house is, how well it conducts heat compared with its
+//! description, how warm the household keeps it and for how many hours. Each
+//! starts from a wide prior; the fit is the most probable value given the bills
+//! (Levenberg-Marquardt with exact derivatives from the simulator, from several
+//! starts and for each habit of hours) and its spread comes from the curvature
+//! there (Laplace).
+//!
+//! Bills are compared as logarithms. A higher bill can then never lower the
+//! fitted demand: at the global minimum the estimate is monotone in the data.
+//!
+//! A heater running flat out, or bills no version of the house can produce,
+//! leave [`Fit::explains`] false; the ranges then stay as wide as before.
 
 use abrigo_catalog::{Climate, HouseSpec};
 use abrigo_thermal::scalar::{Dual, Scalar};
 use abrigo_thermal::sim::Tune;
-use abrigo_thermal::{Variant, monthly_heating_kwh};
+use abrigo_thermal::{Habit, Variant, monthly_heating_kwh_with};
 
 /// Fuel or electricity bought for heating in one month.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,12 +30,16 @@ pub struct Bill {
 /// Assumed.
 pub const PRIOR_SD: [f64; 3] = [0.35, 0.2, 1.5];
 
-/// Standard deviation of a bill about what the model predicts: the month was
-/// not the typical one, the stove was used unevenly, the reading is rough.
-/// Assumed.
-fn bill_sd(kwh: f64) -> f64 {
-    (0.15 * kwh).max(30.0)
-}
+/// Standard deviation of a bill's logarithm about the model's: the month was not
+/// the typical one, the stove was used unevenly, the reading is rough. Assumed.
+const BILL_SD: f64 = 0.15;
+/// Added to both sides before the logarithm so that a month without heating
+/// still has one, kWh.
+const FLOOR_KWH: f64 = 30.0;
+/// What it costs to believe in hours other than the usual: one standard
+/// deviation (assumed).
+const HABIT_PENALTY: f64 = 0.5;
+const HABITS: [Habit; 3] = [Habit::Short, Habit::Usual, Habit::Long];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fit {
@@ -38,6 +48,11 @@ pub struct Fit {
     pub covariance: [[f64; 3]; 3],
     /// Modelled kWh for each bill at the fitted values.
     pub predicted: Vec<f64>,
+    /// The hours that fit best.
+    pub habit: Habit,
+    /// Whether every bill is within two standard deviations of the fit. When
+    /// false, do not say the estimate was adjusted to the bills.
+    pub explains: bool,
 }
 
 impl Fit {
@@ -45,10 +60,9 @@ impl Fit {
         libm::sqrt(self.covariance[i][i])
     }
 
-    fn variant(theta: [f64; 3]) -> Variant {
+    fn variant(theta: [f64; 3], habit: Habit) -> Variant {
         Variant {
-            // Bills are read assuming the usual hours.
-            habit: abrigo_thermal::Habit::Usual,
+            habit,
             leakage: libm::exp(theta[0]),
             conduction: libm::exp(theta[1]),
             setpoint_offset: theta[2],
@@ -68,8 +82,16 @@ impl Fit {
         });
         let variance: f64 = (0..3).map(|i| direction[i] * spread[i]).sum();
         let step: [f64; 3] = std::array::from_fn(|i| spread[i] / libm::sqrt(variance));
-        let at = |k: f64| Self::variant(std::array::from_fn(|i| self.mean[i] + k * step[i]));
-        [at(-1.0), at(0.0), at(1.0)]
+        let at = |k: f64, habit| {
+            Self::variant(std::array::from_fn(|i| self.mean[i] + k * step[i]), habit)
+        };
+        // Bills the house cannot produce say nothing about its hours.
+        let (low, high) = if self.explains {
+            (self.habit, self.habit)
+        } else {
+            (Habit::Short, Habit::Long)
+        };
+        [at(-1.0, low), at(0.0, self.habit), at(1.0, high)]
     }
 }
 
@@ -84,20 +106,47 @@ fn invert(m: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     std::array::from_fn(|r| std::array::from_fn(|c| cofactor(c, r) / det))
 }
 
+fn tune<S: Scalar>(leakage: S, conduction: S, setpoint: S) -> Tune<S> {
+    Tune {
+        leakage,
+        conduction: [conduction; 4],
+        setpoint,
+    }
+}
+
 /// Predicted kWh and its gradient for one month.
-fn predict(climate: &Climate, spec: &HouseSpec, theta: [f64; 3], month: u8) -> Dual<3> {
+fn predict(
+    climate: &Climate,
+    spec: &HouseSpec,
+    theta: [f64; 3],
+    habit: Habit,
+    month: u8,
+) -> Dual<3> {
     let exp = |i: usize| {
         let v = libm::exp(theta[i]);
         let mut d = [0.0; 3];
         d[i] = v;
         Dual { v, d }
     };
-    let tune = Tune {
-        leakage: exp(0),
-        conduction: [exp(1); 4],
-        setpoint: Dual::parameter(theta[2], 2),
-    };
-    monthly_heating_kwh(climate, spec, &tune, month)
+    let tune = tune(exp(0), exp(1), Dual::parameter(theta[2], 2));
+    monthly_heating_kwh_with(climate, spec, &tune, habit, month)
+}
+
+/// How far a bill is from a prediction, as logarithms.
+fn miss(predicted: f64, bill: Bill) -> f64 {
+    libm::log((predicted + FLOOR_KWH) / (bill.kwh + FLOOR_KWH))
+}
+
+fn prior_cost(theta: [f64; 3], habit: Habit) -> f64 {
+    let spread: f64 = (0..3)
+        .map(|i| 0.5 * libm::pow(theta[i] / PRIOR_SD[i], 2.0))
+        .sum();
+    spread
+        + if habit == Habit::Usual {
+            0.0
+        } else {
+            HABIT_PENALTY
+        }
 }
 
 /// Negative log posterior (up to a constant), its gradient and Gauss-Newton
@@ -109,28 +158,34 @@ struct Local {
     predicted: Vec<f64>,
 }
 
-fn local(climate: &Climate, spec: &HouseSpec, bills: &[Bill], theta: [f64; 3]) -> Local {
+fn local(
+    climate: &Climate,
+    spec: &HouseSpec,
+    bills: &[Bill],
+    theta: [f64; 3],
+    habit: Habit,
+) -> Local {
     let mut out = Local {
-        cost: 0.0,
+        cost: prior_cost(theta, habit),
         gradient: [0.0; 3],
         curvature: [[0.0; 3]; 3],
         predicted: Vec::with_capacity(bills.len()),
     };
     for i in 0..3 {
         let w = 1.0 / (PRIOR_SD[i] * PRIOR_SD[i]);
-        out.cost += 0.5 * w * theta[i] * theta[i];
         out.gradient[i] = w * theta[i];
         out.curvature[i][i] = w;
     }
-    for bill in bills {
-        let p = predict(climate, spec, theta, bill.month);
-        let w = 1.0 / libm::pow(bill_sd(bill.kwh), 2.0);
-        let miss = p.value() - bill.kwh;
-        out.cost += 0.5 * w * miss * miss;
+    let w = 1.0 / (BILL_SD * BILL_SD);
+    for &bill in bills {
+        let p = predict(climate, spec, theta, habit, bill.month);
+        let r = miss(p.value(), bill);
+        let slope = p.d.map(|d| d / (p.value() + FLOOR_KWH));
+        out.cost += 0.5 * w * r * r;
         for i in 0..3 {
-            out.gradient[i] += w * miss * p.d[i];
+            out.gradient[i] += w * r * slope[i];
             for j in 0..3 {
-                out.curvature[i][j] += w * p.d[i] * p.d[j];
+                out.curvature[i][j] += w * slope[i] * slope[j];
             }
         }
         out.predicted.push(p.value());
@@ -138,18 +193,27 @@ fn local(climate: &Climate, spec: &HouseSpec, bills: &[Bill], theta: [f64; 3]) -
     out
 }
 
-/// Fits the house to the bills. With no bills, returns the prior.
-///
-/// # Panics
-/// If the climate does not hold a full year, a month is not 1-12 or a bill is
-/// not a finite, non-negative number.
-pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
-    assert!(bills.iter().all(|b| b.kwh.is_finite() && b.kwh >= 0.0));
-    let mut theta = [0.0; 3];
-    let mut here = local(climate, spec, bills, theta);
-    // Levenberg-Marquardt: damp while a full step does not improve.
+/// Cost alone, to choose where to start descending.
+fn cost(climate: &Climate, spec: &HouseSpec, bills: &[Bill], theta: [f64; 3], habit: Habit) -> f64 {
+    let tune = tune(libm::exp(theta[0]), libm::exp(theta[1]), theta[2]);
+    bills.iter().fold(prior_cost(theta, habit), |sum, &bill| {
+        let p = monthly_heating_kwh_with(climate, spec, &tune, habit, bill.month);
+        sum + 0.5 * libm::pow(miss(p, bill) / BILL_SD, 2.0)
+    })
+}
+
+/// Levenberg-Marquardt: damp while a full step does not improve.
+fn descend(
+    climate: &Climate,
+    spec: &HouseSpec,
+    bills: &[Bill],
+    start: [f64; 3],
+    habit: Habit,
+) -> ([f64; 3], Local) {
+    let mut theta = start;
+    let mut here = local(climate, spec, bills, theta, habit);
     let mut damping = 1e-3;
-    for _ in 0..30 {
+    for _ in 0..12 {
         let mut system = here.curvature;
         for (i, row) in system.iter_mut().enumerate() {
             row[i] *= 1.0 + damping;
@@ -160,28 +224,95 @@ pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
                 .map(|j| inverse[i][j] * here.gradient[j])
                 .sum::<f64>()
         });
-        if step.iter().all(|s| s.abs() < 1e-4) {
-            break;
-        }
         // Never leave the region the priors make sense in.
         let next: [f64; 3] = std::array::from_fn(|i| {
             (theta[i] + step[i]).clamp(-3.0 * PRIOR_SD[i], 3.0 * PRIOR_SD[i])
         });
-        let there = local(climate, spec, bills, next);
+        if (0..3).all(|i| (next[i] - theta[i]).abs() < 5e-3) {
+            break;
+        }
+        let there = local(climate, spec, bills, next, habit);
         if there.cost < here.cost {
             (theta, here) = (next, there);
             damping *= 0.3;
         } else {
             damping = damping * 10.0 + 1e-3;
-            if damping > 1e6 {
+            if damping > 1e5 {
                 break;
             }
         }
     }
+    (theta, here)
+}
+
+/// Fits the house to the bills. With no bills, returns the prior.
+///
+/// # Panics
+/// If the climate does not hold a full year, a month is not 1-12 or a bill is
+/// not a finite, non-negative number.
+pub fn calibrate(climate: &Climate, spec: &HouseSpec, bills: &[Bill]) -> Fit {
+    assert!(bills.iter().all(|b| b.kwh.is_finite() && b.kwh >= 0.0));
+    let prior_covariance: [[f64; 3]; 3] = std::array::from_fn(|i| {
+        std::array::from_fn(|j| {
+            if i == j {
+                PRIOR_SD[i] * PRIOR_SD[i]
+            } else {
+                0.0
+            }
+        })
+    });
+    if bills.is_empty() {
+        return Fit {
+            mean: [0.0; 3],
+            covariance: prior_covariance,
+            predicted: Vec::new(),
+            habit: Habit::Usual,
+            explains: false,
+        };
+    }
+    // Look cheaply at every habit from three starts, then descend only from the
+    // two most promising.
+    let mut starts: Vec<(f64, [f64; 3], Habit)> = HABITS
+        .iter()
+        .map(|&habit| {
+            [-1.5, 0.0, 1.5]
+                .map(|k: f64| {
+                    let theta: [f64; 3] = std::array::from_fn(|i| k * PRIOR_SD[i]);
+                    (cost(climate, spec, bills, theta, habit), theta, habit)
+                })
+                .into_iter()
+                .fold((f64::INFINITY, [0.0; 3], habit), |a, b| {
+                    if b.0 < a.0 { b } else { a }
+                })
+        })
+        .collect();
+    starts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut found = starts[..2].iter().map(|&(_, start, habit)| {
+        let (mean, here) = descend(climate, spec, bills, start, habit);
+        (mean, here, habit)
+    });
+    let mut best = found.next().unwrap_or_else(|| unreachable!("two starts"));
+    for other in found {
+        if other.1.cost < best.1.cost {
+            best = other;
+        }
+    }
+    let (mean, here, habit) = best;
+    let explains = here
+        .predicted
+        .iter()
+        .zip(bills)
+        .all(|(&p, &bill)| miss(p, bill).abs() <= 2.0 * BILL_SD);
     Fit {
-        mean: theta,
-        covariance: invert(here.curvature),
+        mean,
+        covariance: if explains {
+            invert(here.curvature)
+        } else {
+            prior_covariance
+        },
         predicted: here.predicted,
+        habit,
+        explains,
     }
 }
 

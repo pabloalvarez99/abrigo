@@ -5,8 +5,8 @@ mod fixture;
 
 use abrigo_calibration::{Bill, PRIOR_SD, calibrate};
 use abrigo_catalog::{Fuel, HouseSpec};
-use abrigo_thermal::monthly_heating_kwh;
 use abrigo_thermal::sim::Tune;
+use abrigo_thermal::{monthly_heating_kwh, monthly_heating_kwh_with};
 use fixture::{house, winter};
 
 /// A heater with room to spare, so that bills carry information.
@@ -80,5 +80,48 @@ fn bills_recover_the_demand_of_the_house_that_made_them() {
             "{truth:?}: {mid} vs {real}"
         );
         assert!(low < mid && mid < high);
+    }
+}
+
+/// What the central estimate says July burns.
+fn july(spec: &HouseSpec, bills: &[Bill]) -> (f64, bool) {
+    let fit = calibrate(&winter(), spec, bills);
+    let v = fit.variants()[1];
+    let tune = Tune {
+        leakage: v.leakage,
+        conduction: [v.conduction; 4],
+        setpoint: v.setpoint_offset,
+    };
+    let kwh = monthly_heating_kwh_with::<f64>(&winter(), spec, &tune, v.habit, 7);
+    (kwh, fit.explains)
+}
+
+/// Paying more can never make the house look like it burns less, also with a
+/// heater that runs flat out.
+#[test]
+fn a_bigger_bill_never_means_less_heat() {
+    let mut small = roomy();
+    small.heater.max_w = 1500.0;
+    for spec in [roomy(), small] {
+        let usual = bills(&spec, [0.0; 3], [0.0; 3]);
+        let mut last = 0.0;
+        for factor in [0.0, 0.2, 0.5, 0.8, 1.0, 1.15, 1.3, 1.6, 2.0, 3.0, 6.0, 20.0] {
+            let paid: Vec<Bill> = usual
+                .iter()
+                .map(|b| Bill {
+                    kwh: b.kwh * factor,
+                    ..*b
+                })
+                .collect();
+            let (kwh, explains) = july(&spec, &paid);
+            assert!(kwh >= last * 0.995, "factor {factor}: {kwh} after {last}");
+            if factor == 1.0 {
+                assert!(explains);
+            }
+            if factor == 0.0 || factor >= 6.0 {
+                assert!(!explains, "factor {factor}");
+            }
+            last = kwh;
+        }
     }
 }
