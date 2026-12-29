@@ -5,5 +5,6 @@
 
 pub mod model;
 pub mod optics;
+pub mod safety;
 pub mod scalar;
 pub mod sim;

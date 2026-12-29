@@ -303,10 +303,16 @@ fn dual_numbers_give_the_derivatives() {
         .map(|h| h.heating_w)
         .sum()
     };
-    let mut tune = Tune::<Dual<3>>::default();
-    tune.leakage = Dual::parameter(1.0, 0);
-    tune.conduction[1] = Dual::parameter(1.0, 1);
-    tune.setpoint = Dual::parameter(0.0, 2);
+    let tune = Tune {
+        leakage: Dual::parameter(1.0, 0),
+        conduction: [
+            Dual::from_f64(1.0),
+            Dual::parameter(1.0, 1),
+            Dual::from_f64(1.0),
+            Dual::from_f64(1.0),
+        ],
+        setpoint: Dual::<3>::parameter(0.0, 2),
+    };
     let total = simulate(
         &busy_building(),
         &tune,
@@ -328,12 +334,11 @@ fn dual_numbers_give_the_derivatives() {
         }
         run(t)
     };
-    for index in 0..3 {
+    for (index, &exact) in total.d.iter().enumerate() {
         let numeric = (bump(index, e) - bump(index, -e)) / (2.0 * e);
         assert!(
-            (total.d[index] - numeric).abs() < 1e-4 * numeric.abs(),
-            "parameter {index}: {} != {numeric}",
-            total.d[index]
+            (exact - numeric).abs() < 1e-4 * numeric.abs(),
+            "parameter {index}: {exact} != {numeric}"
         );
     }
 }
