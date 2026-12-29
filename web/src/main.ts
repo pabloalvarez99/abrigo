@@ -69,6 +69,8 @@ function message(): void {
 function offerRetry(retry: () => void): void {
   app.querySelector("#money")!.innerHTML = `<p class="notice" role="alert">${t("failed")}</p><button type="button" id="retry">${t("retry")}</button>`;
   app.querySelector("#temps")!.textContent = "";
+  // The retry button lives where the figures go.
+  app.querySelector<HTMLElement>("#money")!.hidden = false;
   // Advice worked out for other answers can be dangerous for these: none stays.
   // Warnings already up stay: they only ever ask for care.
   app.querySelector(".actions")!.classList.remove("stale");
@@ -112,7 +114,24 @@ function start(catalog: Catalog): void {
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
   let ranking: { key: string; list: Promise<Ranked[] | null> } | null = null;
 
+  /** The answers the figures on screen were worked out for. */
+  let shownFor: string | null = null;
+
+  /** Takes away everything said about another house; `show` and `place` bring it back. */
+  const blank = () => {
+    for (const id of ["#top", "#rest", "#now", "#money"]) app.querySelector<HTMLElement>(id)!.hidden = true;
+    for (const id of ["#notes", "#temps", "#ranking"]) app.querySelector(id)!.textContent = "";
+    for (const id of ["#summer-body", "#room-body"]) {
+      const body = app.querySelector<HTMLElement>(id);
+      if (!body) continue;
+      body.textContent = "";
+      delete body.dataset.key;
+    }
+    app.querySelector("#ranking")!.textContent = t("ranking");
+  };
+
   const draw = () => {
+    shownFor = null;
     const options = <T extends { id: string }>(list: T[], chosen: string, label: (item: T) => string) =>
       list.map((i) => `<option value="${esc(i.id)}"${i.id === chosen ? " selected" : ""}>${esc(label(i))}</option>`).join("");
     app.innerHTML = `${header()}
@@ -219,8 +238,12 @@ function start(catalog: Catalog): void {
     // Nothing to print until the figures for these answers are in.
     app.querySelector<HTMLButtonElement>("#print")!.disabled = true;
     app.querySelector("#sheet")!.textContent = "";
-    // The cards still on screen belong to the previous answers: dim them until the new figures are in.
-    app.querySelector(".actions")!.classList.add("stale");
+    // Changed answers make another house; a ticked box only dims what is there until the new figures are in.
+    const answers = JSON.stringify({ ...scenario, measures: [] });
+    if (answers !== shownFor) {
+      shownFor = answers;
+      blank();
+    } else app.querySelector(".actions")!.classList.add("stale");
     if (scenario.flames.brazier === "no") untick("remove-brazier");
     if (scenario.flames.otherStove === "no") untick("remove-second-stove");
     if (scenario.flames.waterHeater === "no") untick("water-heater-outside");
@@ -273,6 +296,8 @@ function start(catalog: Catalog): void {
     const list = await mine.list;
     if (!list && ranking === mine) ranking = null;
     if (key !== keyNow()) return;
+    // The cards come back with this house's figures, or bare if ranking failed: they can still be ticked.
+    for (const id of ["#top", "#rest"]) app.querySelector<HTMLElement>(id)!.hidden = false;
     if (!list) return void (status.textContent = t("failed"));
     place(catalog, scenario, list, base);
   };
@@ -342,8 +367,8 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   const svg = app.querySelector("svg")!;
   svg.classList.toggle("insulated", applied.includes("ceiling-insulation"));
   $(".actions").classList.remove("stale");
-  $("#top").hidden = false;
-  $("#rest").hidden = false;
+  $("#now").hidden = false;
+  $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
   const heater = catalog.heaters.find((h) => h.id === scenario.heater)!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
