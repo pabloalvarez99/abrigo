@@ -45,9 +45,29 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
 /** «I do not know which heater I have»: it counts as fire that stays in the room. */
 export const UNKNOWN = "unknown";
 
-/** The engine has no unknown heater: it is told the unvented one, so nothing gets sealed around it. */
-export const forEngine = <T extends { heater: string }>(scenario: T): T =>
-  scenario.heater === UNKNOWN ? { ...scenario, heater: "kerosene" } : scenario;
+/** «None of those»: not paraffin, unflued gas or a brazier. */
+export const NONE = "no";
+
+/**
+ * What the engine is told. An unanswered question is a fire that has not been ruled out: nothing
+ * gets sealed or insulated until it is answered. `usual` is the city's most common heater, which
+ * the figures assume while the person has not named one.
+ */
+export function forEngine<T extends { heater: string; flames: Record<string, FlameAnswer> }>(scenario: T, usual: string): T {
+  const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as T["flames"];
+  let heater = scenario.heater;
+  if (heater === UNKNOWN) heater = "kerosene";
+  else if (heater === NONE) heater = UNVENTED.includes(usual) ? "electric" : usual;
+  else if (!heater) {
+    heater = usual;
+    if (flames["otherStove"] === "no") (flames as Record<string, FlameAnswer>)["otherStove"] = "unknown";
+  }
+  return { ...scenario, heater, flames };
+}
+
+/** Whether some question about fire indoors still has no answer. */
+export const unanswered = (flames: Record<"brazier" | "otherStove" | "gasCooker" | "waterHeater", FlameAnswer>, heater: string): boolean =>
+  !heater || [flames.brazier, flames.otherStove, flames.gasCooker, flames.waterHeater].some((a) => !a);
 
 /** What the marked answers call for, the gravest first. A question left unanswered says nothing; an unknown heater does. */
 export function lifeCodes(flames: Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer>, heater: string): string[] {

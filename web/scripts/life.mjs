@@ -41,6 +41,33 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   // Without this the run would prove nothing.
   if (!(await run(ready))) failures.push(`engine ${engine}: the page never got ready`);
   if (blocked && (await run("!!document.querySelector('.measure')"))) failures.push(`engine ${engine}: it was still used`);
+  // Nothing about fire comes answered, and a calm note says what to read meanwhile, on paper too.
+  const note = `(()=>{const e=document.querySelector('#unasked');const shown=(s)=>[...e.querySelectorAll(s)].some((x)=>x.checkVisibility());
+    return {text:e.textContent,height:e.getBoundingClientRect().height,paper:shown('.onpaper a[href*=senapred]'),
+    chosen:['brazier','otherStove','gasCooker','waterHeater','heater'].map((n)=>document.querySelector('select[name='+n+']').value).join('')}})()`;
+  for (const words of [/Aún no nos dices[\s\S]*brasero|You have not told us[\s\S]*brazier/, null]) {
+    const at = await run(note);
+    if (at.chosen !== "") failures.push(`engine ${engine}: a fire question came answered (${at.chosen})`);
+    if (words && (!words.test(at.text) || !at.height)) failures.push(`engine ${engine}: no note about the unanswered questions`);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    if (!(await run(note)).paper) failures.push(`engine ${engine}: the printed page lacks the warnings`);
+    await send("Emulation.setEmulatedMedia", { media: "screen" });
+    // The other language says it too.
+    const before = await run("document.querySelector('#unasked p').textContent");
+    await run("document.querySelector('#lang').click()");
+    for (let i = 0; i < 100 && !(await run("!!document.querySelector('#unasked p')")); i++) await sleep(100);
+    if ((await run("document.querySelector('#unasked p')?.textContent")) === before) failures.push(`engine ${engine}: the note did not change language`);
+  }
+  // Old answers kept by the browser, in storage or in the form itself, do not come back.
+  await run("try{localStorage.setItem('abrigo',JSON.stringify({brazier:'no',heater:'electric'}))}catch{};document.querySelector('select[name=brazier]').value='no'");
+  await send("Page.reload");
+  await sleep(500);
+  for (let i = 0; i < 200 && !(await run(ready)); i++) await sleep(100);
+  if ((await run(note)).chosen !== "") failures.push(`engine ${engine}: an old answer came back`);
+  for (const name of ["brazier", "otherStove", "gasCooker", "waterHeater"]) await run(set(name, "no"));
+  if (!(await run(note)).height) failures.push(`engine ${engine}: the note left with the heater unanswered`);
+  await run(set("heater", "no"));
+  if ((await run(note)).text !== "") failures.push(`engine ${engine}: the note stayed with everything answered`);
   for (const [name, value, words] of cases) {
     const seen = await run(`(()=>{${set(name, value)};const e=document.querySelector('#life');scrollTo(0,0);return {text:e.textContent,top:e.getBoundingClientRect().top,height:e.getBoundingClientRect().height}})()`);
     if (!words.test(seen?.text ?? "") || !seen.height) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);

@@ -15,13 +15,13 @@ export interface Catalog {
   sources: Source[];
 }
 
-/** The fires besides the main heater. "unknown" counts as "there is one". */
+/** The fires besides the main heater. "unknown" counts as "there is one", and so does "": not answered yet. */
 export const FLAMES = ["brazier", "otherStove", "gasCooker", "waterHeater"] as const;
 export type Flame = (typeof FLAMES)[number];
 /** Asked only of homes with a gas cooker: what is already installed. */
 export const PRESENT = ["vents", "coAlarm"] as const;
 export type Present = (typeof PRESENT)[number];
-export const ANSWERS = ["unknown", "no", "yes"] as const;
+export const ANSWERS = ["", "unknown", "no", "yes"] as const;
 export type FlameAnswer = (typeof ANSWERS)[number];
 export interface Scenario { city: string; house: string; heater: string; flames: Record<Flame | Present, FlameAnswer>; measures: string[]; bills: Bill[]; heats: Heats }
 export const HEATS = ["part", "all"] as const;
