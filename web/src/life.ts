@@ -29,8 +29,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-second-stove": {
     url: AIR,
     text: {
-      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila.",
-      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room.",
+      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña.",
+      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood.",
     },
   },
   "co-water-heater": {

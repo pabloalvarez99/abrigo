@@ -462,7 +462,7 @@ impl Warning {
                 "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
             }
             Warning::SecondStove => {
-                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila."
+                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña."
             }
             Warning::WaterHeater => {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
@@ -471,7 +471,7 @@ impl Warning {
                 "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
             Warning::FluedFire => {
-                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
+                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
             }
             Warning::NoExtractorFlue => {
                 "No uses extractor de aire ni campana de cocina mientras algo esté quemando: pueden devolver los gases del cañón hacia adentro. Ventila con rejillas permanentes."
@@ -512,7 +512,7 @@ impl Warning {
                 "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
             }
             Warning::SecondStove => {
-                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room."
+                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood."
             }
             Warning::WaterHeater => {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
@@ -521,7 +521,7 @@ impl Warning {
                 "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open."
             }
             Warning::FluedFire => {
-                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."
+                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
             }
             Warning::NoExtractorFlue => {
                 "Do not run an extractor fan or cooker hood while anything is burning: it can pull flue gases back inside. Ventilate with permanent vents."
