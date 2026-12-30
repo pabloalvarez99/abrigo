@@ -84,7 +84,7 @@ export const texts = [
   { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
 
   // Free, for any house with any stove: all that is said before a question is answered.
-  step("asArrived", "air-thrice", "Ventila toda la casa tres veces al día", "Air the whole home"),
+  step("asArrived", "air-others", "Ventila toda la casa mañana, tarde y noche", "Air the whole home morning, afternoon and night"),
   step("asArrived", "no-drying", "No seques ropa dentro de la casa", "Do not dry clothes indoors"),
 
   // Why a measure is refused: read before its box.
