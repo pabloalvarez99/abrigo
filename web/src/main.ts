@@ -3,13 +3,13 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { BRAZIER_OUT, FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
-import { checkFlueBefore, REPLACES, SEALS } from "./sheet";
+import { checkFlueBefore, REPLACES, retireLine, SEALS } from "./sheet";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
@@ -93,10 +93,11 @@ const paragraphs = (text: string): string => text.split("\n").filter(Boolean).ma
 function showLife(heater: string): void {
   const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
-  // The symptoms once, first: said inside each warning, one of them was taller than a phone.
-  const lines = (which: string[]) => lifeLines(which, lang).map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text))).join("");
-  app.querySelector("#life")!.innerHTML = lines(codes);
-  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
+  // The order to leave and the symptoms have no page of their own to link.
+  const lines = (which: string[], warned?: boolean) => lifeLines(which, lang, warned).map(({ code, text }) => (WARNINGS[code] ? say(code, text) : `<p data-code="${code}">${dial(text)}</p>`)).join("");
+  const flue = flueBlocks(marked.flames.flueChecked, heater);
+  app.querySelector("#life")!.innerHTML = lines(codes, codes.length > 0 || flue);
+  if (flue) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
@@ -107,20 +108,20 @@ function showLife(heater: string): void {
   if (noStove()) box.insertAdjacentHTML("beforeend", `<p data-code="stove-missing">${esc(whichStove())}</p><button type="button" id="to-stove">${t("toStove")}</button>`);
 }
 
-const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater", gasCooker: "gas-cooker" };
+/** The questions whose «yes» or «I do not know» brings a warning. */
+const WARNS = ["brazier", "otherStove", "waterHeater", "gasCooker"];
 
-/** An answer that brings a warning brings it into view: the question may be a screen below it. */
+/**
+ * An answer that brings a warning brings it into view: the question may be a screen below it. Every
+ * one lands on the first line, the order to leave with its numbers.
+ */
 function reveal(question: string, answer: string): void {
-  // The brazier's short order goes on top: out, even if nobody feels ill, and both numbers.
-  if ((question === "brazier" && ["yes", UNKNOWN].includes(answer)) || (question === "heater" && answer === "brazier")) app.querySelector(`#life [data-code="${BRAZIER_OUT}"]`)?.scrollIntoView({ block: "start" });
-  else if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
-  else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
-  else if (answer === "yes" || answer === UNKNOWN) {
-    // Leaving the house is read before how to use the stove: the view starts at the symptoms.
-    const first = needsFirstLine(WARNS[question], lang) && app.querySelector(`#life [data-code="${FIRST_LINE}"]`);
-    if (first) first.scrollIntoView({ block: "start" });
-    else app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
-  }
+  const warns =
+    (WARNS.includes(question) && ["yes", UNKNOWN].includes(answer)) ||
+    (question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) ||
+    (question === "woodStove" && OPEN.includes(answer)) ||
+    (question === "flueChecked" && !!app.querySelector('#life [data-code="flue-unchecked"]'));
+  if (warns) app.querySelector("#life > p")?.scrollIntoView({ block: "start" });
 }
 
 /** Every heater, by the names of the catalog, for when there is no engine to ask. */
@@ -371,7 +372,7 @@ function start(catalog: Catalog): void {
         forgetFlue(scenario.woodStove, radio.value);
         scenario.woodStove = marked.woodStove = radio.value;
         showLife(scenario.heater);
-        if (OPEN.includes(radio.value)) app.querySelector("#life")!.scrollIntoView({ block: "start" });
+        reveal(radio.name, radio.value);
         void update();
       });
     }
@@ -637,10 +638,11 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 
   $("#table").innerHTML = ELEMENTS.map((e) => `<tr><th scope="row">${t(e)}</th><td>${range(atLeastZero(r.lossW[e]), lang, 0, 10)} W</td></tr>`).join("");
   const names = (id: string) => esc(catalog.measures.find((m) => m.id === id)!.name[lang]);
+  const brazierJob = names("remove-brazier");
   $<HTMLButtonElement>("#print").disabled = !applied.length;
   $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
-<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", REPLACES.includes(id) ? `<b>${t("retireOld")}</b>` : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
+<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", REPLACES.includes(id) ? `<b>${retireLine(lang, scenario.heater, scenario.rest, scenario.flames, brazierJob)}</b>` : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}

@@ -67,9 +67,9 @@ fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
             ),
         ],
         Reason::WaterHeater => [
-            ("debe sacarlo afuera.", " Si no tienes calefón, respóndelo."),
+            ("debe sacarlo afuera, apagado y frío.", " Si no tienes calefón, respóndelo."),
             (
-                "must move it outside.",
+                "must move it outside, off and cold.",
                 " If you have no water heater, say so.",
             ),
         ],

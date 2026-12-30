@@ -5,7 +5,7 @@
  * fails when the two differ.
  */
 import { type FlameAnswer, RESTS, STOVES, type Text } from "./contract";
-import { SYMPTOMS } from "./symptoms";
+import { LEAVE, STAY_OUT, SYMPTOMS } from "./symptoms";
 
 /** Heaters that let their gases out inside the room. */
 export const UNVENTED = ["kerosene", "lpg", "brazier"];
@@ -47,8 +47,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-water-heater": {
     url: AIR,
     text: {
-      es: "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio.",
-      en: "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom.",
+      es: "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera, apagado y frío. Nunca en baño ni dormitorio.",
+      en: "If you have a gas water heater indoors, have a licensed installer check it and move it outside, off and cold. Never in a bathroom or bedroom.",
     },
   },
 };
@@ -166,24 +166,28 @@ export const FIRST_LINE = "symptoms";
 /** The order for a brazier, short enough to be read whole on a phone with large letters. */
 export const BRAZIER_OUT = "brazier-out";
 export const LEAVE_BRAZIER: Text = {
-  es: "Brasero caliente, alarma, malestar o sospecha de monóxido: salgan todos ya, sin sacar nada. Afuera, llamen al 131 y 132.",
-  en: "Hot brazier, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside, call 131 and 132.",
+  es: "Brasas o brasero tibio, alarma, malestar o sospecha de monóxido: salgan todos ya, sin sacar nada. Afuera, llamen al 131 y 132.",
+  en: "Embers or a warm brazier, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside, call 131 and 132.",
+};
+
+/** The same order for a home with no brazier marked. */
+export const ORDER_OUT = "order-out";
+export const LEAVE_NOW: Text = {
+  es: "Alarma, malestar o sospecha de monóxido: salgan todos ya. Afuera, llamen al 131.",
+  en: "Alarm, anyone ill or suspicion of monoxide: everyone out now. Outside, call 131.",
 };
 
 /**
- * The warnings as the page puts them up: what to do about symptoms once, first and in a paragraph of
- * its own. Said inside each one, a single warning was taller than a phone.
+ * The warnings as the page puts them up. A short order to leave goes first, where every jump lands;
+ * then what to do about symptoms, once, in a paragraph of its own.
  */
-export function lifeLines(codes: string[], lang: keyof Text): { code: string; text: string }[] {
+export function lifeLines(codes: string[], lang: keyof Text, warned = codes.length > 0): { code: string; text: string }[] {
   const lines = codes.map((code) => ({ code, text: WARNINGS[code]!.text[lang].replace(SYMPTOMS[lang], "").trim() }));
-  const needed = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
-  if (!needed) return lines;
-  const first = codes.includes("co-brazier") ? [{ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] }] : [];
-  return [...first, { code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines];
+  if (!warned) return lines;
+  const order = codes.includes("co-brazier") ? { code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] } : { code: ORDER_OUT, text: LEAVE_NOW[lang] };
+  const symptoms = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
+  return [order, ...(symptoms ? [LEAVE, STAY_OUT].map((part) => ({ code: FIRST_LINE, text: part[lang] })) : []), ...lines];
 }
-
-/** Whether this warning is read after the symptoms, which stand in the paragraph above it. */
-export const needsFirstLine = (code: string | undefined, lang: keyof Text): boolean => !!code && !!WARNINGS[code]?.text[lang].includes(SYMPTOMS[lang]);
 
 type Fires = Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer> & { gasCooker?: FlameAnswer };
 
