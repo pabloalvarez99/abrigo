@@ -47,8 +47,14 @@ fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
             ("has to tell you which one it is.", ""),
         ],
         Reason::Brazier => [
-            ("Si no, sácalo.", " Si no tienes brasero, respóndelo."),
-            ("If not, take it out.", " If you have no brazier, say so."),
+            (
+                "Sácalo solo cuando esté apagado y frío.",
+                " Si no tienes brasero, respóndelo.",
+            ),
+            (
+                "Take it out only once it is dead and cold.",
+                " If you have no brazier, say so.",
+            ),
         ],
         Reason::SecondStove => [
             (

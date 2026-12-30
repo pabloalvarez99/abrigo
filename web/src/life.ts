@@ -26,8 +26,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-brazier": {
     url: "https://www.senapred.gob.cl/invierno/",
     text: {
-      es: `${SYMPTOMS.es} Si nadie está mal ni suena el detector, saca el brasero de la casa. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
-      en: `${SYMPTOMS.en} If nobody is ill and no alarm sounds, take the brazier out of the house. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
+      es: `${SYMPTOMS.es} Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo. Sácalo solo cuando esté apagado y frío, y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
+      en: `${SYMPTOMS.en} If a brazier is lit indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it. Take it out only once it is dead and cold, and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
     },
   },
   "co-second-stove": {
@@ -40,8 +40,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "gas-cooker": {
     url: AIR,
     text: {
-      es: "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si hay una estufa o un calefón encendido, no uses la campana, porque puede devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
-      en: "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove or a water heater is on, do not use the cooker hood, because it can pull their gases back into the house. Never seal the kitchen: leave its vents and gaps open.",
+      es: "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
+      en: "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open.",
     },
   },
   "co-water-heater": {
@@ -94,7 +94,7 @@ export const stoveAsked = (heater: string, rest: string, flueChecked: FlameAnswe
 export const stoveMissing = (heater: string, rest: string, flueChecked: FlameAnswer, stove: string): boolean => stoveAsked(heater, rest, flueChecked) && !stove;
 
 /** What may be heating the home: "" is unanswered. */
-const heating = (heater: string, rest: string): string => (heater === NONE ? rest : heater);
+export const heating = (heater: string, rest: string): string => (heater === NONE ? rest : heater);
 
 /** Ticked boxes that would make the engine take a fire as solved. */
 const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside", "ventilation", "co-alarm"];
@@ -149,6 +149,13 @@ export const OPEN = ["salamander", "fireplace"];
 /** A stove nobody has checked closes nothing: said as soon as it is answered. Not for heaters without a flue. */
 export const flueBlocks = (flueChecked: FlameAnswer, heater: string): boolean =>
   (flueChecked === "no" || flueChecked === UNKNOWN) && heater !== "electric" && !UNVENTED.includes(heater);
+
+/**
+ * «Yes, an installer checked it» speaks of the stove that was there. With another heater, or another
+ * stove drawn, nobody has said so of the new one: it goes back to «I do not know», which closes nothing.
+ */
+export const flueAfter = (flueChecked: FlameAnswer, before: string, now: string): FlameAnswer =>
+  flueChecked === "yes" && !!before && before !== now ? UNKNOWN : flueChecked;
 
 /** Every warning the page can put up by itself, by code. */
 export const WARNINGS: Record<string, { url: string; text: Text }> = { ...LIFE, "co-open": OPEN_STOVE, "co-unknown": UNKNOWN_STOVE };

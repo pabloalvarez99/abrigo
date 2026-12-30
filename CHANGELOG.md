@@ -6,10 +6,19 @@
 
 - The carbon monoxide alarm sounding is now reason enough to leave, with nobody
   ill, and nobody goes back in until the emergency services say so (CPSC).
-- With a brazier lit, «take it out» came before «everyone out». Leaving is first
-  now; the brazier is moved only if nobody is ill and no alarm sounds.
-- «Air it when cooking» could mean the hood, which can pull a lit stove's gases
-  back in. It says to open a window, and when not to use the hood.
+- Fainting, not waking up, or only suspecting carbon monoxide are reasons to
+  leave too, and the appliance stays off until a technician has checked it.
+- With a brazier lit, «take it out» came before «everyone out». Everyone leaves
+  now, ill or not, and calls the fire brigade (132); the brazier is taken out
+  only once it is dead and cold.
+- «Air it when cooking» could mean the hood, which can pull the gases of a stove,
+  a fireplace or any other fire back in. It says to open a window, and when not to
+  use the hood or an extractor fan.
+- «Yes, an installer checked the flue» no longer passes to another heater or
+  another stove drawn afterwards: it goes back to «I do not know».
+- The heat pump is a job that replaces the heater, and the builder's sheet says
+  the old heater leaves the house before anything is sealed or insulated.
+- «Having the flue checked is not enough» could be read as no need to check it.
 - «Do not sleep with it on» no longer hangs on «if you have not said which».
 - The builder's sheet now says, beside each job that closes the house, that an
   installer must check the stove and its flue before it, new ones included.

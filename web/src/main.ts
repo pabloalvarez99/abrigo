@@ -3,12 +3,12 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
-import { checkFlueBefore, SEALS } from "./sheet";
+import { checkFlueBefore, REPLACES, SEALS } from "./sheet";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
@@ -114,6 +114,12 @@ function reveal(question: string, answer: string): void {
 /** Every heater, by the names of the catalog, for when there is no engine to ask. */
 const HEATER_IDS = ["wood", "lpg", "kerosene", "electric", "pellet", "lpg-flued", "brazier"] as const;
 
+/** Another heater or another stove: the installer's visit was for the one before. */
+function forgetFlue(before: string, now: string): void {
+  marked.flames.flueChecked = flueAfter(marked.flames.flueChecked, before, now);
+  app.querySelector<HTMLSelectElement>("[name=flueChecked]")!.value = marked.flames.flueChecked;
+}
+
 /** Shows the follow-up questions that the answers so far call for. */
 function followUps(heater: string, rest: string): void {
   const heating = heater === NONE ? rest : heater;
@@ -139,10 +145,13 @@ ${body}
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(flame).join("")}<div id="gas">${PRESENT.map(flame).join("")}</div>${select("heater", t("heater"), heaters, marked.heater ?? "")}<div id="rest-ask">${select("rest", t("restAsk"), restOptions(), marked.rest)}</div><div id="stove-early">${select("woodStove", t("whichStove"), stoves, marked.woodStove)}</div><div id="flue">${flame("flueChecked")}</div></fieldset>`;
   for (const s of app.querySelectorAll("select")) {
     s.addEventListener("change", () => {
+      const before = heating(marked.heater ?? "", marked.rest), drawn = marked.woodStove;
       if (s.name === "heater") marked.heater = s.value || null;
       else if (s.name === "rest") marked.rest = s.value;
       else if (s.name === "woodStove") marked.woodStove = s.value;
       else marked.flames[s.name as Flame] = s.value as FlameAnswer;
+      forgetFlue(before, heating(marked.heater ?? "", marked.rest));
+      forgetFlue(drawn, marked.woodStove);
       followUps(marked.heater ?? "", marked.rest);
       showLife(marked.heater ?? "");
       reveal(s.name, s.value);
@@ -317,12 +326,14 @@ function start(catalog: Catalog): void {
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
+        const before = heating(scenario.heater, scenario.rest);
         if (([...FLAMES, ...PRESENT, "flueChecked"] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater" | "rest"] = select.value;
         // Kept for the warnings if the engine fails from here on.
         if (select.name === "heater") marked.heater = select.value;
         if (select.name === "rest") marked.rest = select.value;
+        forgetFlue(before, heating(scenario.heater, scenario.rest));
         // The warnings go up now; the figures may take a while, or never come.
         showLife(scenario.heater);
         reveal(select.name, select.value);
@@ -345,6 +356,7 @@ function start(catalog: Catalog): void {
           heater.dispatchEvent(new Event("change"));
           return;
         }
+        forgetFlue(scenario.woodStove, radio.value);
         scenario.woodStove = marked.woodStove = radio.value;
         showLife(scenario.heater);
         if (OPEN.includes(radio.value)) app.querySelector("#life")!.scrollIntoView({ block: "start" });
@@ -614,7 +626,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   $<HTMLButtonElement>("#print").disabled = !applied.length;
   $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
-<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
+<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", REPLACES.includes(id) ? `<b>${t("retireOld")}</b>` : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
