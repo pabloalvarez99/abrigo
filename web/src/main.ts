@@ -93,14 +93,14 @@ const paragraphs = (text: string): string => text.split("\n").filter(Boolean).ma
 function showLife(heater: string): void {
   const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
-  app.querySelector("#life")!.innerHTML = lifeLines(codes, lang)
-    .map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text)))
-    .join("");
+  // The symptoms once, first: said inside each warning, one of them was taller than a phone.
+  const lines = (which: string[]) => lifeLines(which, lang).map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text))).join("");
+  app.querySelector("#life")!.innerHTML = lines(codes);
   if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
-  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(WARNINGS).map((code) => say(code)).join("")}<p>${dial(t("emergency"))}</p>`;
+  const all = () => `<p><b>${t("monoxide")}</b></p>${lines(Object.keys(WARNINGS))}`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
