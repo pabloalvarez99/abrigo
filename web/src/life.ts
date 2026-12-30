@@ -166,8 +166,8 @@ export const FIRST_LINE = "symptoms";
 /** The order for a brazier, short enough to be read whole on a phone with large letters. */
 export const BRAZIER_OUT = "brazier-out";
 export const LEAVE_BRAZIER: Text = {
-  es: "Brasas, alarma, malestar o sospecha de monóxido: salgan todos ya, sin sacar nada. Afuera, llamen al 131 y al 132.",
-  en: "Embers, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside, call 131 and 132.",
+  es: "Brasero caliente, alarma, malestar o sospecha de monóxido: salgan todos ya, sin sacar nada. Afuera, llamen al 131 y al 132.",
+  en: "Hot brazier, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside, call 131 and 132.",
 };
 
 /**

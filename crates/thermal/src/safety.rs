@@ -189,7 +189,7 @@ impl Measure {
     pub fn name_es(self) -> &'static str {
         match self {
             Measure::RemoveBrazier => {
-                "Sacar el brasero de la casa antes de cualquier otra obra, solo si está apagado y frío: si está encendido, tiene brasas o no lo sabes, salgan todos, llamen al 132 y sáquenlo solo cuando Bomberos lo autorice"
+                "Sacar el brasero de la casa antes de cualquier otra obra, solo si no hay alarma, síntomas ni sospecha de monóxido y solo si está apagado y frío: si está encendido, tiene brasas o no lo sabes, salgan todos, llamen al 132 y sáquenlo solo cuando Bomberos lo autorice"
             }
             Measure::RemoveSecondStove => "Dejar de usar adentro la otra estufa",
             Measure::WaterHeaterOutside => "Sacar el calefón afuera (con instalador autorizado)",
@@ -217,7 +217,7 @@ impl Measure {
     pub fn name_en(self) -> &'static str {
         match self {
             Measure::RemoveBrazier => {
-                "Take the brazier out of the house before any other work, only if it is dead and cold: if it is lit, has embers or you do not know, everyone get out, call 132 and remove it only once the fire brigade says you may"
+                "Take the brazier out of the house before any other work, only if there is no alarm, no symptoms and no suspicion of monoxide, and only if it is dead and cold: if it is lit, has embers or you do not know, everyone get out, call 132 and remove it only once the fire brigade says you may"
             }
             Measure::RemoveSecondStove => "Stop using the other stove indoors",
             Measure::WaterHeaterOutside => "Move the gas water heater outside (licensed installer)",
@@ -362,7 +362,7 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Si está encendido, salgan todos sin tocarlo, aunque nadie se sienta mal, llamen al 132 y no vuelvan hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo.",
+                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Si está encendido, salgan todos sin tocarlo, aunque nadie se sienta mal, llamen al 132 y no vuelvan hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo solo si no hay alarma, síntomas ni sospecha de monóxido.",
                     " ",
                     not_alone_es!(),
                     " Si no tienes brasero, respóndelo."
@@ -427,7 +427,7 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. If it is lit, everyone get out without touching it, even if nobody feels ill, call 132 and do not go back until the fire brigade says you may. If it was already dead and cold, take it out.",
+                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. If it is lit, everyone get out without touching it, even if nobody feels ill, call 132 and do not go back until the fire brigade says you may. If it was already dead and cold, take it out only if there is no alarm, no symptoms and no suspicion of monoxide.",
                     " ",
                     not_alone_en!(),
                     " If you have no brazier, say so."
