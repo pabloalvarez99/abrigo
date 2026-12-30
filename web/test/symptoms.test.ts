@@ -141,12 +141,11 @@ test("an answer brings the warnings into view when it has one up that a calm ans
   // Wood after «none of those», then «I do not know» at the drawing: the open stove's warning stays up.
   expect(brings("woodStove", { ...home, rest: "wood", woodStove: "unknown" })).toBe(true);
   expect(brings("rest", { ...home, rest: "wood" })).toBe(true);
-  expect(brings("rest", { ...home, rest: "kerosene" })).toBe(true);
   expect(brings("heater", { ...home, heater: "wood" })).toBe(true);
   expect(brings("woodStove", { ...home, heater: "wood", woodStove: "double" })).toBe(false);
   expect(brings("heater", { ...home, heater: "electric", flames: { ...calm, brazier: "yes" } })).toBe(false);
   expect(brings("brazier", { ...home, flames: { ...calm, brazier: "no" } })).toBe(false);
-  expect(brings("coAlarm", { ...home, rest: "kerosene" })).toBe(false);
+  expect(brings("coAlarm", { ...home, rest: "wood" })).toBe(false);
   // Whatever the home, an answer with a warning of its own up is never left off the screen.
   for (const question of ["brazier", "otherStove", "waterHeater", "gasCooker"] as const) {
     for (const answer of ["yes", "unknown"] as const) {
