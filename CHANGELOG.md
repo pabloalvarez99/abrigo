@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Carbon monoxide: everyone leaves first, and an unnamed stove closes nothing
+
+- With a headache, dizziness or nausea at home, one step said to put the fire
+  out and air the room before leaving. Every text that names the symptoms now
+  says the same: everyone out into the open air, call 131, and nobody stays to
+  put anything out or to air the place.
+- «I do not know which wood stove» plus a new heater in the plan allowed sealing
+  and insulating. It is refused now, as «I do not know which heater» already was.
+- Sealing gaps now leaves out the kitchen and any room with a water heater, in
+  the name of the measure.
+- «That alone is not enough if another flame stays indoors» could be read as
+  leave to seal once there is none. It now names the vents too.
+- With a brazier indoors and a stove drawing unanswered, the page only asked for
+  the drawing. The brazier is named first.
+- The English advice on electric heaters now names power strips.
+
 ### Fixed: two ways abrigo could advise sealing a house it should not
 
 Both are in `main` at 6c68ce4.

@@ -5,6 +5,7 @@
  * fails when the two differ.
  */
 import { type FlameAnswer, RESTS, STOVES, type Text } from "./contract";
+import { SYMPTOMS } from "./symptoms";
 
 /** Heaters that let their gases out inside the room. */
 export const UNVENTED = ["kerosene", "lpg", "brazier"];
@@ -18,15 +19,15 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
     url: AIR,
     text: {
-      es: "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-      en: "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131.",
+      es: `Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. ${SYMPTOMS.es}`,
+      en: `Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. ${SYMPTOMS.en}`,
     },
   },
   "co-brazier": {
     url: "https://www.senapred.gob.cl/invierno/",
     text: {
-      es: "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131.",
-      en: "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131.",
+      es: `Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». ${SYMPTOMS.es}`,
+      en: `If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. ${SYMPTOMS.en}`,
     },
   },
   "co-second-stove": {
@@ -59,8 +60,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
 export const OPEN_STOVE: { url: string; text: Text } = {
   url: "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html",
   text: {
-    es: "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-    en: "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131.",
+    es: `Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. ${SYMPTOMS.es}`,
+    en: `A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. ${SYMPTOMS.en}`,
   },
 };
 
@@ -68,8 +69,8 @@ export const OPEN_STOVE: { url: string; text: Text } = {
 export const UNKNOWN_STOVE: { url: string; text: Text } = {
   url: AIR,
   text: {
-    es: "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131.",
-    en: "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If you get a headache, dizziness or nausea: get outside and call 131.",
+    es: `Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. ${SYMPTOMS.es}`,
+    en: `If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. ${SYMPTOMS.en}`,
   },
 };
 

@@ -99,6 +99,8 @@ pub struct HouseSpec {
     pub doubtful_flue: bool,
     /// The person does not know which heater they have.
     pub unknown_heater: bool,
+    /// The home burns wood in a stove nobody has named.
+    pub unnamed_stove: bool,
     /// Share of the floor that is kept warm, `0.0..=1.0` (1.0 is all of it).
     pub heated_fraction: f64,
     /// Walls shared with a heated neighbour, so no heat crosses them. Same

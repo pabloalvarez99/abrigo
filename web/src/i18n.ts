@@ -1,3 +1,5 @@
+import { SYMPTOMS } from "./symptoms";
+
 export const STRINGS = {
   es: {
     title: "Por dónde se te va el calor",
@@ -47,7 +49,7 @@ export const STRINGS = {
     nothing: "No ahorra ni abriga de forma notoria",
     spendsMore: "Gastas {clp} más al mes",
     caveat: "Son estimaciones con margen, no mediciones: una noche fría de un invierno típico, no la de hoy.",
-    emergency: "Dolor de cabeza, mareo o náuseas en la casa: sal al aire libre y llama al 131 (SAMU).",
+    emergency: `${SYMPTOMS.es} El 131 es el SAMU.`,
     trust: "Qué tan confiable es",
     dontKnowHeater: "No sé qué estufa tengo",
     unknownHeater: "Si no sabes qué estufa tienes, trátala como fuego que bota los gases adentro.",
@@ -73,7 +75,7 @@ export const STRINGS = {
     readFirst: "Si los usas, lee esto primero",
     assumed: "No nos has dicho con qué calientas: las cifras suponen {h}.",
     unsealed: "Mientras no respondas, no se ofrece sellar ni aislar.",
-    ill: "Si alguien se siente mal (dolor de cabeza, mareo o náuseas), salgan al aire libre y llamen al 131.",
+    ill: SYMPTOMS.es,
     whichStove: "¿Qué estufa a leña tienes?",
     whyStove: "Lo preguntamos porque cambia cuánta leña gasta tu casa y si es seguro sellarla. «No sé» también sirve.",
     "stove-certified": "Certificada (sello SEC)",
@@ -191,7 +193,7 @@ export const STRINGS = {
     nothing: "Neither saves nor warms noticeably",
     spendsMore: "You spend {clp} more a month",
     caveat: "Estimates with a margin, not measurements: a cold night of a typical winter, not tonight.",
-    emergency: "Headache, dizziness or nausea at home: get outside and call 131 (SAMU, Chile).",
+    emergency: `${SYMPTOMS.en} In Chile, 131 is the ambulance service (SAMU).`,
     trust: "How far to trust it",
     dontKnowHeater: "I do not know which heater I have",
     unknownHeater: "If you do not know which heater you have, treat it as a fire that vents its gases into the house.",
@@ -217,7 +219,7 @@ export const STRINGS = {
     readFirst: "If you do, read this first",
     assumed: "You have not said how you heat: the figures assume {h}.",
     unsealed: "Until you answer, no sealing or insulation is offered.",
-    ill: "If someone feels unwell (headache, dizziness or nausea), get out into the open air and call 131.",
+    ill: SYMPTOMS.en,
     whichStove: "Which wood stove do you have?",
     whyStove: "We ask because it changes how much wood your home burns and whether it is safe to seal it. “I don't know” is fine.",
     "stove-certified": "Certified (SEC seal)",

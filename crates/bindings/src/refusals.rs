@@ -13,7 +13,7 @@ const SECOND: &str = "otra estufa botando";
 const WATER: &str = "un calefón";
 const OPEN: &str = "salamandra, una estufa hechiza o una chimenea";
 const FLUE: &str = "revisar tu estufa y su cañón";
-const VENTS: &str = "rejillas de ventilación";
+const VENTS: &str = "sin rejillas de ventilación";
 const ALARM: &str = "detector de monóxido";
 
 const HEATERS: [&str; 8] = [
@@ -197,5 +197,29 @@ fn an_unknown_heater_seals_nothing_and_keeps_its_warnings() {
     let said = warnings(&reply);
     for wanted in ["Si usas brasero adentro", "Pon un detector de monóxido"] {
         assert!(said.contains(wanted), "{wanted}: {said}");
+    }
+}
+
+/// A wood stove nobody has named: a new heater in the plan does not open the
+/// way to sealing, whether that was said or only left out.
+#[test]
+fn an_unnamed_stove_seals_nothing_beside_a_new_heater() {
+    let csv = include_str!("../../../data/climate/concepcion.csv");
+    ask(&json!({"v":1,"op":"climate","city":"concepcion","csv":csv}));
+    for (stove, refused) in [("unknown", true), ("", true), ("certified", false)] {
+        let a = Answers {
+            heater: "wood",
+            stove,
+            brazier: "no",
+            second: "no",
+            cooker: "no",
+            water: "no",
+            vents: "yes",
+            alarm: "yes",
+            flue: "yes",
+        };
+        let reply = simulate(&a, &["electric-heater", "ceiling-insulation"]);
+        let why = reply["blocked"][0]["reason"]["es"].as_str();
+        assert_eq!(why.is_some_and(|w| w.contains(OPEN)), refused, "{reply}");
     }
 }

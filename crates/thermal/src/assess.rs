@@ -1236,6 +1236,7 @@ fn assess_in(
         brazier: spec.heater.fuel == Fuel::Charcoal,
         unknown: spec.unknown_heater,
         open_stove: open,
+        unnamed_stove: open && spec.unnamed_stove,
         doubtful_flue: spec.doubtful_flue,
     };
     let judge = |indoor_c| safety::judge(main, todays, flames, indoor_c, measures);

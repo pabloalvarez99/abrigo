@@ -202,7 +202,9 @@ impl Measure {
             Measure::WallInsulation => "Aislar los muros",
             Measure::FloorInsulation => "Aislar el piso",
             Measure::DoubleGlazing => "Cambiar a ventanas de doble vidrio",
-            Measure::Draughtproofing => "Sellar rendijas de puertas y ventanas",
+            Measure::Draughtproofing => {
+                "Sellar rendijas de puertas y ventanas, menos en la cocina y donde haya un calefón"
+            }
         }
     }
 
@@ -222,7 +224,9 @@ impl Measure {
             Measure::WallInsulation => "Insulate the walls",
             Measure::FloorInsulation => "Insulate the floor",
             Measure::DoubleGlazing => "Fit double-glazed windows",
-            Measure::Draughtproofing => "Seal gaps around doors and windows",
+            Measure::Draughtproofing => {
+                "Seal gaps around doors and windows, except in the kitchen or where there is a water heater"
+            }
         }
     }
 
@@ -273,12 +277,12 @@ impl Measure {
 
 macro_rules! not_alone_es {
     () => {
-        "Eso solo no basta si adentro queda otro fuego."
+        "Eso solo no basta para sellar ni aislar: también hacen falta rejillas de ventilación permanentes y resolver cualquier otro fuego de la casa."
     };
 }
 macro_rules! not_alone_en {
     () => {
-        "That alone is not enough if another flame stays indoors."
+        "That alone is not enough to seal or insulate: permanent air vents are needed too, and any other flame in the house has to be dealt with."
     };
 }
 
@@ -540,16 +544,16 @@ impl Warning {
     pub fn text_es(self) -> &'static str {
         match self {
             Warning::OpenStove => {
-                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Si alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar."
             }
             Warning::BurnsIndoors => {
-                "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. Si alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar."
             }
             Warning::UnknownHeater => {
-                "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Si alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar."
             }
             Warning::Brazier => {
-                "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
+                "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Si alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar."
             }
             Warning::SecondStove => {
                 "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña."
@@ -597,16 +601,16 @@ impl Warning {
     pub fn text_en(self) -> &'static str {
         match self {
             Warning::OpenStove => {
-                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131."
+                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. If anyone has a headache, dizziness, nausea, confusion or weakness: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place."
             }
             Warning::BurnsIndoors => {
-                "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
+                "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. If anyone has a headache, dizziness, nausea, confusion or weakness: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place."
             }
             Warning::UnknownHeater => {
-                "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If you get a headache, dizziness or nausea: get outside and call 131."
+                "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If anyone has a headache, dizziness, nausea, confusion or weakness: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place."
             }
             Warning::Brazier => {
-                "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
+                "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. If anyone has a headache, dizziness, nausea, confusion or weakness: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place."
             }
             Warning::SecondStove => {
                 "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood."
@@ -735,14 +739,14 @@ const ROOM_NO_BRAZIER: Step = Step {
 };
 const ROOM_SYMPTOMS: Step = Step {
     id: "room-symptoms",
-    text_es: "Si hay dolor de cabeza, náuseas o mareos: apaga, ventila, sal y llama al 131.",
-    text_en: "Headache, nausea or dizziness: put it out, air the place, get out and call 131.",
+    text_es: "Si alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar.",
+    text_en: "If anyone has a headache, dizziness, nausea, confusion or weakness: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place.",
     source_url: SEC_HEATING,
 };
 const ROOM_ELECTRIC: Step = Step {
     id: "room-electric",
     text_es: "Estufa eléctrica: con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño.",
-    text_en: "Electric heater: with the SEC seal, never on an overloaded extension lead, never in a bathroom.",
+    text_en: "Electric heater: with the SEC seal, never on overloaded extension leads or power strips, never in a bathroom.",
     source_url: ENERGY,
 };
 const ROOM_NO_DRYING: Step = Step {
@@ -903,6 +907,8 @@ pub struct Todays {
     /// A salamander, a home-made stove, an open fireplace or an unnamed wood
     /// stove.
     pub open_stove: bool,
+    /// Nobody has named that stove, so nobody can say what a new heater replaces.
+    pub unnamed_stove: bool,
     /// The heater named has no flue, yet one nobody has cleared may be there.
     pub doubtful_flue: bool,
 }
@@ -970,6 +976,14 @@ pub fn judge(
         reviewed = close_nothing(reviewed, Reason::FlueUnchecked);
     }
     // Not even beside a new heater: nobody can say what would be left.
+    if heater.unnamed_stove {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::OpenStove;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::OpenStove);
+    }
     if heater.unknown {
         for (_, reason) in &mut reviewed.blocked {
             if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {

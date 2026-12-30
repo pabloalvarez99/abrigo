@@ -17,7 +17,7 @@ const seen = `(()=>{
 const { url, stop } = await serve();
 const failures = [];
 let checked = 0;
-for (const [name, flue] of [["flue said, no drawing", "yes"], ["drawing answered", "yes"], ["no flue said", ""]]) {
+for (const [name, flue] of [["flue said, no drawing", "yes"], ["drawing answered", "yes"], ["no flue said", ""], ["brazier and no drawing", "yes"]]) {
   const { send, run, close, errors } = await browser();
   const until = async (what) => {
     for (let i = 0; i < 200; i++) {
@@ -29,17 +29,20 @@ for (const [name, flue] of [["flue said, no drawing", "yes"], ["drawing answered
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
   await send("Page.navigate", { url });
   if (!(await until(`!!document.querySelector('.measure[data-id="ceiling-insulation"]')`))) failures.push(`${name}: the page never came up`);
-  for (const [question, answer] of [["brazier", "no"], ["otherStove", "no"], ["gasCooker", "no"], ["waterHeater", "no"]]) await run(set(question, answer));
+  for (const [question, answer] of [["brazier", name === "brazier and no drawing" ? "yes" : "no"], ["otherStove", "no"], ["gasCooker", "no"], ["waterHeater", "no"]]) await run(set(question, answer));
   await run(set("heater", "wood"));
   if (flue) await run(set("flueChecked", flue));
   await run(set("heater", "no"));
   await run(set("rest", "electric"));
   checked++;
-  const asks = name === "flue said, no drawing";
+  const brazier = name === "brazier and no drawing";
+  const asks = brazier || name === "flue said, no drawing";
   if (name === "drawing answered") await run("document.querySelector('input[name=woodStove][value=certified]').click()");
   const refused = `${seen}.why !== ""`;
   if (asks) {
     if (!(await until(`${seen}.why.includes("«")`))) failures.push(`${name}: the card does not say which question is missing`);
+    // The missing drawing does not hide what can kill tonight.
+    if (brazier && !(await until(`/(brasero|brazier)[^]*«/.test(${seen}.why) && /(brasero|brazier)[^]*«/.test(document.querySelector('#ranking').textContent)`))) failures.push(`${name}: the brazier is not named first: ${(await run(seen)).why}`);
     const now = await run(seen);
     if (!now.drawing) failures.push(`${name}: the drawing is not asked`);
     if (!now.button) failures.push(`${name}: no way to the question`);

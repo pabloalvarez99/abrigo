@@ -82,6 +82,9 @@ const noStove = (): boolean => stoveMissing(marked.heater ?? "", marked.rest, ma
 /** Why nothing is closed while the drawing is missing: the question by its own words. */
 const whichStove = (): string => `${t("stoveMissing")} «${t("whichStove")}»`;
 
+/** The engine's reason first, a brazier's above all; then the question that is missing. */
+const whyNot = (reason: string): string => (noStove() ? `${reason} ${whichStove()}` : reason);
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
   const say = (code: string) => `<p data-code="${code}">${esc(WARNINGS[code]!.text[lang])} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
@@ -485,7 +488,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     card.classList.toggle("elsewhere", item.notHere);
     // A refused card says why before anyone ticks it.
     if (item.refused && item.reason) {
-      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${noStove() ? whichStove() : item.reason[lang]}`;
+      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${whyNot(item.reason[lang])}`;
       card.classList.add("refused");
     }
     const up = dangers.includes(item) || best.includes(item);
@@ -497,7 +500,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   // Why the house is not to be sealed or insulated, in sight without ticking anything.
   const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);
-  app.querySelector("#ranking")!.textContent = noStove() ? whichStove() : undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
+  app.querySelector("#ranking")!.textContent = noStove() ? (refusal ? `${t("blocked")}. ${whyNot(refusal)}` : whichStove()) : undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -525,7 +528,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {
     const block = r.blocked.find((b) => b.measure === why.dataset.why);
-    why.textContent = block ? `${t("blocked")}. ${noStove() ? whichStove() : block.reason[lang]}` : "";
+    why.textContent = block ? `${t("blocked")}. ${whyNot(block.reason[lang])}` : "";
     why.closest("label")!.classList.toggle("refused", !!block);
   }
   for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {

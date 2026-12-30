@@ -125,6 +125,7 @@ fn heard(home: Home) -> (Combustion, Todays) {
         brazier: home.heater == "brazier",
         unknown: home.heater == "unknown",
         open_stove: (home.heater == "wood" || doubtful) && (drawn_open || home.stove.is_empty()),
+        unnamed_stove: home.heater == "wood" && home.stove.is_empty(),
         doubtful_flue: doubtful,
     };
     (main, todays)
@@ -244,6 +245,60 @@ fn a_replaced_open_stove_still_asks_for_the_check() {
         &[Measure::FluedHeater, Measure::CeilingInsulation],
     );
     assert!(reviewed.plan.warnings().contains(&Warning::FluedFire));
+}
+
+/// «I do not know which stove» holds beside a new heater, as «I do not know
+/// which heater» does; a stove that was named and replaced does not.
+#[test]
+fn an_unnamed_stove_closes_nothing_even_when_replaced() {
+    let flames = Flames {
+        brazier: Answer::No,
+        other_stove: Answer::No,
+        gas_cooker: Answer::No,
+        water_heater: Answer::No,
+        vents: Answer::Yes,
+        co_alarm: Answer::Yes,
+        flue_checked: Answer::Yes,
+    };
+    for new in [
+        Measure::ElectricHeater,
+        Measure::HeatPump,
+        Measure::FluedHeater,
+    ] {
+        for (stove, refused) in [("", true), ("salamander", false), ("certified", false)] {
+            let (main, todays) = heard(Home {
+                heater: "wood",
+                stove,
+            });
+            let wanted = [new, Measure::CeilingInsulation, Measure::Draughtproofing];
+            let reviewed = judge(main, todays, flames, Some(20.0), &wanted);
+            let closes = reviewed.plan.measures().iter().any(|m| m.may_seal());
+            assert_eq!(closes, !refused, "{stove:?} {new:?}");
+            let named = reviewed.blocked.iter().all(|b| b.1 == Reason::OpenStove);
+            assert!(named, "{:?}", reviewed.blocked);
+        }
+    }
+}
+
+/// What a refusal over a fire asks for is never the last thing the house needs.
+#[test]
+fn a_refusal_over_a_fire_also_names_the_vents() {
+    let [es, en] = NOT_ALONE;
+    assert!(es.contains("rejillas de ventilación permanentes"), "{es}");
+    assert!(en.contains("permanent air vents"), "{en}");
+}
+
+/// The kitchen is never sealed, and neither is a room with a water heater: the
+/// measure says so by its own name, wherever the name is shown.
+#[test]
+fn sealing_gaps_leaves_out_the_rooms_that_need_air() {
+    let sealing = Measure::Draughtproofing;
+    for word in ["menos en la cocina", "calefón"] {
+        assert!(sealing.name_es().contains(word), "{}", sealing.name_es());
+    }
+    for word in ["except in the kitchen", "water heater"] {
+        assert!(sealing.name_en().contains(word), "{}", sealing.name_en());
+    }
 }
 
 /// What a warning protects against: the two extractor warnings forbid the same

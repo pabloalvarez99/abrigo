@@ -10,7 +10,9 @@ flued fire, a CO alarm too. An unanswered question counts as "yes, there is one"
 
 Nothing seals or insulates around today's flued heater unless the household says
 that it and its flue were checked (`flueChecked`; not knowing counts as no), nor
-around a wood stove that is open or not named (`woodStove`).
+around a wood stove that is open or not named (`woodStove`). A plan that replaces
+a named open stove is judged on what replaces it; one that replaces a stove
+nobody has named still closes nothing.
 
 With a gas cooker, planning vents and alarm is not enough: the household must
 say both are already there. "No" or "I don't know" leaves the works refused, with

@@ -39,6 +39,7 @@ pub fn set_wood_stove(
     };
     spec.heater.efficiency = middle;
     spec.open_stove = open;
+    spec.unnamed_stove = known.is_none();
     // The frugal end burns in the best stove, the costly end in the worst.
     for (v, efficiency) in variants.iter_mut().zip([high, middle, low]) {
         v.efficiency = efficiency / middle;
