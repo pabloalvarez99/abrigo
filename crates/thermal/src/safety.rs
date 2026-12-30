@@ -580,10 +580,10 @@ impl Warning {
             }
             Warning::FitCoAlarm => "Pon un detector de monóxido de carbono.",
             Warning::FluedFire => {
-                "Limpia el cañón cada año. Solo si no hay alarma, síntomas ni sospecha de monóxido, deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
+                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
             }
             Warning::FluedFireOpen => {
-                "Limpia el cañón cada año. Solo si no hay alarma, síntomas ni sospecha de monóxido, deja entrar aire. Pon un detector de monóxido de carbono."
+                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
             }
             Warning::NoExtractorFlue => {
                 "No uses extractor de aire ni campana de cocina mientras algo esté quemando: pueden devolver los gases del cañón hacia adentro. Ventila con rejillas permanentes."
@@ -592,7 +592,7 @@ impl Warning {
                 "Para ventilar usa rejillas permanentes, no extractor. La campana de cocina saca vapor, pero no reemplaza la entrada de aire."
             }
             Warning::MoreDamp => {
-                "Ojo: con estos cambios la casa queda más húmeda que hoy, y la humedad trae hongos. Solo si no hay alarma, síntomas ni sospecha de monóxido, ventila cada día. Seca lo que se moje."
+                "Ojo: con estos cambios la casa queda más húmeda que hoy, y la humedad trae hongos. Ventila cada día y seca lo que se moje."
             }
             Warning::DampIfUnvented => {
                 "Si sellas o aíslas sin poner rejillas, la casa quedará más húmeda y pueden salir hongos."
@@ -637,10 +637,10 @@ impl Warning {
             }
             Warning::FitCoAlarm => "Fit a carbon monoxide alarm.",
             Warning::FluedFire => {
-                "Sweep the flue every year. Only if there is no alarm, no symptoms and no suspicion of monoxide, let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
+                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
             }
             Warning::FluedFireOpen => {
-                "Sweep the flue every year. Only if there is no alarm, no symptoms and no suspicion of monoxide, let air in. Fit a carbon monoxide alarm."
+                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."
             }
             Warning::NoExtractorFlue => {
                 "Do not run an extractor fan or cooker hood while anything is burning: it can pull flue gases back inside. Ventilate with permanent vents."
@@ -649,7 +649,7 @@ impl Warning {
                 "Ventilate with permanent vents, not an extractor fan. A cooker hood removes steam but does not replace an air inlet."
             }
             Warning::MoreDamp => {
-                "Careful: with these changes the house ends up damper than today, and damp brings mould. Only if there is no alarm, no symptoms and no suspicion of monoxide, air it daily. Dry what gets wet."
+                "Careful: with these changes the house ends up damper than today, and damp brings mould. Air it daily and dry what gets wet."
             }
             Warning::DampIfUnvented => {
                 "Sealing or insulating without vents will leave the house damper and mould can grow."
@@ -769,14 +769,14 @@ const ROOM_ELECTRIC: Step = Step {
 };
 const ROOM_NO_DRYING: Step = Step {
     id: "room-no-drying",
-    text_es: "No seques ropa dentro de la casa. Si no hay otra, y solo si no hay alarma, síntomas ni sospecha de monóxido, que sea con buena ventilación.",
-    text_en: "Do not dry clothes indoors. If there is no other way, and only if there is no alarm, no symptoms and no suspicion of monoxide, do it with good ventilation.",
+    text_es: "No seques ropa dentro de la casa; si no hay otra, que sea con buena ventilación.",
+    text_en: "Do not dry clothes indoors; if there is no other way, with good ventilation.",
     source_url: VENTILATION_GUIDE,
 };
 const ROOM_AIR_OTHERS: Step = Step {
     id: "room-air-others",
-    text_es: "Solo si no hay alarma, síntomas ni sospecha de monóxido, ventila toda la casa mañana, tarde y noche, también las piezas sin calefacción; con frío, a la hora más templada de cada una.",
-    text_en: "Only if there is no alarm, no symptoms and no suspicion of monoxide, air the whole home morning, afternoon and night, unheated rooms too; in cold weather, at the mildest hour of each.",
+    text_es: "Ventila toda la casa mañana, tarde y noche, también las piezas sin calefacción; con frío, a la hora más templada de cada una.",
+    text_en: "Air the whole home morning, afternoon and night, unheated rooms too; in cold weather, at the mildest hour of each.",
     source_url: VENTILATION_GUIDE,
 };
 const ROOM_MOULD: Step = Step {

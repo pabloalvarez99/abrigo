@@ -6,6 +6,12 @@ export const LEAVE: Text = {
   en: "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place.",
 };
 
+/** Above a list that may ask for air, where the order to leave does not already stand. */
+export const DAY_ONLY: Text = {
+  es: "Esto es para un día normal. Con alarma, síntomas o sospecha de monóxido no te quedes a ventilar: salgan todos ya y, afuera, llamen al 131 y 132.",
+  en: "This is for a normal day. With an alarm, symptoms or any suspicion of monoxide, do not stay to air the house: everyone out now and, outside, call 131 and 132.",
+};
+
 /** What comes once everyone is out. */
 export const STAY_OUT: Text = {
   es: "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise.",

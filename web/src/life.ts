@@ -183,6 +183,9 @@ export function lifeLines(codes: string[], lang: keyof Text): { code: string; te
   return [...first, { code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines];
 }
 
+/** Warnings that go up without the order to leave above them. */
+export const dayLineFor = (codes: string[]): boolean => codes.length > 0 && lifeLines(codes, "es").every((line) => line.code !== FIRST_LINE);
+
 /** Whether this warning is read after the symptoms, which stand in the paragraph above it. */
 export const needsFirstLine = (code: string | undefined, lang: keyof Text): boolean => !!code && !!WARNINGS[code]?.text[lang].includes(SYMPTOMS[lang]);
 

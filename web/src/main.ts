@@ -3,8 +3,8 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { BRAZIER_OUT, FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
-import { LEAVE, STAY_OUT } from "./symptoms";
+import { BRAZIER_OUT, dayLineFor, FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { DAY_ONLY, LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -94,7 +94,8 @@ function showLife(heater: string): void {
   const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
   // The symptoms once, first: said inside each warning, one of them was taller than a phone.
-  const lines = (which: string[]) => lifeLines(which, lang).map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text))).join("");
+  const day = `<p class="day">${dial(DAY_ONLY[lang])}</p>`;
+  const lines = (which: string[]) => (dayLineFor(which) ? day : "") + lifeLines(which, lang).map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text))).join("");
   app.querySelector("#life")!.innerHTML = lines(codes);
   if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
@@ -597,8 +598,9 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     : "";
   // What costs nothing and can be done tonight, in the official words, ahead of anything to buy.
   const tonight = base.steps;
+  const day = `<p class="day">${dial(DAY_ONLY[lang])}</p>`;
   $("#now").innerHTML = tonight.length
-    ? `<div class="now"><h3>${t("today")}</h3>${tonight.map((s) => `<p>${esc(s.text[lang])} <a href="${esc(s.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("")}</div>`
+    ? `<div class="now"><h3>${t("today")}</h3>${day}${tonight.map((s) => `<p>${esc(s.text[lang])} <a href="${esc(s.url)}" rel="noreferrer">${t("guide")}</a></p>`).join("")}</div>`
     : "";
   // Rewriting the same text would make a screen reader read it all again on every tap.
   const box = $("#air");
@@ -652,10 +654,10 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
 <ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", REPLACES.includes(id) ? `<b>${t("retireOld")}</b>` : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
+<p>${t("ill")}</p>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
-<p>${t("ill")}</p>
 <p>${t("quote")}</p>`;
 
   $("#sources").innerHTML = r.sources
