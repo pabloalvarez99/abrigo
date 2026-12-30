@@ -12,14 +12,14 @@ const no = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no"
 export const scenes = {
   asArrived: {},
   // Nothing answered and the works ticked anyway: none of them may be advised.
-  unanswered: { tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
+  unanswered: { unoffered: ["night-curtains", "remove-brazier", "remove-second-stove", "water-heater-outside"], tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   // Santiago, «none of those» and not yet «then what?»: nothing says the home has no flue.
   unnamed: { city: "santiago", heater: "no", rest: "", flames: { ...no, gasCooker: "no" }, tick: ["ceiling-insulation", "draughtproofing"], refused: ["ceiling-insulation", "draughtproofing"] },
   unknownHeater: { heater: "unknown", flames: no },
   flueUnchecked: { heater: "wood", flames: { ...no, flueChecked: "no" }, tick: ["ceiling-insulation"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
   gasHeater: { heater: "lpg", flames: no },
-  brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
+  brazier: { offered: ["remove-brazier"], heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
   waterHeater: { flames: { ...no, waterHeater: "yes" }, tick: ["ceiling-insulation"] },
   gasCooker: { flames: { ...no, gasCooker: "yes" } },
@@ -27,7 +27,7 @@ export const scenes = {
   gasUnsure: { flames: { ...no, gasCooker: "yes", vents: "unknown" }, tick: ["ceiling-insulation"] },
   gasNoAlarm: { flames: { ...no, gasCooker: "yes", vents: "yes", coAlarm: "no" }, tick: ["ceiling-insulation"] },
   draughts: { flames: no, tick: ["draughtproofing"] },
-  works: { flames: no, tick: ["ceiling-insulation", "draughtproofing", "night-curtains", "lower-thermostat"] },
+  works: { offered: ["night-curtains"], flames: no, tick: ["ceiling-insulation", "draughtproofing", "night-curtains", "lower-thermostat"] },
   santiago: { city: "santiago", flames: no, bill: 900000 },
 };
 
@@ -82,6 +82,10 @@ export const texts = [
   // Only on the printed sheet (`sheet`), each in a paragraph of its own.
   { id: "unknown-heater-paper", scene: "unknownHeater", sheet: true, es: "Si no sabes qué estufa tienes, trátala como fuego", en: "If you do not know which heater you have, treat it as a fire" },
   { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
+
+  // Free, for any house with any stove: all that is said before a question is answered.
+  step("asArrived", "air-thrice", "Ventila toda la casa tres veces al día", "Air the whole home"),
+  step("asArrived", "no-drying", "No seques ropa dentro de la casa", "Do not dry clothes indoors"),
 
   // Why a measure is refused: read before its box.
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },

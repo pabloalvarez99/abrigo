@@ -483,12 +483,30 @@ const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-se
 
 const urgency = (code: string) => (URGENCY.indexOf(code) + URGENCY.length + 1) % (URGENCY.length + 1);
 
+/**
+ * Before an answer, nothing that covers a window is offered, and no flame is taken out that nobody
+ * said is there. A class, not `hidden`: every card is still worked out. Says whether something is left
+ * to answer.
+ */
+function offer(scenario: Scenario): boolean {
+  const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
+  // «I do not know» is an answer, taken as the worst: only what is left blank is asked for.
+  const undecided = asked.some((f) => !scenario.flames[f]) || unanswered(scenario.flames, scenario.heater, scenario.rest);
+  for (const card of app.querySelectorAll<HTMLElement>(".measure")) {
+    const id = card.dataset.id!;
+    const flame = REMOVES[id];
+    card.classList.toggle("unsaid", id === "night-curtains" ? undecided : !!flame && (!scenario.flames[flame] || scenario.flames[flame] === "no"));
+  }
+  return undecided;
+}
+
 /** Moves the cards: the three best up top, the rest folded in their groups, best first. */
 function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Result): void {
   // Dangers first, whatever they cost; then the three that yield most.
   // Taking something out goes up top once the person says it is there; until then the warnings cover it.
   const dangers = list.filter((x) => x.worth && x.kind === "safety" && (!REMOVES[x.id] || scenario.flames[REMOVES[x.id]!] === "yes"));
   const best = list.filter((x) => x.worth && x.kind === "saving").slice(0, 3);
+  const undecided = offer(scenario);
   for (const item of list) {
     const card = app.querySelector<HTMLElement>(`[data-id="${item.id}"]`)!;
     const gain: string[] = [];
@@ -518,9 +536,6 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     const up = dangers.includes(item) || best.includes(item);
     app.querySelector(up ? "#top" : `[data-group="${groupOf(item, free)}"]`)!.append(card);
   }
-  const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
-  // «I do not know» is an answer, taken as the worst: only what is left blank is asked for.
-  const undecided = asked.some((f) => !scenario.flames[f]) || unanswered(scenario.flames, scenario.heater, scenario.rest);
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   // Why the house is not to be sealed or insulated, in sight without ticking anything.
   const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);
@@ -567,6 +582,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
     const box = app.querySelector<HTMLInputElement>(`input[value="${measure}"]`)!;
     box.closest("label")!.hidden = scenario.flames[flame] === "no";
   }
+  offer(scenario);
   // The two questions only matter with a gas cooker; what is already there is not offered again.
   const gas = scenario.flames.gasCooker !== "no";
   $("#gas").hidden = !gas;
