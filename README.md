@@ -1,8 +1,8 @@
 # abrigo
 
-**If an alarm sounds, someone feels unwell or you suspect carbon monoxide: everyone get out into the open air now and call 131 and 132.**
+**If an alarm sounds, someone feels unwell or you suspect carbon monoxide: everyone get out into the open air now and call 131 and 132. Anyone who cannot get out, call from where you are.**
 
-**Con alarma, malestar o sospecha de monóxido: salgan todos ya al aire libre y llamen al 131 y 132.**
+**Con alarma, malestar o sospecha de monóxido: salgan todos ya al aire libre y llamen al 131 y 132. Quien no pueda salir, llame desde donde está.**
 
 **In an emergency, call: 131 ambulance, 132 fire brigade (Bomberos), 133 police (Carabineros).** GitHub issues are for problems with the page; nobody reads them right away.
 

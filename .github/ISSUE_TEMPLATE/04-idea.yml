@@ -5,6 +5,10 @@ body:
   - type: markdown
     attributes:
       value: |
+        **Con alarma, malestar o sospecha de monóxido: salgan todos ya al aire libre y llamen al 131 y 132. Quien no pueda salir, llame desde donde está.**
+
+        **If an alarm sounds, someone feels unwell or you suspect carbon monoxide: everyone get out into the open air now and call 131 and 132. Anyone who cannot get out, call from where you are.**
+
         **Ante una emergencia no escribas un issue: llama al 131 (ambulancia), 132 (bomberos) o 133 (Carabineros).** Nadie lee esto al momento.
 
         **In an emergency do not write an issue: call 131 (ambulance), 132 (fire brigade) or 133 (police).** Nobody reads this right away.
