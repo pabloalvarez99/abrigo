@@ -177,6 +177,13 @@ export const LEAVE_NOW: Text = {
   en: "Alarm, anyone ill or suspicion of monoxide: everyone out now. Outside, call 131.",
 };
 
+/** For whoever cannot leave: right under either order, where the jump lands. */
+export const TRAPPED = "trapped";
+export const CANNOT_LEAVE: Text = {
+  es: "¿No puedes salir? Llama ya al 132 desde donde estás. No vuelvan hasta que Bomberos lo autorice.",
+  en: "Cannot get out? Call 132 now from where you are. Do not go back until the fire brigade says you may.",
+};
+
 /**
  * The warnings as the page puts them up. A short order to leave goes first, where every jump lands;
  * then what to do about symptoms, once, in a paragraph of its own.
@@ -186,7 +193,7 @@ export function lifeLines(codes: string[], lang: keyof Text, warned = codes.leng
   if (!warned) return lines;
   const order = codes.includes("co-brazier") ? { code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] } : { code: ORDER_OUT, text: LEAVE_NOW[lang] };
   const symptoms = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
-  return [order, ...(symptoms ? [LEAVE, STAY_OUT].map((part) => ({ code: FIRST_LINE, text: part[lang] })) : []), ...lines];
+  return [order, { code: TRAPPED, text: CANNOT_LEAVE[lang] }, ...(symptoms ? [LEAVE, STAY_OUT].map((part) => ({ code: FIRST_LINE, text: part[lang] })) : []), ...lines];
 }
 
 type Fires = Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer> & { gasCooker?: FlameAnswer };
@@ -214,6 +221,25 @@ export function lifeCodes(flames: Fires, heater: string, stove = "", rest = ""):
     there(flames.otherStove) && "co-second-stove",
     there(flames.gasCooker) && "gas-cooker",
   ].filter((c): c is string => !!c);
+}
+
+type Marked = { flames: Fires & { flueChecked: FlameAnswer }; heater: string; woodStove: string; rest: string };
+
+/** Each question answered so that it warns of nothing. */
+const CALM: Record<string, string> = { brazier: "no", otherStove: "no", waterHeater: "no", gasCooker: "no", heater: "electric", rest: "electric", woodStove: "double", flueChecked: "yes" };
+
+/** Whether the answer to this question has a warning up that answering it calmly would not. */
+export function brings(question: string, marked: Marked): boolean {
+  const calm = CALM[question];
+  if (calm === undefined) return false;
+  const up = ({ flames, heater, woodStove, rest }: Marked) =>
+    [...lifeCodes(flames, heater, woodStove, rest), ...(flueBlocks(flames.flueChecked, heater) ? ["flue-unchecked"] : [])];
+  const other =
+    question === "heater" || question === "rest" || question === "woodStove"
+      ? { ...marked, [question]: calm }
+      : { ...marked, flames: { ...marked.flames, [question]: calm } };
+  const without = up(other);
+  return up(marked).some((code) => !without.includes(code));
 }
 
 /**

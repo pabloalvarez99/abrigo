@@ -601,7 +601,7 @@ impl Warning {
                 "Detrás de cortinas cerradas el vidrio queda más frío y se moja. Ábrelas en la mañana y seca el vidrio."
             }
             Warning::SubsidyExtractor => {
-                "El subsidio térmico exige extractor en cocina y baño. Con algo quemando adentro, un extractor puede devolver los gases a la casa. Antes de postular, y solo si está apagado y frío y no hay alarma, síntomas ni sospecha de monóxido, saca o resuelve lo que quema y díselo a la Entidad Patrocinante."
+                "El subsidio térmico exige extractor en cocina y baño. Con algo quemando adentro, un extractor puede devolver los gases a la casa. Antes de postular, y solo si está apagado y frío y no hay alarma, síntomas ni sospecha de monóxido, saca o resuelve lo que quema y díselo a la Entidad Patrocinante. Lo que va a gas lo desconecta un instalador autorizado."
             }
             Warning::SubsidyExtractorCooker => {
                 "El subsidio térmico exige extractor en cocina y baño. Dile a la Entidad Patrocinante que cocinas con gas: el extractor necesita una entrada de aire permanente para no devolver gases a la casa."
@@ -658,7 +658,7 @@ impl Warning {
                 "Behind closed curtains the glass gets colder and wetter. Open them in the morning and dry the glass."
             }
             Warning::SubsidyExtractor => {
-                "The thermal subsidy requires extractor fans in kitchen and bathroom. With something burning indoors an extractor can pull its gases into the house. Before applying, and only if it is dead and cold and there is no alarm, no symptoms and no suspicion of monoxide, remove or solve what burns and tell the sponsoring entity."
+                "The thermal subsidy requires extractor fans in kitchen and bathroom. With something burning indoors an extractor can pull its gases into the house. Before applying, and only if it is dead and cold and there is no alarm, no symptoms and no suspicion of monoxide, remove or solve what burns and tell the sponsoring entity. Anything on gas is disconnected by a licensed installer."
             }
             Warning::SubsidyExtractorCooker => {
                 "The thermal subsidy requires extractor fans in kitchen and bathroom. Tell the sponsoring entity you cook with gas: the fan needs a permanent air inlet so that it pulls no gases into the house."

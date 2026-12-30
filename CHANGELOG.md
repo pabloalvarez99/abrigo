@@ -7,11 +7,16 @@
 - Whoever cannot get out is told to call 132 from where they are, on screen and
   on paper.
 - Every text that orders something that burns taken out says «off and cold» in
-  the same sentence, the printed sheet included.
+  the same sentence.
 - The brazier's short order starts with embers or a warm brazier, and every
   other carbon monoxide warning opens with a short order to leave.
 - Any answer that brings a warning brings the order to leave onto the screen.
 - The free paraffin steps say when to leave before anything else.
+- Right under the order, on screen and on paper: whoever cannot get out calls
+  132 now from where they are, and nobody goes back until the fire brigade says so.
+- The sheet's line beside a new heater says the old one is not used again. It no
+  longer says to take it out.
+- The subsidy warning says that a licensed installer disconnects anything on gas.
 - The carbon monoxide alarm sounding is now reason enough to leave, with nobody
   ill, and nobody goes back in until the emergency services say so (CPSC).
 - Fainting, not waking up, or only suspecting carbon monoxide are reasons to

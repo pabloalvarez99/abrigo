@@ -21,8 +21,8 @@ test("both forms forget the installer's visit when the heater or the drawing cha
 });
 
 test("the paper says the old heater leaves before the house is closed", () => {
-  expect(STRINGS.es.retireOld).toMatch(/sale de la casa y no se usa más.*no selles ni aísles/);
-  expect(STRINGS.en.retireOld).toMatch(/leaves the house and is not used again.*do not seal or insulate/);
+  expect(STRINGS.es.retireOld).toMatch(/no se usa más, ni las noches más frías/);
+  expect(STRINGS.en.retireOld).toMatch(/is not used again, not even on the coldest nights/);
   expect(page).toContain("REPLACES.includes(id)");
   for (const id of REPLACES) expect(catalog).toContain(`"${id}"`);
   // A heat pump beside the old heater solves nothing: the job is to replace it.

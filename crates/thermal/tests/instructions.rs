@@ -267,6 +267,7 @@ table! { warning_rows, WARNINGS, Warning,
         (Explains, "exige extractor en cocina y baño", "requires extractor fans in kitchen and bathroom"),
         (NoExtractor, "un extractor puede devolver los gases a la casa", "an extractor can pull its gases into the house"),
         (BeforeSubsidy, "saca o resuelve lo que quema y díselo a la Entidad Patrocinante", "remove or solve what burns and tell the sponsoring entity"),
+        (MoveWaterHeater, "Lo que va a gas lo desconecta un instalador autorizado", "Anything on gas is disconnected by a licensed installer"),
     ],
     Warning::SubsidyExtractorCooker => [
         (Explains, "exige extractor en cocina y baño", "requires extractor fans in kitchen and bathroom"),
