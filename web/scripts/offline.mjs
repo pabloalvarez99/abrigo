@@ -66,6 +66,5 @@ async function updates() {
   }
 }
 const updated = await updates();
-note("web-offline", 1);
 console.log(updated ? "update: ok" : "update: FAILED, the page saved is the one of the version before");
 process.exit(ok && dated && updated ? 0 : 1);
