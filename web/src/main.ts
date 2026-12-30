@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { BRAZIER_OUT, FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
@@ -94,7 +94,7 @@ function showLife(heater: string): void {
   const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
   app.querySelector("#life")!.innerHTML = lifeLines(codes, lang)
-    .map(({ code, text }) => (code === FIRST_LINE ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text)))
+    .map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text)))
     .join("");
   if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
@@ -111,8 +111,8 @@ const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-s
 
 /** An answer that brings a warning brings it into view: the question may be a screen below it. */
 function reveal(question: string, answer: string): void {
-  // The brazier's own paragraph orders everyone out even if nobody feels ill, so that one goes on top.
-  if ((question === "brazier" && ["yes", UNKNOWN].includes(answer)) || (question === "heater" && answer === "brazier")) app.querySelector('#life [data-code="co-brazier"]')?.scrollIntoView({ block: "start" });
+  // The brazier's short order goes on top: out, even if nobody feels ill, and both numbers.
+  if ((question === "brazier" && ["yes", UNKNOWN].includes(answer)) || (question === "heater" && answer === "brazier")) app.querySelector(`#life [data-code="${BRAZIER_OUT}"]`)?.scrollIntoView({ block: "start" });
   else if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
   else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
   else if (answer === "yes" || answer === UNKNOWN) {
@@ -208,7 +208,7 @@ function offerRetry(retry: () => void): void {
 }
 
 /** The emergency number, to be tapped. */
-const dial = (text: string) => text.replace("131", '<a href="tel:131">131</a>');
+const dial = (text: string) => text.replace(/\b13[12]\b/g, '<a href="tel:$&">$&</a>');
 
 function header(): string {
   document.documentElement.lang = lang;

@@ -19,8 +19,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-indoors": {
     url: AIR,
     text: {
-      es: `Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida y deja una ventana un poco abierta. ${SYMPTOMS.es}`,
-      en: `Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on and keep a window slightly open. ${SYMPTOMS.en}`,
+      es: `Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida. Si no hay alarma, síntomas ni sospecha de monóxido, deja una ventana un poco abierta mientras la uses. ${SYMPTOMS.es}`,
+      en: `Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on. If there is no alarm, no symptoms and no suspicion of monoxide, keep a window slightly open while you use it. ${SYMPTOMS.en}`,
     },
   },
   "co-brazier": {
@@ -163,6 +163,13 @@ export const WARNINGS: Record<string, { url: string; text: Text }> = { ...LIFE, 
 /** The paragraph of the symptoms, which goes above the warnings that need it. */
 export const FIRST_LINE = "symptoms";
 
+/** The order for a brazier, short enough to be read whole on a phone with large letters. */
+export const BRAZIER_OUT = "brazier-out";
+export const LEAVE_BRAZIER: Text = {
+  es: "Si el brasero está encendido o con brasas, suena el detector o alguien se siente mal: salgan todos ya, sin sacarlo, y desde afuera llamen al 131 y al 132.",
+  en: "If the brazier is lit or has embers, the alarm sounds or anyone feels ill: everyone out now, leave it where it is, and from outside call 131 and 132.",
+};
+
 /**
  * The warnings as the page puts them up: what to do about symptoms once, first and in a paragraph of
  * its own. Said inside each one, a single warning was taller than a phone.
@@ -170,7 +177,9 @@ export const FIRST_LINE = "symptoms";
 export function lifeLines(codes: string[], lang: keyof Text): { code: string; text: string }[] {
   const lines = codes.map((code) => ({ code, text: WARNINGS[code]!.text[lang].replace(SYMPTOMS[lang], "").trim() }));
   const needed = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
-  return needed ? [{ code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines] : lines;
+  if (!needed) return lines;
+  const first = codes.includes("co-brazier") ? [{ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] }] : [];
+  return [...first, { code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines];
 }
 
 /** Whether this warning is read after the symptoms, which stand in the paragraph above it. */

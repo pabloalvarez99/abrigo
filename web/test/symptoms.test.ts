@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { STRINGS } from "../src/i18n";
-import { LIFE, lifeLines, OPEN_STOVE, WARNINGS } from "../src/life";
+import { BRAZIER_OUT, LEAVE_BRAZIER, LIFE, lifeLines, OPEN_STOVE, WARNINGS } from "../src/life";
 import { SYMPTOMS } from "../src/symptoms";
 
 test("whoever names a symptom says one thing, and it starts by leaving", () => {
@@ -45,13 +45,25 @@ test("whoever named an open stove is told not to sleep with it on, with no condi
 test("the page says the symptoms once, first, and loses no word of any warning", () => {
   for (const lang of ["es", "en"] as const) {
     const lines = lifeLines(["co-indoors", "co-brazier", "co-second-stove"], lang).map((l) => l.text);
-    expect(lines.filter((text) => text.includes(SYMPTOMS[lang]))).toEqual([lines[0]]);
+    expect(lines.filter((text) => text.includes(SYMPTOMS[lang]))).toEqual([lines[1]]);
     for (const code of Object.keys(WARNINGS)) {
-      const said = lifeLines([code], lang).map((l) => l.text);
+      const said = lifeLines([code], lang).filter((l) => l.code !== BRAZIER_OUT).map((l) => l.text);
       expect(said.join(" ").split(" ").sort()).toEqual(WARNINGS[code]!.text[lang].split(" ").sort());
       // Longer than this did not fit on a phone's screen.
       for (const text of said) expect(text.length, `${lang} ${code}`).toBeLessThan(440);
     }
+  }
+});
+
+test("a brazier is met with one short order: out, for embers, alarm or symptoms, and both numbers", () => {
+  for (const lang of ["es", "en"] as const) {
+    const [first, second] = lifeLines(["co-brazier"], lang);
+    expect(first).toEqual({ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] });
+    expect(second!.text).toBe(SYMPTOMS[lang]);
+    expect(first!.text).toMatch(/131.*132/);
+    expect(first!.text).toMatch(/brasas.*detector.*se siente mal.*sin sacarlo|embers.*alarm.*feels ill.*leave it/);
+    expect(first!.text.length).toBeLessThan(170);
+    expect(lifeLines(["co-indoors"], lang)[0]!.text).toBe(SYMPTOMS[lang]);
   }
 });
 

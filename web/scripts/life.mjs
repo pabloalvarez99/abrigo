@@ -89,8 +89,9 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     if (name === "brazier" || name === "otherStove" || value === "brazier") {
       await run(set(name, name === "heater" ? "electric" : "no"));
       const first = await run(`(()=>{document.documentElement.style.fontSize='200%';document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
-        const r=document.querySelector('#life [data-code="${name === "otherStove" ? "symptoms" : "co-brazier"}"]').getBoundingClientRect();document.documentElement.style.fontSize='';return [Math.round(r.top),innerHeight]})()`);
-      if (!(first[0] >= -1 && first[0] < first[1] / 2)) failures.push(`engine ${engine}: ${name}=${value} with large letters leaves the evacuation off the screen: ${first}`);
+        const r=document.querySelector('#life [data-code="${name === "otherStove" ? "symptoms" : "brazier-out"}"]').getBoundingClientRect();document.documentElement.style.fontSize='';return [Math.round(r.top),innerHeight,Math.round(r.bottom)]})()`);
+      // The brazier's order is seen whole, down to both numbers.
+      if (!(first[0] >= -1 && first[0] < first[1] / 2) || (name !== "otherStove" && first[2] > first[1])) failures.push(`engine ${engine}: ${name}=${value} with large letters leaves the evacuation off the screen: ${first}`);
     }
     if (name === "woodStove" || name === "flueChecked") await run(set(name, ""));
     else if (name !== "heater") await run(set(name, "no"));
