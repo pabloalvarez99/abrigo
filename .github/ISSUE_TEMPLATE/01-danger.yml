@@ -7,6 +7,10 @@ body:
       value: |
         **Ante una emergencia no escribas un issue: llama al 131 (ambulancia), 132 (bomberos) o 133 (Carabineros).** Nadie lee esto al momento.
 
+        **Con alarma, malestar o sospecha de monóxido: salgan todos ya al aire libre y llamen al 131 y 132.**
+
+        **If an alarm sounds, someone feels unwell or you suspect carbon monoxide: everyone get out into the open air now and call 131 and 132.**
+
         **In an emergency do not write an issue: call 131 (ambulance), 132 (fire brigade) or 133 (police).** Nobody reads this right away.
 
         Esto es público: no escribas nombres, teléfonos, correos ni direcciones.
@@ -16,7 +20,7 @@ body:
     id: shown
     attributes:
       label: "¿Qué muestra hoy? / What does it show now?"
-      description: "Texto exacto y qué respondiste sobre la casa y la calefacción. Exact wording and what you answered about the home and the heating."
+      description: "Texto exacto y solo las respuestas necesarias para repetirlo, sin datos que identifiquen la casa (ejemplo: estufa a parafina sin salida de gases, Temuco). Exact wording and only the answers needed to reproduce it, nothing that identifies the home (example: unflued kerosene heater, Temuco)."
     validations:
       required: true
   - type: textarea

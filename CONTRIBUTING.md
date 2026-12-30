@@ -8,8 +8,9 @@ Issues and pull requests are welcome.
 ./ci.sh
 ```
 
-It is every check there is, and GitHub Actions runs the same file. It needs
-rustup, Python 3, Node 22 and Chromium or Google Chrome (`CHROME=/path` if it is
+It is the local run of the gate; GitHub Actions runs the same file in parts.
+Miri runs apart (`scripts/miri.sh`). It needs
+rustup, Python 3, Node 22, `curl` and Chromium or Google Chrome (`CHROME=/path` if it is
 not on `PATH`). The first run downloads the BESTEST reference files. See the
 [README](README.md) for running the page.
 

@@ -1,5 +1,13 @@
 # abrigo
 
+**If an alarm sounds, someone feels unwell or you suspect carbon monoxide: everyone get out into the open air now and call 131 and 132.**
+
+**Con alarma, malestar o sospecha de monóxido: salgan todos ya al aire libre y llamen al 131 y 132.**
+
+**In an emergency, call: 131 ambulance, 132 fire brigade (Bomberos), 133 police (Carabineros).** GitHub issues are for problems with the page; nobody reads them right away.
+
+**Ante una emergencia, llama: 131 ambulancia, 132 Bomberos, 133 Carabineros.** Los issues de GitHub son para problemas de la página; nadie los lee al momento.
+
 Where your home loses its heat, and what to fix first.
 
 Early development. [En español](#en-español).
@@ -30,11 +38,11 @@ npm ci
 npm run dev   # http://127.0.0.1:5173
 ```
 
-`./ci.sh` runs every check; [CONTRIBUTING.md](CONTRIBUTING.md) says what it needs.
+`./ci.sh` is the local run of the gate; [CONTRIBUTING.md](CONTRIBUTING.md) says what it needs.
 
 ## How to help
 
-[Open an issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): the first form is for anything that could harm someone. In an emergency do not write an issue: call 131, 132 or 133. If you write code: [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
+[Open an issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): the “Peligro / Wrong or dangerous advice” form is for anything that could harm someone. Issues are for problems with the page, not for emergencies. If you write code: [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
 
 ## How far to trust it
 
@@ -61,11 +69,13 @@ para casas de Santiago, Concepción, Temuco, Puerto Montt y Coyhaique, en
 desarrollo temprano. Dices cómo es la casa y con qué calientas; muestra qué hacer
 gratis hoy, qué trabajos hacer primero y una hoja para el maestro. No mide nada
 en tu casa, ni la temperatura ni el monóxido de carbono. Sus cifras son
-estimaciones con margen y no reemplazan a un instalador. Cuánto creerle, en
+estimaciones con margen para una noche fría de un invierno típico, no para esta
+noche, y no reemplazan a un instalador. Cuánto creerle, en
 inglés: [How far to trust it](#how-far-to-trust-it).
 
-[Abre un issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): el primero del formulario es para lo que puede dañar a alguien. Ante una emergencia no escribas un issue: llama al 131, 132 o 133. Si programas: [guía para aportar](CONTRIBUTING.md) y [código de conducta](CODE_OF_CONDUCT.md).
+[Abre un issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): el formulario «Peligro» es para lo que puede dañar a alguien. Los issues son para problemas de la página, no para emergencias. Si programas: [guía para aportar](CONTRIBUTING.md) y [código de conducta](CODE_OF_CONDUCT.md).
 
 ## License
 
-MIT
+Code: [MIT](LICENSE). The [code of conduct](CODE_OF_CONDUCT.md) is adapted from the
+Contributor Covenant 2.1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
