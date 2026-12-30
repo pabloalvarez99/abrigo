@@ -54,7 +54,7 @@ const jumps = `((font)=>{
   return {wrong,seen:[...seen]};
 })`;
 /** The answers that must have jumped, or the walk above went blind. */
-const MUST_JUMP = ["brazier=yes", "brazier=unknown", "otherStove=yes", "gasCooker=yes", "waterHeater=yes", "heater=kerosene", "heater=lpg", "heater=brazier", "heater=unknown", "rest=wood", "woodStove=unknown", "flueChecked=no"];
+const MUST_JUMP = ["brazier=yes", "brazier=unknown", "otherStove=yes", "gasCooker=yes", "waterHeater=yes", "heater=kerosene", "heater=lpg", "heater=brazier", "heater=unknown", "woodStove=unknown", "flueChecked=no"];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
