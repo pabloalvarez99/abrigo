@@ -166,8 +166,8 @@ export const FIRST_LINE = "symptoms";
 /** The order for a brazier, short enough to be read whole on a phone with large letters. */
 export const BRAZIER_OUT = "brazier-out";
 export const LEAVE_BRAZIER: Text = {
-  es: "Si el brasero está encendido o con brasas, suena el detector o alguien se siente mal: salgan todos ya, sin sacarlo, y desde afuera llamen al 131 y al 132.",
-  en: "If the brazier is lit or has embers, the alarm sounds or anyone feels ill: everyone out now, leave it where it is, and from outside call 131 and 132.",
+  es: "Brasero encendido o con brasas, alarma o malestar: salgan todos ya, sin sacarlo. Afuera, llamen al 131 y al 132.",
+  en: "Brazier lit or with embers, alarm sounding or anyone ill: everyone out now, leave it there. Outside, call 131 and 132.",
 };
 
 /**
