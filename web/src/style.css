@@ -142,4 +142,6 @@ a { color: inherit; }
 #stove p, #flue p { font-size: .9em; }
 #stove[hidden], #flue[hidden] { display: none; }
 .ill { flex-basis: 100%; margin: .4rem 0 0; }
+/* On a small phone leaving and the number to call fit the first screen, whatever the font. */
+@media (max-width: 24rem) { h1 { font-size: 1.3rem; margin-top: .3rem; } .ill { line-height: 1.25; } }
 #rest-ask[hidden], #stove-early[hidden], #flue[hidden], #gas[hidden] { display: none; }
