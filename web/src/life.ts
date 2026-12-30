@@ -105,7 +105,7 @@ const SOLVES = ["remove-brazier", "remove-second-stove", "water-heater-outside",
  * confirmed, no ticked box solves anything), and a heater nobody has named is a flued one nobody
  * has checked. `usual` is the city's most common heater, which the figures assume meanwhile.
  */
-export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T {
+export function forEngine<T extends { heater: string; rest: string; woodStove?: string; flames: Record<string, FlameAnswer>; measures: string[] }>(scenario: T, usual: string): T & { heaterSaid: boolean } {
   const noStove = stoveMissing(scenario.heater, scenario.rest, scenario.flames["flueChecked"] ?? "", scenario.woodStove ?? "");
   const missing = noStove || unanswered(scenario.flames as Parameters<typeof unanswered>[0], scenario.heater, scenario.rest);
   const flames = Object.fromEntries(Object.entries(scenario.flames).map(([k, v]) => [k, v || "unknown"])) as Record<string, FlameAnswer>;
@@ -137,7 +137,8 @@ export function forEngine<T extends { heater: string; rest: string; woodStove?: 
     delete flames["flueChecked"];
     woodStove = null;
   } else if (scenario.heater === NONE && scenario.rest === "electric" && !scenario.flames["flueChecked"]) delete flames["flueChecked"];
-  return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove };
+  // The list of steps must know that `heater` is only what the figures assume.
+  return { ...scenario, heater, flames: flames as T["flames"], measures, woodStove, heaterSaid: !!scenario.heater };
 }
 
 /** Whether some question about fire indoors still has no answer. */

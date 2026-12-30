@@ -69,6 +69,15 @@ for (const [screen, width, height, mobile] of [["phone", 360, 780, true], ["desk
         if (advised) failures.push(`${screen} ${lang} ${name}: ${id} is advised`);
       }
       await run("for (const d of document.querySelectorAll('details')) d.open = true");
+      // Looked at with every fold open. `unoffered`: a card that covers, or takes out a flame nobody
+      // named. `offered`: what must be there once answered, or a card hidden for good would pass.
+      for (const [ids, wanted] of [[scene.unoffered ?? [], false], [scene.offered ?? [], true]]) {
+        for (const id of ids) {
+          checked++;
+          const shown = await run(`!!document.querySelector('.measure[data-id="${id}"]')?.checkVisibility()`);
+          if (shown !== wanted) failures.push(`${screen} ${lang} ${name}: ${id} is ${shown ? "offered" : "not offered"}`);
+        }
+      }
       for (const entry of here) await look(entry, "");
     }
     close();
