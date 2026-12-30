@@ -85,6 +85,13 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     const all = seen.map((p) => p.text).join(" ");
     if (!words.test(all)) failures.push(`engine ${engine}: ${name}=${value} showed nothing at once`);
     else if (!seen.some((p) => p.shown && /131|SENAPRED|gas|calefón|water heater|estufa|heater|flue/i.test(p.text))) failures.push(`engine ${engine}: ${name}=${value} is off the screen`);
+    // With large letters both paragraphs do not fit: the one on the screen is leaving the house.
+    if (name === "brazier" || name === "otherStove") {
+      await run(set(name, "no"));
+      const first = await run(`(()=>{document.documentElement.style.fontSize='200%';document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
+        const r=document.querySelector('#life [data-code="symptoms"]').getBoundingClientRect();document.documentElement.style.fontSize='';return [Math.round(r.top),innerHeight]})()`);
+      if (!(first[0] >= -1 && first[0] < first[1] / 2)) failures.push(`engine ${engine}: ${name}=${value} with large letters leaves the evacuation off the screen: ${first}`);
+    }
     if (name === "woodStove" || name === "flueChecked") await run(set(name, ""));
     else if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));

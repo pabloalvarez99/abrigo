@@ -196,7 +196,7 @@ fn an_unknown_heater_seals_nothing_and_keeps_its_warnings() {
     assert!(refusal.contains(UNKNOWN), "{refusal}");
     let said = warnings(&reply);
     for wanted in [
-        "Si hay un brasero encendido adentro, salgan todos",
+        "Si hay un brasero encendido o con brasas adentro, salgan todos",
         "Pon un detector de monóxido",
     ] {
         assert!(said.contains(wanted), "{wanted}: {said}");

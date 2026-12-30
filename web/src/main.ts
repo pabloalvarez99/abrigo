@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
@@ -113,7 +113,12 @@ const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-s
 function reveal(question: string, answer: string): void {
   if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
   else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
-  else if (answer === "yes" || answer === UNKNOWN) app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
+  else if (answer === "yes" || answer === UNKNOWN) {
+    // Leaving the house is read before how to use the stove: the view starts at the symptoms.
+    const first = needsFirstLine(WARNS[question], lang) && app.querySelector(`#life [data-code="${FIRST_LINE}"]`);
+    if (first) first.scrollIntoView({ block: "start" });
+    else app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
+  }
 }
 
 /** Every heater, by the names of the catalog, for when there is no engine to ask. */

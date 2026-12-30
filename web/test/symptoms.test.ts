@@ -67,5 +67,7 @@ test("airing a second stove never comes before leaving a house with carbon monox
     const text = LIFE["co-second-stove"]!.text[lang];
     expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
     expect(text.indexOf(air)).toBeGreaterThan(SYMPTOMS[lang].length);
+    // Read by itself, with the symptoms above the screen, it still says when it does not hold.
+    expect(lifeLines(["co-second-stove"], lang).at(-1)!.text).toMatch(/^(Si no hay alarma, síntomas ni sospecha|If there is no alarm, no symptoms and no suspicion)/);
   }
 });

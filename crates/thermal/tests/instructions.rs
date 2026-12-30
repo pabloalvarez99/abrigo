@@ -186,7 +186,7 @@ table! { warning_rows, WARNINGS, Warning,
         (RelightChecked, "ni enciendan el aparato hasta que un técnico lo revise", "do not light the appliance until a technician has checked it"),
     ],
     Warning::Brazier => [
-        (GetOut, "Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal", "If a brazier is lit indoors, everyone get out even if nobody feels ill"),
+        (GetOut, "Si hay un brasero encendido o con brasas adentro, salgan todos aunque nadie se sienta mal", "If a brazier is lit or has embers indoors, everyone get out even if nobody feels ill"),
         (Call132, "llamen a Bomberos (132)", "call the fire brigade (132)"),
         (GetOut, "no entres a sacarlo", "do not go in to move it"),
         (StayOut, "ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice", "nor go back once it has cooled, until the fire brigade says you may"),
@@ -208,7 +208,7 @@ table! { warning_rows, WARNINGS, Warning,
         (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
         (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
         (RelightChecked, "ni enciendan el aparato hasta que un técnico lo revise", "do not light the appliance until a technician has checked it"),
-        (Explains, "Si nada de eso pasa y usas otra estufa a gas, parafina, leña o pellet", "If none of that is so and you use another gas, paraffin, wood or pellet stove"),
+        (Explains, "Si no hay alarma, síntomas ni sospecha de monóxido y usas otra estufa a gas, parafina, leña o pellet", "If there is no alarm, no symptoms and no suspicion of monoxide and you use another gas, paraffin, wood or pellet stove"),
         (Ventilate, "ventila mientras esté encendida", "air the room while it is on"),
     ],
     Warning::WaterHeater => [
@@ -359,11 +359,24 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
             ),
             (Call131, "llamen al 131", "call 131"),
         ],
-        "other-paraffin-outside" => &[(
-            ParaffinOutside,
-            "enciéndela, apágala y cárgala fuera de la casa",
-            "light, put out and refill it outside",
-        )],
+        "other-paraffin-outside" => &[
+            (
+                ParaffinOutside,
+                "enciéndela, apágala y cárgala fuera de la casa",
+                "light, put out and refill it outside",
+            ),
+            (
+                AlarmIsEnough,
+                "Si suena el detector, alguien se siente mal",
+                "If the alarm sounds, anyone feels ill",
+            ),
+            (
+                GetOut,
+                "sospechas que hay monóxido, no te quedes a sacarla: salgan todos",
+                "you suspect carbon monoxide, do not stay to carry it out: everyone get out",
+            ),
+            (Call131, "llamen al 131", "call 131"),
+        ],
         "paraffin-refill-outside" => &[(
             ParaffinOutside,
             "Cárgala afuera, con calma, y nunca encendida",
@@ -562,8 +575,8 @@ fn the_brazier_job_says_what_to_do_when_it_is_lit() {
         Measure::RemoveBrazier.name_es(),
         Measure::RemoveBrazier.name_en(),
     );
-    assert!(es.contains("si está encendido, salgan todos, llamen al 132"));
-    assert!(en.contains("if it is lit, everyone get out, call 132"));
+    assert!(es.contains("solo si está apagado y frío: si está encendido, tiene brasas o no lo sabes, salgan todos, llamen al 132"));
+    assert!(en.contains("only if it is dead and cold: if it is lit, has embers or you do not know, everyone get out, call 132"));
     assert!(!es.contains("si ya estaba apagado"));
     assert!(!en.contains("if it was already"));
 }

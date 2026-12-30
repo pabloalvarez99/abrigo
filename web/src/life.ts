@@ -26,15 +26,15 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-brazier": {
     url: "https://www.senapred.gob.cl/invierno/",
     text: {
-      es: `${SYMPTOMS.es} Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
-      en: `${SYMPTOMS.en} If a brazier is lit indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
+      es: `${SYMPTOMS.es} Si hay un brasero encendido o con brasas adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
+      en: `${SYMPTOMS.en} If a brazier is lit or has embers indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
     },
   },
   "co-second-stove": {
     url: AIR,
     text: {
-      es: `${SYMPTOMS.es} Si nada de eso pasa y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila mientras esté encendida.`,
-      en: `${SYMPTOMS.en} If none of that is so and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room while it is on.`,
+      es: `${SYMPTOMS.es} Si no hay alarma, síntomas ni sospecha de monóxido y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila mientras esté encendida.`,
+      en: `${SYMPTOMS.en} If there is no alarm, no symptoms and no suspicion of monoxide and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room while it is on.`,
     },
   },
   "gas-cooker": {
@@ -172,6 +172,9 @@ export function lifeLines(codes: string[], lang: keyof Text): { code: string; te
   const needed = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
   return needed ? [{ code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines] : lines;
 }
+
+/** Whether this warning is read after the symptoms, which stand in the paragraph above it. */
+export const needsFirstLine = (code: string | undefined, lang: keyof Text): boolean => !!code && !!WARNINGS[code]?.text[lang].includes(SYMPTOMS[lang]);
 
 type Fires = Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer> & { gasCooker?: FlameAnswer };
 
