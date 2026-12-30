@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { STRINGS } from "../src/i18n";
 import { WARNINGS } from "../src/life";
 import { beforeScript } from "../src/nojs";
+import { LEAVE } from "../src/symptoms";
 
 const html = beforeScript();
 const table = readFileSync(new URL("../../crates/thermal/tests/instructions.rs", import.meta.url), "utf8");
@@ -18,8 +19,9 @@ describe("the page before its script", () => {
     const said = [...block(lang).matchAll(/<p>(?!<a href="#en")([\s\S]*?)<\/p>/g)].map((m) => words(m[1]!.replace(/ <a href="https:[^>]*>[^<]*<\/a>$/, "")));
     const { emergency, monoxide } = STRINGS[lang];
     const warnings = Object.keys(WARNINGS).map((code) => WARNINGS[code]!.text[lang]);
-    expect(said.slice(0, 2)).toEqual([emergency, monoxide]);
-    expect([...said.slice(2)].sort()).toEqual(warnings.sort());
+    expect(said.slice(0, 2)).toEqual([LEAVE[lang], monoxide]);
+    expect(`${said[0]} ${said[2]}`).toBe(emergency);
+    expect([...said.slice(3)].sort()).toEqual(warnings.sort());
     expect(block(lang)).toContain('<a href="tel:131">131</a>');
     for (const code of Object.keys(WARNINGS)) expect(block(lang)).toContain(`href="${WARNINGS[code]!.url}"`);
   });

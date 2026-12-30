@@ -3,7 +3,7 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -88,14 +88,16 @@ const whyNot = (reason: string): string => (noStove() ? `${reason} ${whichStove(
 
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const say = (code: string) => `<p data-code="${code}">${esc(WARNINGS[code]!.text[lang])} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
+  const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
   const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
-  app.querySelector("#life")!.innerHTML = codes.map(say).join("");
+  app.querySelector("#life")!.innerHTML = lifeLines(codes, lang)
+    .map(({ code, text }) => (code === FIRST_LINE ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text)))
+    .join("");
   if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
-  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(WARNINGS).map(say).join("")}<p>${dial(t("emergency"))}</p>`;
+  const all = () => `<p><b>${t("monoxide")}</b></p>${Object.keys(WARNINGS).map((code) => say(code)).join("")}<p>${dial(t("emergency"))}</p>`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";

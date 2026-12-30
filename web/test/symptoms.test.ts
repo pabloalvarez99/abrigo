@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { STRINGS } from "../src/i18n";
-import { LIFE, OPEN_STOVE, WARNINGS } from "../src/life";
+import { LIFE, lifeLines, OPEN_STOVE, WARNINGS } from "../src/life";
 import { SYMPTOMS } from "../src/symptoms";
 
 test("whoever names a symptom says one thing, and it starts by leaving", () => {
@@ -40,4 +40,17 @@ test("airing while cooking never means the hood beside a lit stove", () => {
 test("whoever named an open stove is told not to sleep with it on, with no condition", () => {
   expect(OPEN_STOVE.text.es).toContain("a la pieza. No duermas con ella encendida.");
   expect(OPEN_STOVE.text.en).toContain("into the room. Do not sleep with it on.");
+});
+
+test("the page says the symptoms once, first, and loses no word of any warning", () => {
+  for (const lang of ["es", "en"] as const) {
+    const lines = lifeLines(["co-indoors", "co-brazier", "co-second-stove"], lang).map((l) => l.text);
+    expect(lines.filter((text) => text.includes(SYMPTOMS[lang]))).toEqual([lines[0]]);
+    for (const code of Object.keys(WARNINGS)) {
+      const said = lifeLines([code], lang).map((l) => l.text);
+      expect(said.join(" ").split(" ").sort()).toEqual(WARNINGS[code]!.text[lang].split(" ").sort());
+      // Longer than this did not fit on a phone's screen.
+      for (const text of said) expect(text.length, `${lang} ${code}`).toBeLessThan(440);
+    }
+  }
 });

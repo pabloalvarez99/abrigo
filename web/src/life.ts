@@ -160,6 +160,19 @@ export const flueAfter = (flueChecked: FlameAnswer, before: string, now: string)
 /** Every warning the page can put up by itself, by code. */
 export const WARNINGS: Record<string, { url: string; text: Text }> = { ...LIFE, "co-open": OPEN_STOVE, "co-unknown": UNKNOWN_STOVE };
 
+/** The paragraph of the symptoms, which goes above the warnings that need it. */
+export const FIRST_LINE = "symptoms";
+
+/**
+ * The warnings as the page puts them up: what to do about symptoms once, first and in a paragraph of
+ * its own. Said inside each one, a single warning was taller than a phone.
+ */
+export function lifeLines(codes: string[], lang: keyof Text): { code: string; text: string }[] {
+  const lines = codes.map((code) => ({ code, text: WARNINGS[code]!.text[lang].replace(SYMPTOMS[lang], "").trim() }));
+  const needed = codes.some((code) => WARNINGS[code]!.text[lang].includes(SYMPTOMS[lang]));
+  return needed ? [{ code: FIRST_LINE, text: SYMPTOMS[lang] }, ...lines] : lines;
+}
+
 type Fires = Record<"brazier" | "otherStove" | "waterHeater", FlameAnswer> & { gasCooker?: FlameAnswer };
 
 /**

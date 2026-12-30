@@ -354,7 +354,7 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Si está encendido, salgan todos al aire libre sin tocarlo, aunque nadie se sienta mal; si suena el detector o alguien está mal, llamen al 131. Sácalo solo cuando esté apagado y frío.",
+                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Si está encendido, salgan todos sin tocarlo, aunque nadie se sienta mal, y llamen al 132. Sácalo solo apagado y frío.",
                     " ",
                     not_alone_es!(),
                     " Si no tienes brasero, respóndelo."
@@ -419,7 +419,7 @@ impl Reason {
             }
             Reason::Brazier => {
                 concat!(
-                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. If it is lit, everyone get out into the open air without touching it, even if nobody feels ill; if the alarm sounds or anyone is ill, call 131. Take it out only once it is dead and cold.",
+                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. If it is lit, everyone get out without touching it, even if nobody feels ill, and call 132. Take it out only once dead and cold.",
                     " ",
                     not_alone_en!(),
                     " If you have no brazier, say so."

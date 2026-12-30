@@ -290,8 +290,9 @@ table! { reason_rows, REASONS, Reason,
     ],
     Reason::Brazier => [
         (Explains, "Un brasero adentro puede matar", "A brazier indoors can kill"),
-        (GetOut, "salgan todos y llamen al 131, sin tocar el brasero", "everyone get out and call 131, without touching the brazier"),
-        (NoBrazierIndoors, "Si no, sácalo", "If not, take it out"),
+        (GetOut, "salgan todos sin tocarlo, aunque nadie se sienta mal", "everyone get out without touching it, even if nobody feels ill"),
+        (Call132, "llamen al 132", "call 132"),
+        (NoBrazierIndoors, "Sácalo solo apagado y frío", "Take it out only once dead and cold"),
         (Explains, "Si no tienes brasero, respóndelo", "If you have no brazier, say so"),
         (Ventilate, "Eso solo no basta para sellar ni aislar: también hacen falta rejillas de ventilación permanentes", "That alone is not enough to seal or insulate: permanent air vents are needed too"),
     ],
@@ -409,8 +410,8 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
         )],
         "room-air-others" => &[(
             Ventilate,
-            "Ventila toda la casa tres veces al día",
-            "Air the whole home three times a day",
+            "Ventila toda la casa mañana, tarde y noche",
+            "Air the whole home morning, afternoon and night",
         )],
         "room-mould" => &[(
             Damp,
