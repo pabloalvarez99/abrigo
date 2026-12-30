@@ -43,8 +43,8 @@ for (const lang of ["es", "en"]) {
         font: parseFloat(getComputedStyle(document.documentElement).fontSize),
         page: document.documentElement.scrollWidth,
         // The line for a normal day: whole, and below the order to leave at the top, which it cannot push down.
-        days: [...document.querySelectorAll(".day")].filter((e) => !e.closest("details, .onpaper")).map((e) => ({
-          whole: e.checkVisibility() && e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1,
+        days: [...document.querySelectorAll(".day")].filter((e) => !e.closest("details, .onpaper") && e.checkVisibility()).map((e) => ({
+          whole: e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1,
           below: !!(document.querySelector("header .ill").compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING),
           height: Math.round(e.getBoundingClientRect().height),
         })),
@@ -57,6 +57,7 @@ for (const lang of ["es", "en"]) {
     if (seen.font < 32) failures.push(`${lang} ${name}: text was not enlarged (${seen.font} px)`);
     if (seen.alphabet < 1400) failures.push(`${lang} ${name}: no wide font here (alphabet ${seen.alphabet} px at 100 px)`);
     if (name === "asArrived" && !seen.days.length) failures.push(`${lang} ${name}: no line for a normal day`);
+    if (seen.days.length > 1) failures.push(`${lang} ${name}: the line for a normal day is said twice`);
     for (const day of seen.days) if (!day.whole || !day.below) failures.push(`${lang} ${name}: the line for a normal day is ${day.whole ? "above the order to leave" : "cut"}`);
     if (seen.days.length) console.log(`${lang} ${name}: the line for a normal day is ${seen.days.map((d) => d.height).join(" and ")} px of 640`);
     if (seen.page > width) failures.push(`${lang} ${name}: page is ${seen.page} px wide in ${width}: ${seen.out.join(" ")}`);

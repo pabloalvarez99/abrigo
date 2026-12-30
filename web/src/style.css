@@ -135,6 +135,8 @@ a { color: inherit; }
 /* Read whole on a small phone with letters at 200 %, down to both numbers. */
 #life [data-code="brazier-out"] { line-height: 1.2; }
 .day { font-weight: 700; line-height: 1.25; }
+/* The same line right above, over the warnings: once is enough. */
+#life:has(> .day) + #unasked:empty + #now .day { display: none; }
 #unasked:not(:empty) { border: 1px solid currentColor; border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
 #unasked .onpaper { display: none; }
 @media print { #unasked .onpaper { display: block; } }

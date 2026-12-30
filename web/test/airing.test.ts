@@ -50,3 +50,7 @@ test("each list of the page puts the line, or the order to leave, before its adv
   expect(ill).toBeGreaterThan(0);
   expect(ill).toBeLessThan(dangers);
 });
+
+test("the free steps do not say the line again right under the same one", () => {
+  expect(read("../src/style.css")).toContain("#life:has(> .day) + #unasked:empty + #now .day { display: none; }");
+});
