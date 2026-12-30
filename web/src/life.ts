@@ -26,8 +26,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-brazier": {
     url: "https://www.senapred.gob.cl/invierno/",
     text: {
-      es: `Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». ${SYMPTOMS.es}`,
-      en: `If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. ${SYMPTOMS.en}`,
+      es: `${SYMPTOMS.es} Si nadie está mal ni suena el detector, saca el brasero de la casa. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
+      en: `${SYMPTOMS.en} If nobody is ill and no alarm sounds, take the brazier out of the house. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
     },
   },
   "co-second-stove": {
@@ -40,8 +40,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "gas-cooker": {
     url: AIR,
     text: {
-      es: "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
-      en: "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open.",
+      es: "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si hay una estufa o un calefón encendido, no uses la campana, porque puede devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
+      en: "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove or a water heater is on, do not use the cooker hood, because it can pull their gases back into the house. Never seal the kitchen: leave its vents and gaps open.",
     },
   },
   "co-water-heater": {
@@ -60,8 +60,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
 export const OPEN_STOVE: { url: string; text: Text } = {
   url: "https://webarchive.library.unt.edu/web/20121007172004/http://www.epa.gov/iaq/homes/hip-backdrafting.html",
   text: {
-    es: `Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. ${SYMPTOMS.es}`,
-    en: `A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. ${SYMPTOMS.en}`,
+    es: `Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. No duermas con ella encendida. Si no has dicho qué estufa es, cuéntala como una de estas. ${SYMPTOMS.es}`,
+    en: `A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. Do not sleep with it on. If you have not said which stove yours is, count it as one of these. ${SYMPTOMS.en}`,
   },
 };
 

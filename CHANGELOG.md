@@ -4,6 +4,15 @@
 
 ### Carbon monoxide: everyone leaves first, and an unnamed stove closes nothing
 
+- The carbon monoxide alarm sounding is now reason enough to leave, with nobody
+  ill, and nobody goes back in until the emergency services say so (CPSC).
+- With a brazier lit, «take it out» came before «everyone out». Leaving is first
+  now; the brazier is moved only if nobody is ill and no alarm sounds.
+- «Air it when cooking» could mean the hood, which can pull a lit stove's gases
+  back in. It says to open a window, and when not to use the hood.
+- «Do not sleep with it on» no longer hangs on «if you have not said which».
+- The builder's sheet now says, beside each job that closes the house, that an
+  installer must check the stove and its flue before it, new ones included.
 - With a headache, dizziness or nausea at home, one step said to put the fire
   out and air the room before leaving. Every text that names the symptoms now
   says the same: everyone out into the open air, call 131, and nobody stays to

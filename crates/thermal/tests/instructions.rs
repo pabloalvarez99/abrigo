@@ -14,6 +14,9 @@ use abrigo_thermal::safety::{Answer, Flames, Reason, Step, Warning, first_steps,
 enum Say {
     NoSleepWithHeater,
     GetOut,
+    /// The alarm alone is reason to leave, with nobody ill.
+    AlarmIsEnough,
+    StayOut,
     Call131,
     NoBrazierIndoors,
     Ventilate,
@@ -59,7 +62,13 @@ fn source(say: Say) -> Source {
     const MINSAL: &str = "https://degreyd.minsal.cl/informacion-esencial/";
     const CITUC: &str = "https://cituc.uc.cl/wp-content/uploads/2022/09/Monoxido-4.0.pdf";
     const MINVU: &str = "https://www.minvu.gob.cl/wp-content/uploads/2020/09/Guia-ventilacion.pdf";
+    const CPSC: &str = "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet";
     match say {
+        Say::AlarmIsEnough => Read(CPSC, "Immediately move outside to fresh air."),
+        Say::StayOut => Read(
+            CPSC,
+            "DO NOT reenter the premises until the emergency services responders have given you permission.",
+        ),
         Say::GetOut => Read(
             CITUC,
             "Salir rápidamente de la habitación contaminada hacia un lugar ventilado.",
@@ -137,35 +146,44 @@ macro_rules! table {
 table! { warning_rows, WARNINGS, Warning,
     Warning::OpenStove => [
         (Explains, "puede devolver humo y monóxido a la pieza", "can send smoke and carbon monoxide back into the room"),
-        (NoSleepWithHeater, "no duermas con ella encendida", "do not sleep with it on"),
+        (NoSleepWithHeater, "No duermas con ella encendida", "Do not sleep with it on"),
+        (Explains, "cuéntala como una de estas", "count it as one of these"),
+        (AlarmIsEnough, "Si suena el detector de monóxido, o si alguien", "If the carbon monoxide alarm sounds, or if anyone"),
         (GetOut, "salgan todos al aire libre", "everyone get out into the open air"),
         (Call131, "llamen al 131", "call 131"),
         (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
+        (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
     ],
     Warning::BurnsIndoors => [
         (Explains, "Las estufas a parafina y a gas sin cañón", "Paraffin heaters and unflued gas heaters"),
         (Explains, "botan los gases dentro de la casa", "vent their gases into the house"),
         (NoSleepWithHeater, "No duermas con una encendida", "Do not sleep with one on"),
         (OpenWindow, "deja una ventana un poco abierta", "keep a window slightly open"),
+        (AlarmIsEnough, "Si suena el detector de monóxido, o si alguien", "If the carbon monoxide alarm sounds, or if anyone"),
         (GetOut, "salgan todos al aire libre", "everyone get out into the open air"),
         (Call131, "llamen al 131", "call 131"),
         (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
+        (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
     ],
     Warning::UnknownHeater => [
         (Explains, "Si no sabes qué estufa tienes", "If you do not know which heater you have"),
         (Explains, "cuéntala como una que bota los gases adentro", "count it as one that vents its gases indoors"),
         (NoSleepWithHeater, "no duermas con ella encendida", "do not sleep with it on"),
+        (AlarmIsEnough, "Si suena el detector de monóxido, o si alguien", "If the carbon monoxide alarm sounds, or if anyone"),
         (GetOut, "salgan todos al aire libre", "everyone get out into the open air"),
         (Call131, "llamen al 131", "call 131"),
         (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
+        (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
     ],
     Warning::Brazier => [
-        (NoBrazierIndoors, "Si usas brasero adentro: sácalo", "If you use a brazier indoors: take it out"),
+        (NoBrazierIndoors, "Si nadie está mal ni suena el detector, saca el brasero de la casa", "If nobody is ill and no alarm sounds, take the brazier out of the house"),
         (NoBrazierIndoors, "No uses braseros en lugares cerrados", "do not use braziers in closed places"),
         (Explains, "podrían ser fatales", "can be fatal"),
+        (AlarmIsEnough, "Si suena el detector de monóxido, o si alguien", "If the carbon monoxide alarm sounds, or if anyone"),
         (GetOut, "salgan todos al aire libre", "everyone get out into the open air"),
         (Call131, "llamen al 131", "call 131"),
         (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
+        (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
     ],
     Warning::SecondStove => [
         (NoSleepWithHeater, "no la dejes encendida al dormir", "never leave it on while asleep"),
@@ -178,7 +196,8 @@ table! { warning_rows, WARNINGS, Warning,
     ],
     Warning::GasCooker => [
         (NoHeatingWithCooker, "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven"),
-        (Ventilate, "ventila al cocinar", "air it when cooking"),
+        (Ventilate, "Al cocinar, ventila abriendo una ventana", "When cooking, air it by opening a window"),
+        (NoExtractor, "no uses la campana", "do not use the cooker hood"),
         (NeverSealKitchen, "La cocina nunca se sella", "Never seal the kitchen"),
         (NeverSealKitchen, "no tapes sus rejillas ni sus rendijas", "leave its vents and gaps open"),
     ],
@@ -259,7 +278,8 @@ table! { reason_rows, REASONS, Reason,
     ],
     Reason::Brazier => [
         (Explains, "Un brasero adentro puede matar", "A brazier indoors can kill"),
-        (NoBrazierIndoors, "Primero sácalo", "Take it out first"),
+        (GetOut, "salgan todos y llamen al 131, sin tocar el brasero", "everyone get out and call 131, without touching the brazier"),
+        (NoBrazierIndoors, "Si no, sácalo", "If not, take it out"),
         (Explains, "Si no tienes brasero, respóndelo", "If you have no brazier, say so"),
         (Ventilate, "Eso solo no basta para sellar ni aislar: también hacen falta rejillas de ventilación permanentes", "That alone is not enough to seal or insulate: permanent air vents are needed too"),
     ],
@@ -344,6 +364,11 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
         )],
         "room-symptoms" => &[
             (
+                AlarmIsEnough,
+                "Si suena el detector de monóxido, o si alguien",
+                "If the carbon monoxide alarm sounds, or if anyone",
+            ),
+            (
                 GetOut,
                 "salgan todos al aire libre",
                 "everyone get out into the open air",
@@ -353,6 +378,11 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
                 GetOut,
                 "No se queden a apagar ni a ventilar",
                 "Do not stay to put anything out or to air the place",
+            ),
+            (
+                StayOut,
+                "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen",
+                "Do not go back in until the emergency services say you may",
             ),
         ],
         "room-electric" => &[(

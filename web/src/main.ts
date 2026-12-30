@@ -8,6 +8,7 @@ import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
+import { checkFlueBefore, SEALS } from "./sheet";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
@@ -453,7 +454,6 @@ function start(catalog: Catalog): void {
 const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
 
 const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
-const SEALS = ["ceiling-insulation", "draughtproofing"];
 /** The measures that take a flame out of the house, and the question each depends on. */
 const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
 
@@ -614,7 +614,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   $<HTMLButtonElement>("#print").disabled = !applied.length;
   $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
-<ol>${applied.map((id) => `<li>${names(id)}${r.costs[id] ? `: ${range(r.costs[id], lang, 0, 1000, "$")}` : ""}</li>`).join("")}</ol>
+<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}
