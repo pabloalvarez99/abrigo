@@ -40,8 +40,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "gas-cooker": {
     url: AIR,
     text: {
-      es: "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
-      en: "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open.",
+      es: "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana solo si no hay alarma, síntomas ni sospecha de monóxido. Si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.",
+      en: "Never heat the house with the cooker or oven. When cooking, air it by opening a window only if there is no alarm, no symptoms and no suspicion of monoxide. If a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open.",
     },
   },
   "co-water-heater": {
@@ -166,8 +166,8 @@ export const FIRST_LINE = "symptoms";
 /** The order for a brazier, short enough to be read whole on a phone with large letters. */
 export const BRAZIER_OUT = "brazier-out";
 export const LEAVE_BRAZIER: Text = {
-  es: "Brasero encendido o con brasas, alarma o malestar: salgan todos ya, sin sacarlo. Afuera, llamen al 131 y al 132.",
-  en: "Brazier lit or with embers, alarm sounding or anyone ill: everyone out now, leave it there. Outside, call 131 and 132.",
+  es: "Brasero encendido o con brasas, alarma, malestar o sola sospecha de monóxido: salgan todos ya, sin sacarlo. Afuera, llamen al 131 y al 132.",
+  en: "Brazier lit or with embers, alarm sounding, anyone ill or mere suspicion of monoxide: everyone out now, leave it there. Outside, call 131 and 132.",
 };
 
 /**

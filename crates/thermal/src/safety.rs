@@ -572,7 +572,7 @@ impl Warning {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
             }
             Warning::GasCooker => {
-                "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
+                "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana solo si no hay alarma, síntomas ni sospecha de monóxido. Si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
             Warning::FitCoAlarm => "Pon un detector de monóxido de carbono.",
             Warning::FluedFire => {
@@ -629,7 +629,7 @@ impl Warning {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
             }
             Warning::GasCooker => {
-                "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open."
+                "Never heat the house with the cooker or oven. When cooking, air it by opening a window only if there is no alarm, no symptoms and no suspicion of monoxide. If a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open."
             }
             Warning::FitCoAlarm => "Fit a carbon monoxide alarm.",
             Warning::FluedFire => {

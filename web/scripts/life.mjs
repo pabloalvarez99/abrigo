@@ -99,6 +99,8 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
   }
   // «Yes» to a brazier, then paraffin: what the jump lands on names the suspicion and 131, on screen and on paper.
   for (let turn = 0; turn < 2; turn++) {
+    // One question pending: the guide and its printed copy are up.
+    await run(set("otherStove", ""));
     await run(set("brazier", "yes"));
     const landed = await run(`(()=>{document.documentElement.style.fontSize='200%';document.querySelector('select[name=heater]').scrollIntoView({block:'center'});${set("heater", "kerosene")};
       const p=[...document.querySelectorAll('#life p')].find((x)=>x.getBoundingClientRect().bottom>1);const r=p?.getBoundingClientRect();document.documentElement.style.fontSize='';
@@ -111,6 +113,7 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     if (!names.test(paper)) failures.push(`engine ${engine}: the printed copy opens with «${paper}»`);
     await run(set("heater", blocked ? "" : "electric"));
     await run(set("brazier", "no"));
+    await run(set("otherStove", "no"));
     const before = await run("document.querySelector('#lang').textContent");
     await run("document.querySelector('#lang').click()");
     for (let i = 0; i < 100 && (await run(`document.querySelector('#lang').textContent===${JSON.stringify(before)}||!document.querySelector('select[name=brazier]')`)); i++) await sleep(100);
