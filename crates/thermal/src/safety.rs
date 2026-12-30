@@ -192,7 +192,9 @@ impl Measure {
                 "Sacar el brasero de la casa antes de cualquier otra obra, solo si no hay alarma, síntomas ni sospecha de monóxido y solo si está apagado y frío: si está encendido, tiene brasas o no lo sabes, salgan todos, llamen al 132 y sáquenlo solo cuando Bomberos lo autorice"
             }
             Measure::RemoveSecondStove => "Dejar de usar adentro la otra estufa",
-            Measure::WaterHeaterOutside => "Sacar el calefón afuera, apagado y frío (con instalador autorizado)",
+            Measure::WaterHeaterOutside => {
+                "Sacar el calefón afuera, apagado y frío (con instalador autorizado)"
+            }
             Measure::ElectricHeater => "Cambiar a estufa eléctrica",
             Measure::HeatPump => {
                 "Cambiar la estufa por aire acondicionado que calienta (bomba de calor)"
@@ -220,7 +222,9 @@ impl Measure {
                 "Take the brazier out of the house before any other work, only if there is no alarm, no symptoms and no suspicion of monoxide, and only if it is dead and cold: if it is lit, has embers or you do not know, everyone get out, call 132 and remove it only once the fire brigade says you may"
             }
             Measure::RemoveSecondStove => "Stop using the other stove indoors",
-            Measure::WaterHeaterOutside => "Move the gas water heater outside, off and cold (licensed installer)",
+            Measure::WaterHeaterOutside => {
+                "Move the gas water heater outside, off and cold (licensed installer)"
+            }
             Measure::ElectricHeater => "Switch to an electric heater",
             Measure::HeatPump => "Replace the heater with a heat pump",
             Measure::FluedHeater => "Switch to a heater with a flue to outdoors",

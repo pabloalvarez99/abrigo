@@ -138,7 +138,7 @@ a { color: inherit; }
 #unasked .onpaper { display: none; }
 @media print { #unasked .onpaper { display: block; } }
 /* Before the script: what saves a life has to fit a phone's first screen. */
-.nojs { line-height: 1.35; }
+.nojs { line-height: 1.25; }
 .nojs p { margin: .35rem 0; }
 .nojs b { color: var(--danger); }
 #stove label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
