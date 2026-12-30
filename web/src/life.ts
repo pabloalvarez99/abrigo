@@ -167,7 +167,7 @@ export const FIRST_LINE = "symptoms";
 export const BRAZIER_OUT = "brazier-out";
 export const LEAVE_BRAZIER: Text = {
   es: "Brasas o brasero tibio, alarma, malestar o sospecha de monóxido: salgan todos ya, sin sacar nada. Afuera, llamen al 131 y 132.",
-  en: "Embers or a warm brazier, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside, call 131 and 132.",
+  en: "Embers or a warm brazier, alarm, anyone ill or suspicion of monoxide: everyone out now, take nothing. Outside: 131 and 132.",
 };
 
 /** The same order for a home with no brazier marked. */
