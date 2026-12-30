@@ -248,8 +248,8 @@ table! { warning_rows, WARNINGS, Warning,
     ],
     Warning::MoreDamp => [
         (Damp, "la casa queda más húmeda que hoy", "the house ends up damper than today"),
-        (Ventilate, "Ventila cada día", "Air it daily"),
-        (Damp, "seca lo que se moje", "dry what gets wet"),
+        (Ventilate, "ventila cada día", "air it daily"),
+        (Damp, "Seca lo que se moje", "Dry what gets wet"),
     ],
     Warning::DampIfUnvented => [
         (Damp, "sin poner rejillas", "without vents"),
@@ -450,15 +450,22 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
             "con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño",
             "with the SEC seal, never on overloaded extension leads or power strips, never in a bathroom",
         )],
-        "room-no-drying" => &[(
-            Damp,
-            "No seques ropa dentro de la casa",
-            "Do not dry clothes indoors",
-        )],
+        "room-no-drying" => &[
+            (
+                Damp,
+                "No seques ropa dentro de la casa",
+                "Do not dry clothes indoors",
+            ),
+            (
+                Damp,
+                "que sea con buena ventilación",
+                "do it with good ventilation",
+            ),
+        ],
         "room-air-others" => &[(
             Ventilate,
-            "Ventila toda la casa mañana, tarde y noche",
-            "Air the whole home morning, afternoon and night",
+            "ventila toda la casa mañana, tarde y noche",
+            "air the whole home morning, afternoon and night",
         )],
         "room-mould" => &[(
             Damp,

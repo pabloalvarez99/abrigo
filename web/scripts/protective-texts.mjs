@@ -58,7 +58,7 @@ export const texts = [
   warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
   warning("otherStove", "Si no hay alarma, síntomas ni sospecha de monóxido y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila", "If there is no alarm, no symptoms and no suspicion of monoxide and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room", AIR, { id: "co-second-stove" }),
   warning("gasCooker", "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven", AIR, { id: "gas-cooker" }),
-  warning("asArrived", "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono.", "Sweep the flue every year and let air in. Fit a carbon monoxide alarm.", AIR, { id: "flued-fire" }),
+  warning("asArrived", "Limpia el cañón cada año. Solo si no hay alarma, síntomas ni sospecha de monóxido, deja entrar aire. Pon un detector de monóxido de carbono.", "Sweep the flue every year. Only if there is no alarm, no symptoms and no suspicion of monoxide, let air in. Fit a carbon monoxide alarm.", AIR, { id: "flued-fire" }),
   warning("asArrived", "No uses extractor de aire ni campana de cocina mientras algo esté quemando", "Do not run an extractor fan or cooker hood while anything is burning", EPA, { id: "no-extractor-flue" }),
   warning("gasNoFlue", "Para ventilar usa rejillas permanentes, no extractor.", "Ventilate with permanent vents, not an extractor fan.", EPA, { id: "no-extractor" }),
   // Cold and damp. The engine also has `more-damp`, which no home reachable from the page raises today.
@@ -84,7 +84,7 @@ export const texts = [
   { id: "never-seal-paper", scene: "gasCooker", sheet: true, es: "La cocina nunca se sella: no tapes sus rejillas ni sus rendijas.", en: "Never seal the kitchen: leave its vents and gaps open." },
 
   // Free, for any house with any stove: all that is said before a question is answered.
-  step("asArrived", "air-others", "Ventila toda la casa mañana, tarde y noche", "Air the whole home morning, afternoon and night"),
+  step("asArrived", "air-others", "Solo si no hay alarma, síntomas ni sospecha de monóxido, ventila toda la casa mañana, tarde y noche", "Only if there is no alarm, no symptoms and no suspicion of monoxide, air the whole home morning, afternoon and night"),
   step("asArrived", "no-drying", "No seques ropa dentro de la casa", "Do not dry clothes indoors"),
 
   // Why a measure is refused: read before its box.

@@ -7,6 +7,8 @@
 - The list of what to do before buying anything took a blank question as «no».
   A brazier, another stove, a water heater, a flue nobody has checked and a
   heater nobody has named now each bring their step.
+- Every text that asks for air or an open window says first that it is only
+  with no alarm, no symptoms and no suspicion of monoxide.
 - The night curtains say to leave vents and air inlets uncovered, and are not
   offered until the questions are answered.
 

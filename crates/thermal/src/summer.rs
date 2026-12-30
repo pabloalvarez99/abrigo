@@ -51,7 +51,7 @@ impl Relief {
             Relief::CurtainsByDay => "Cerrar cortinas cuando pega el sol",
             Relief::OutsideShade => "Poner sombra por fuera de las ventanas",
             Relief::NightAir => {
-                "Abrir ventanas de noche, cuando afuera está más fresco y no hay humo"
+                "Solo si no hay alarma, síntomas ni sospecha de monóxido, abrir ventanas de noche, cuando afuera está más fresco y no hay humo"
             }
             Relief::LightRoof => "Pintar el techo de un color claro",
         }
@@ -62,7 +62,7 @@ impl Relief {
             Relief::CurtainsByDay => "Close the curtains while the sun is on them",
             Relief::OutsideShade => "Shade the windows from outside",
             Relief::NightAir => {
-                "Open windows at night, when it is cooler outside and there is no smoke"
+                "Only if there is no alarm, no symptoms and no suspicion of monoxide, open windows at night, when it is cooler outside and there is no smoke"
             }
             Relief::LightRoof => "Paint the roof a light colour",
         }
