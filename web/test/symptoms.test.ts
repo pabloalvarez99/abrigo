@@ -1,0 +1,85 @@
+import { expect, test } from "vitest";
+import { STRINGS } from "../src/i18n";
+import { BRAZIER_OUT, LEAVE_BRAZIER, LIFE, lifeLines, OPEN_STOVE, WARNINGS } from "../src/life";
+import { SYMPTOMS } from "../src/symptoms";
+
+test("whoever names a symptom says one thing, and it starts by leaving", () => {
+  const texts = (["es", "en"] as const).flatMap((lang) =>
+    [...Object.values(STRINGS[lang]), ...Object.values(WARNINGS).map((w) => w.text[lang]), OPEN_STOVE.text[lang]].map((text) => ({ lang, text })),
+  );
+  const named = texts.filter(({ text }) => /mareo|dizz/i.test(text));
+  for (const { lang, text } of named) expect(text).toContain(SYMPTOMS[lang]);
+  expect(named.length).toBeGreaterThan(8);
+});
+
+test("the alarm alone is reason to leave, and nobody goes back in until told", () => {
+  expect(SYMPTOMS.es).toMatch(/^Si suena el detector de monóxido, o si alguien .*No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise\.$/);
+  expect(SYMPTOMS.en).toMatch(/^If the carbon monoxide alarm sounds, or if anyone .*Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it\.$/);
+});
+
+test("fainting, not waking up or a mere suspicion are reason enough to leave", () => {
+  expect(SYMPTOMS.es).toMatch(/no despierta, se desmaya.*sospechas que hay monóxido aunque nadie se sienta mal/);
+  expect(SYMPTOMS.en).toMatch(/not wake up, passes out.*suspect carbon monoxide even though nobody feels ill/);
+});
+
+test("a lit brazier is left where it is, even with nobody ill", () => {
+  expect(LIFE["co-brazier"]!.text.es).toMatch(/salgan todos aunque nadie se sienta mal.*\(132\): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice\. Si ya estaba apagado y frío, sácalo/);
+  expect(LIFE["co-brazier"]!.text.en).toMatch(/everyone get out even if nobody feels ill.*\(132\): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may\. If it was already dead and cold, take it out/);
+  for (const [lang, move] of [["es", /saca el brasero|sácalo/i], ["en", /take the brazier out|take it out/i]] as const) {
+    const text = LIFE["co-brazier"]!.text[lang];
+    expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
+    expect(text.search(move)).toBeGreaterThan(SYMPTOMS[lang].length);
+  }
+});
+
+test("airing while cooking never means the hood beside a lit stove", () => {
+  expect(LIFE["gas-cooker"]!.text.es).toMatch(/ventila abriendo una ventana.*una chimenea.*no uses la campana ni un extractor/);
+  expect(LIFE["gas-cooker"]!.text.en).toMatch(/opening a window.*a fireplace.*do not use the cooker hood or an extractor fan/);
+});
+
+test("whoever named an open stove is told not to sleep with it on, with no condition", () => {
+  expect(OPEN_STOVE.text.es).toContain("a la pieza. No duermas con ella encendida.");
+  expect(OPEN_STOVE.text.en).toContain("into the room. Do not sleep with it on.");
+});
+
+test("the page says the symptoms once, first, and loses no word of any warning", () => {
+  for (const lang of ["es", "en"] as const) {
+    const lines = lifeLines(["co-indoors", "co-brazier", "co-second-stove"], lang).map((l) => l.text);
+    expect(lines.filter((text) => text.includes(SYMPTOMS[lang]))).toEqual([lines[1]]);
+    for (const code of Object.keys(WARNINGS)) {
+      const said = lifeLines([code], lang).filter((l) => l.code !== BRAZIER_OUT).map((l) => l.text);
+      expect(said.join(" ").split(" ").sort()).toEqual(WARNINGS[code]!.text[lang].split(" ").sort());
+      // Longer than this did not fit on a phone's screen.
+      for (const text of said) expect(text.length, `${lang} ${code}`).toBeLessThan(440);
+    }
+  }
+});
+
+test("a brazier is met with one short order: out, for embers, alarm or symptoms, and both numbers", () => {
+  for (const lang of ["es", "en"] as const) {
+    const [first, second] = lifeLines(["co-brazier"], lang);
+    expect(first).toEqual({ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] });
+    expect(second!.text).toBe(SYMPTOMS[lang]);
+    expect(first!.text).toMatch(/131.*132/);
+    expect(first!.text).toMatch(/brasas.*alarma.*malestar.*salgan todos ya.*sin sacarlo|embers.*alarm.*anyone ill.*everyone out now.*leave it/);
+    expect(first!.text.length).toBeLessThan(170);
+    expect(lifeLines(["co-indoors"], lang)[0]!.text).toBe(SYMPTOMS[lang]);
+  }
+});
+
+test("a second stove that burns pellets is asked about and warned about by name", () => {
+  expect(STRINGS.es.otherStove).toContain("a pellet");
+  expect(STRINGS.en.otherStove).toContain("pellet");
+  expect(LIFE["co-second-stove"]!.text.es).toContain("leña o pellet");
+  expect(LIFE["co-second-stove"]!.text.en).toContain("wood or pellet");
+});
+
+test("airing a second stove never comes before leaving a house with carbon monoxide", () => {
+  for (const [lang, air] of [["es", "ventila mientras"], ["en", "air the room"]] as const) {
+    const text = LIFE["co-second-stove"]!.text[lang];
+    expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
+    expect(text.indexOf(air)).toBeGreaterThan(SYMPTOMS[lang].length);
+    // Read by itself, with the symptoms above the screen, it still says when it does not hold.
+    expect(lifeLines(["co-second-stove"], lang).at(-1)!.text).toMatch(/^(Si no hay alarma, síntomas ni sospecha|If there is no alarm, no symptoms and no suspicion)/);
+  }
+});

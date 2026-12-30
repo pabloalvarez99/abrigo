@@ -19,7 +19,7 @@ function maySeal({ heater, woodStove, flames, measures }: Told): boolean {
   const has = (m: string) => measures.includes(m);
   const there = (fire: string, removal: string) => flames[fire] !== "no" && !has(removal);
   if (UNVENTED.includes(heater) || there("brazier", "remove-brazier") || there("otherStove", "remove-second-stove") || there("waterHeater", "water-heater-outside")) return false;
-  if (heater === "wood" && (!woodStove || OPEN.includes(woodStove))) return false;
+  if (heater === "wood" && (!(STOVES as readonly string[]).includes(woodStove ?? "") || OPEN.includes(woodStove!))) return false;
   if (heater === "electric" && (woodStove || ["no", "unknown"].includes(flames["flueChecked"] ?? ""))) return false;
   if (["wood", "pellet", "lpg-flued"].includes(heater) && flames["flueChecked"] !== "yes") return false;
   if (flames["gasCooker"] !== "no") return flames["vents"] === "yes" && flames["coAlarm"] === "yes";
@@ -101,7 +101,7 @@ describe("every combination of answers", () => {
       // b) A salamander drawn, then «none of those», whatever comes next short of naming a flued heater.
       for (const rest of ["", "wood", "electric", UNKNOWN]) expect(closes(NONE, rest, "salamander", "yes", usual), rest).toEqual([]);
     }
-    expect(lifeCodes(safe as Parameters<typeof lifeCodes>[0], NONE, "salamander", "electric")).toContain("co-indoors");
+    expect(lifeCodes(safe as Parameters<typeof lifeCodes>[0], NONE, "salamander", "electric")).toContain("co-open");
     // The controls: without them a refusal of everything would pass.
     expect(closes("electric", "", "", "", "wood")).toEqual(SEALS);
     expect(closes(NONE, "electric", "", "", "wood")).toEqual(SEALS);

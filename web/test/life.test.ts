@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { call, type Exports } from "../src/engine";
 import { STOVES } from "../src/contract";
 import { STRINGS } from "../src/i18n";
-import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, unanswered, UNKNOWN, UNVENTED } from "../src/life";
+import { flueBlocks, forEngine, LIFE, lifeCodes, OPEN, OPEN_STOVE, saidAlready, stoveMissing, unanswered, UNKNOWN, UNKNOWN_STOVE, UNVENTED } from "../src/life";
 
 const { instance } = await WebAssembly.instantiate(readFileSync(new URL("../src/generated/engine.wasm", import.meta.url)));
 const ask = <T>(request: unknown) => call(instance.exports as unknown as Exports, request) as T;
 ask({ v: 1, op: "climate", city: "concepcion", csv: readFileSync(new URL("../../data/climate/concepcion.csv", import.meta.url), "utf8") });
 
-const all = { brazier: "yes", otherStove: "yes", gasCooker: "no", waterHeater: "yes", vents: "no", coAlarm: "no" } as const;
+const all = { brazier: "yes", otherStove: "yes", gasCooker: "yes", waterHeater: "yes", vents: "no", coAlarm: "no" } as const;
+
+const quiet = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
 
 describe("warnings shown without the engine", () => {
   it("say what the engine says, word for word", () => {
@@ -21,17 +23,34 @@ describe("warnings shown without the engine", () => {
     expect(Object.keys(LIFE).sort()).toEqual(lifeCodes(all, "kerosene").sort());
   });
 
+  it("say the open stove's own words for it, not the paraffin ones", () => {
+    const { warnings } = ask<{ warnings: { code: string; url: string; text: { es: string; en: string } }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: "wood", woodStove: "fireplace", heats: "part", flames: all, bills: [], measures: [] });
+    const theirs = warnings.find((w) => w.code === "co-indoors")!;
+    expect({ url: theirs.url, text: theirs.text }).toEqual(OPEN_STOVE);
+    for (const stove of OPEN) for (const heater of ["", "wood"]) expect(lifeCodes(quiet, heater, stove), stove).toContain("co-open");
+    // A drawing left behind does not speak for a paraffin heater.
+    for (const heater of ["kerosene", "lpg", "brazier"]) expect(lifeCodes(quiet, heater, "fireplace"), heater).not.toContain("co-open");
+    // Wood with no stove picked counts as open; nothing marked at all says nothing.
+    for (const stove of ["", UNKNOWN]) expect(lifeCodes(quiet, "wood", stove), stove).toEqual(["co-open"]);
+    expect(lifeCodes(quiet, "", "")).toEqual([]);
+    expect(saidAlready(["co-open"], "wood", "")).toContain("co-indoors");
+  });
+
   it("count an unknown heater as fire, and seal nothing around it", () => {
     const none = { brazier: "no", otherStove: "no", waterHeater: "no" } as const;
-    expect(lifeCodes(none, UNKNOWN)).toEqual(["co-indoors"]);
+    expect(lifeCodes(none, UNKNOWN)).toEqual(["co-unknown"]);
     const told = forEngine({ heater: UNKNOWN, rest: "", flames: none, measures: [] }, "electric").heater;
-    expect(UNVENTED).toContain(told);
+    expect(told).toBe(UNKNOWN);
+    // The engine's own warning for it says what the line up top says.
+    const { warnings } = ask<{ warnings: { code: string; text: { es: string; en: string } }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: [] });
+    expect(warnings.find((w) => w.code === "co-indoors")!.text).toEqual(UNKNOWN_STOVE.text);
     const { blocked } = ask<{ blocked: { measure: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: told, heats: "part", flames: { ...all, ...none }, bills: [], measures: ["ceiling-insulation"] });
     expect(blocked.map((b) => b.measure)).toContain("ceiling-insulation");
   });
 
   it("say to take a brazier out when it is what heats the home", () => {
-    expect(lifeCodes({ brazier: "no", otherStove: "no", waterHeater: "no" }, "brazier")).toEqual(["co-indoors", "co-brazier"]);
+    expect(lifeCodes({ brazier: "no", otherStove: "no", waterHeater: "no" }, "brazier")).toEqual(["co-brazier"]);
+    expect(saidAlready(["co-brazier"], "brazier", "")).toContain("co-indoors");
   });
 
   it("seal nothing while a fire question is unanswered", () => {
@@ -60,7 +79,7 @@ describe("warnings shown without the engine", () => {
       const r = ask<{ ok: boolean; warnings: { code: string }[] }>({ v: 1, op: "simulate", city: "concepcion", house: "timber", heater: "wood", woodStove: stove, heats: "part", flames: { ...all, ...none }, bills: [], measures: [] });
       expect(r.ok, stove).toBe(true);
       expect(r.warnings.some((w) => w.code === "co-indoors"), stove).toBe(OPEN.includes(stove));
-      expect(lifeCodes(none, "wood", stove).includes("co-indoors"), stove).toBe(OPEN.includes(stove));
+      expect(lifeCodes(none, "wood", stove).includes("co-open"), stove).toBe(OPEN.includes(stove));
     }
     expect(lifeCodes(none, "electric", "fireplace")).toEqual([]);
   });
@@ -73,6 +92,20 @@ describe("warnings shown without the engine", () => {
   it("know every heater that vents indoors", () => {
     const { heaters } = ask<{ heaters: { id: string; combustion: boolean; vented: boolean }[] }>({ v: 1, op: "catalog" });
     expect(heaters.filter((h) => h.combustion && !h.vented).map((h) => h.id).sort()).toEqual([...UNVENTED].sort());
+  });
+
+  it("ask for the drawing, and seal nothing, when a flue was spoken of on the way to «electricity»", () => {
+    const flames = { brazier: "no", otherStove: "no", gasCooker: "no", waterHeater: "no", vents: "yes", coAlarm: "yes" } as const;
+    const told = (flueChecked: "" | "yes" | "no" | "unknown", woodStove: string) =>
+      forEngine({ heater: "no", rest: "electric", woodStove, flames: { ...flames, flueChecked }, measures: [] as string[] }, "wood");
+    for (const answer of ["yes", "no", "unknown"] as const) {
+      expect(stoveMissing("no", "electric", answer, "")).toBe(true);
+      expect(told(answer, "").woodStove).toBe(UNKNOWN);
+      expect(told(answer, "").flames.vents).toBe("unknown");
+    }
+    expect(told("yes", "certified").flames.vents).toBe("yes");
+    expect(stoveMissing("no", "electric", "", "")).toBe(false);
+    expect(told("", "").flames.vents).toBe("yes");
   });
 
   it("say at once that an unchecked flue closes nothing", () => {

@@ -53,7 +53,7 @@ impl Answer {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Flames {
     pub brazier: Answer,
-    /// Another stove or heater that burns something.
+    /// Another stove or heater that burns something, pellets included.
     pub other_stove: Answer,
     /// A gas cooker or oven indoors.
     pub gas_cooker: Answer,
@@ -188,11 +188,15 @@ impl Measure {
 
     pub fn name_es(self) -> &'static str {
         match self {
-            Measure::RemoveBrazier => "Sacar el brasero de la casa",
+            Measure::RemoveBrazier => {
+                "Sacar el brasero de la casa antes de cualquier otra obra, solo si está apagado y frío: si está encendido, tiene brasas o no lo sabes, salgan todos, llamen al 132 y sáquenlo solo cuando Bomberos lo autorice"
+            }
             Measure::RemoveSecondStove => "Dejar de usar adentro la otra estufa",
             Measure::WaterHeaterOutside => "Sacar el calefón afuera (con instalador autorizado)",
             Measure::ElectricHeater => "Cambiar a estufa eléctrica",
-            Measure::HeatPump => "Poner aire acondicionado que calienta (bomba de calor)",
+            Measure::HeatPump => {
+                "Cambiar la estufa por aire acondicionado que calienta (bomba de calor)"
+            }
             Measure::FluedHeater => "Cambiar a una estufa con cañón hacia afuera",
             Measure::CoAlarm => "Poner un detector de monóxido de carbono",
             Measure::Ventilation => "Dejar rejillas de ventilación permanentes (no extractor)",
@@ -201,18 +205,24 @@ impl Measure {
             Measure::CeilingInsulation => "Aislar el techo",
             Measure::WallInsulation => "Aislar los muros",
             Measure::FloorInsulation => "Aislar el piso",
-            Measure::DoubleGlazing => "Cambiar a ventanas de doble vidrio",
-            Measure::Draughtproofing => "Sellar rendijas de puertas y ventanas",
+            Measure::DoubleGlazing => {
+                "Cambiar a ventanas de doble vidrio, menos en la cocina y donde haya un calefón"
+            }
+            Measure::Draughtproofing => {
+                "Sellar rendijas de puertas y ventanas, menos en la cocina y donde haya un calefón"
+            }
         }
     }
 
     pub fn name_en(self) -> &'static str {
         match self {
-            Measure::RemoveBrazier => "Take the brazier out of the house",
+            Measure::RemoveBrazier => {
+                "Take the brazier out of the house before any other work, only if it is dead and cold: if it is lit, has embers or you do not know, everyone get out, call 132 and remove it only once the fire brigade says you may"
+            }
             Measure::RemoveSecondStove => "Stop using the other stove indoors",
             Measure::WaterHeaterOutside => "Move the gas water heater outside (licensed installer)",
             Measure::ElectricHeater => "Switch to an electric heater",
-            Measure::HeatPump => "Install a heat pump",
+            Measure::HeatPump => "Replace the heater with a heat pump",
             Measure::FluedHeater => "Switch to a heater with a flue to outdoors",
             Measure::CoAlarm => "Fit a carbon monoxide alarm",
             Measure::Ventilation => "Fit permanent air vents (not an extractor fan)",
@@ -221,8 +231,12 @@ impl Measure {
             Measure::CeilingInsulation => "Insulate the ceiling",
             Measure::WallInsulation => "Insulate the walls",
             Measure::FloorInsulation => "Insulate the floor",
-            Measure::DoubleGlazing => "Fit double-glazed windows",
-            Measure::Draughtproofing => "Seal gaps around doors and windows",
+            Measure::DoubleGlazing => {
+                "Fit double-glazed windows, except in the kitchen or where there is a water heater"
+            }
+            Measure::Draughtproofing => {
+                "Seal gaps around doors and windows, except in the kitchen or where there is a water heater"
+            }
         }
     }
 
@@ -271,11 +285,28 @@ impl Measure {
     }
 }
 
+macro_rules! not_alone_es {
+    () => {
+        "Eso solo no basta: también hacen falta rejillas de ventilación permanentes, un detector de monóxido y resolver cualquier otro fuego de la casa."
+    };
+}
+macro_rules! not_alone_en {
+    () => {
+        "That alone is not enough: permanent air vents and a carbon monoxide alarm are needed too, and any other flame in the house has to be dealt with."
+    };
+}
+
+/// What every refusal that names a fire says right after what it asks for:
+/// doing it does not clear the house of the others. Spanish, then English.
+pub const NOT_ALONE: [&str; 2] = [not_alone_es!(), not_alone_en!()];
+
 /// Why a measure was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
     /// The main heater burns into the room.
     BurnsIndoors,
+    /// Nobody knows what the main heater is: it counts as one that does.
+    UnknownHeater,
     /// A wood stove that can send smoke back, or an unidentified one.
     OpenStove,
     /// Nobody has said that today's flued heater and its flue were checked.
@@ -305,22 +336,53 @@ impl Reason {
     pub fn text_es(self) -> &'static str {
         match self {
             Reason::FlueUnchecked => {
-                "Antes de sellar o aislar, un instalador tiene que revisar tu estufa y su cañón: uno tapado o mal puesto devuelve monóxido a una casa cerrada. Si no sabes si se revisó, cuenta como que no."
+                concat!(
+                    "Antes de sellar o aislar, un instalador tiene que revisar tu estufa y su cañón: uno tapado o mal puesto devuelve monóxido a la casa.",
+                    " ",
+                    not_alone_es!(),
+                    " Si no sabes si se revisó, cuenta como que no."
+                )
             }
             Reason::OpenStove => {
                 "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a una casa cerrada. Si no sabes qué estufa es, dilo eligiendo su dibujo; hasta entonces no se sella ni se aísla."
             }
             Reason::BurnsIndoors => {
-                "Tu estufa bota los gases dentro de la casa. Si la sellas o la aíslas, el monóxido de carbono se puede acumular y matar. Primero cambia la estufa."
+                concat!(
+                    "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. En una casa sellada o aislada, el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar hay que cambiar esa estufa.",
+                    " ",
+                    not_alone_es!()
+                )
+            }
+            Reason::UnknownHeater => {
+                concat!(
+                    "No sabes qué estufa tienes, y así cuenta como una que bota los gases dentro de la casa. En una casa sellada o aislada el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar, un instalador tiene que decirte cuál es.",
+                    " ",
+                    not_alone_es!()
+                )
             }
             Reason::Brazier => {
-                "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Primero sácalo. Si no tienes, respóndelo."
+                concat!(
+                    "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada. Si está encendido, salgan todos sin tocarlo, aunque nadie se sienta mal, llamen al 132 y no vuelvan hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo.",
+                    " ",
+                    not_alone_es!(),
+                    " Si no tienes brasero, respóndelo."
+                )
             }
             Reason::SecondStove => {
-                "Hay, o puede haber, otra estufa botando gases adentro. Primero deja de usarla. Si no tienes, respóndelo."
+                concat!(
+                    "Hay, o puede haber, otra estufa que quema algo adentro, con cañón o sin él. Primero deja de usarla.",
+                    " ",
+                    not_alone_es!(),
+                    " Si no tienes otra estufa, respóndelo."
+                )
             }
             Reason::WaterHeater => {
-                "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera. Si no tienes, respóndelo."
+                concat!(
+                    "Hay, o puede haber, un calefón dentro de la casa. Antes de sellar o aislar, un instalador autorizado debe sacarlo afuera.",
+                    " ",
+                    not_alone_es!(),
+                    " Si no tienes calefón, respóndelo."
+                )
             }
             Reason::NoVentilation => {
                 "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor): sin ellas se juntan humedad, hongos y gases. Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no."
@@ -339,22 +401,53 @@ impl Reason {
     pub fn text_en(self) -> &'static str {
         match self {
             Reason::FlueUnchecked => {
-                "Before sealing or insulating, have an installer check your stove and its flue: a blocked or badly fitted one sends carbon monoxide back into a closed house. Not knowing whether it was checked counts as no."
+                concat!(
+                    "Before sealing or insulating, have an installer check your stove and its flue: a blocked or badly fitted one sends carbon monoxide back indoors.",
+                    " ",
+                    not_alone_en!(),
+                    " Not knowing whether it was checked counts as no."
+                )
             }
             Reason::OpenStove => {
                 "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into a closed house. If you do not know which stove yours is, pick its drawing; until then nothing is sealed or insulated."
             }
             Reason::BurnsIndoors => {
-                "Your heater vents its gases into the house. Sealed or insulated, carbon monoxide can build up and kill. Replace it first."
+                concat!(
+                    "Paraffin heaters and unflued gas heaters vent their gases into the house. In a sealed or insulated house, carbon monoxide can build up and kill. Before sealing or insulating, that heater has to be replaced.",
+                    " ",
+                    not_alone_en!()
+                )
+            }
+            Reason::UnknownHeater => {
+                concat!(
+                    "You do not know which heater you have, so it counts as one that vents its gases into the house. In a sealed or insulated house, carbon monoxide can build up and kill. Before sealing or insulating, an installer has to tell you which one it is.",
+                    " ",
+                    not_alone_en!()
+                )
             }
             Reason::Brazier => {
-                "A brazier indoors can kill, all the more in a sealed or newly insulated house. Take it out first. If you have none, say so."
+                concat!(
+                    "A brazier indoors can kill, all the more in a sealed or newly insulated house. If it is lit, everyone get out without touching it, even if nobody feels ill, call 132 and do not go back until the fire brigade says you may. If it was already dead and cold, take it out.",
+                    " ",
+                    not_alone_en!(),
+                    " If you have no brazier, say so."
+                )
             }
             Reason::SecondStove => {
-                "There is, or may be, another stove venting indoors. Stop using it first. If you have none, say so."
+                concat!(
+                    "There is, or may be, another stove burning something indoors, with a flue or without. Stop using it first.",
+                    " ",
+                    not_alone_en!(),
+                    " If you have no other stove, say so."
+                )
             }
             Reason::WaterHeater => {
-                "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside. If you have none, say so."
+                concat!(
+                    "There is, or may be, a gas water heater indoors. Before sealing or insulating, a licensed installer must move it outside.",
+                    " ",
+                    not_alone_en!(),
+                    " If you have no water heater, say so."
+                )
             }
             Reason::NoVentilation => {
                 "No sealing or insulating without permanent air vents (not an extractor fan): without them damp, mould and gases build up. With a gas cooker they must already be in place; not knowing counts as no."
@@ -378,12 +471,19 @@ pub enum Warning {
     OpenStove,
     /// The main heater vents into the room.
     BurnsIndoors,
+    /// Nobody knows what it is, so it counts as one that does.
+    UnknownHeater,
     Brazier,
     SecondStove,
     WaterHeater,
     GasCooker,
+    /// Nobody knows what the heater is, and it may be one that needs an alarm.
+    FitCoAlarm,
     /// A flued main heater: keep the flue clean and air coming in.
     FluedFire,
+    /// The same beside an open or unidentified stove, where an installer's
+    /// check is not enough and is not offered as if it were.
+    FluedFireOpen,
     /// Something with a flue remains: an extractor can pull its gases back in.
     NoExtractorFlue,
     /// Something else burns: air the house through vents, not by extraction.
@@ -405,12 +505,13 @@ pub enum Warning {
 impl Warning {
     pub fn code(self) -> &'static str {
         match self {
-            Warning::BurnsIndoors | Warning::OpenStove => "co-indoors",
+            Warning::BurnsIndoors | Warning::UnknownHeater | Warning::OpenStove => "co-indoors",
             Warning::Brazier => "co-brazier",
             Warning::SecondStove => "co-second-stove",
             Warning::WaterHeater => "co-water-heater",
             Warning::GasCooker => "gas-cooker",
-            Warning::FluedFire => "flued-fire",
+            Warning::FitCoAlarm => "co-alarm",
+            Warning::FluedFire | Warning::FluedFireOpen => "flued-fire",
             Warning::NoExtractorFlue => "no-extractor-flue",
             Warning::NoExtractor => "no-extractor",
             Warning::ColdHome => "cold-home",
@@ -446,32 +547,39 @@ impl Warning {
     pub fn is_danger(self) -> bool {
         !matches!(
             self,
-            Warning::GasCooker | Warning::FluedFire | Warning::NoExtractor
+            Warning::GasCooker | Warning::FluedFire | Warning::FluedFireOpen | Warning::NoExtractor
         )
     }
 
     pub fn text_es(self) -> &'static str {
         match self {
             Warning::OpenStove => {
-                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. Si no has dicho qué estufa es, cuéntala así: no duermas con ella encendida. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Una salamandra, una estufa hechiza o una chimenea abierta puede devolver humo y monóxido a la pieza. No duermas con ella encendida. Si no has dicho qué estufa es, cuéntala como una de estas. Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise."
             }
             Warning::BurnsIndoors => {
-                "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida y deja una ventana un poco abierta. Ante dolor de cabeza, mareo o náuseas: sal al aire libre y llama al 131."
+                "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida. Si no hay alarma, síntomas ni sospecha de monóxido, deja una ventana un poco abierta mientras la uses. Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise."
+            }
+            Warning::UnknownHeater => {
+                "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida. Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise."
             }
             Warning::Brazier => {
-                "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales». Ante dolor de cabeza o mareo: sal y llama al 131."
+                "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise. Si hay un brasero encendido o con brasas adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales»."
             }
             Warning::SecondStove => {
-                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña."
+                "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise. Si no hay alarma, síntomas ni sospecha de monóxido y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila mientras esté encendida."
             }
             Warning::WaterHeater => {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
             }
             Warning::GasCooker => {
-                "No calefacciones con la cocina ni el horno, y ventila al cocinar. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
+                "No calefacciones con la cocina ni el horno. Al cocinar, ventila abriendo una ventana: si además hay una estufa, una chimenea, un calefón o cualquier otro fuego encendido, no uses la campana ni un extractor, porque pueden devolver sus gases a la casa. La cocina nunca se sella: no tapes sus rejillas ni sus rendijas."
             }
+            Warning::FitCoAlarm => "Pon un detector de monóxido de carbono.",
             Warning::FluedFire => {
                 "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono. Antes de sellar o aislar, un instalador debe revisar la estufa y el cañón."
+            }
+            Warning::FluedFireOpen => {
+                "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono."
             }
             Warning::NoExtractorFlue => {
                 "No uses extractor de aire ni campana de cocina mientras algo esté quemando: pueden devolver los gases del cañón hacia adentro. Ventila con rejillas permanentes."
@@ -503,25 +611,32 @@ impl Warning {
     pub fn text_en(self) -> &'static str {
         match self {
             Warning::OpenStove => {
-                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. If you have not said which stove yours is, count it as one: do not sleep with it on. Headache, dizziness or nausea: get outside and call 131."
+                "A salamander, a home-made stove or an open fireplace can send smoke and carbon monoxide back into the room. Do not sleep with it on. If you have not said which stove yours is, count it as one of these. If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it."
             }
             Warning::BurnsIndoors => {
-                "Your heater vents its gases into the house. Do not sleep with it on and keep a window slightly open. If you get a headache, dizziness or nausea: get outside and call 131."
+                "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on. If there is no alarm, no symptoms and no suspicion of monoxide, keep a window slightly open while you use it. If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it."
+            }
+            Warning::UnknownHeater => {
+                "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on. If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it."
             }
             Warning::Brazier => {
-                "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal. Headache or dizziness: get out and call 131."
+                "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it. If a brazier is lit or has embers indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal."
             }
             Warning::SecondStove => {
-                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood."
+                "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it. If there is no alarm, no symptoms and no suspicion of monoxide and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room while it is on."
             }
             Warning::WaterHeater => {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
             }
             Warning::GasCooker => {
-                "Never heat the house with the cooker or oven, and air it when cooking. Never seal the kitchen: leave its vents and gaps open."
+                "Never heat the house with the cooker or oven. When cooking, air it by opening a window: if a stove, a fireplace, a water heater or any other fire is also lit, do not use the cooker hood or an extractor fan, because they can pull its gases back into the house. Never seal the kitchen: leave its vents and gaps open."
             }
+            Warning::FitCoAlarm => "Fit a carbon monoxide alarm.",
             Warning::FluedFire => {
                 "Sweep the flue every year and let air in. Fit a carbon monoxide alarm. Before sealing or insulating, have an installer check the stove and its flue."
+            }
+            Warning::FluedFireOpen => {
+                "Sweep the flue every year and let air in. Fit a carbon monoxide alarm."
             }
             Warning::NoExtractorFlue => {
                 "Do not run an extractor fan or cooker hood while anything is burning: it can pull flue gases back inside. Ventilate with permanent vents."
@@ -561,6 +676,10 @@ pub struct Step {
     pub source_url: &'static str,
 }
 
+/// The alarm alone is reason to leave, and nobody goes back in until told: CPSC,
+/// <https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet>
+/// (read 2026-12-30).
+///
 /// SEC heating advice (read 2026-12-29).
 const SEC_HEATING: &str = "https://www.sec.cl/consejos-calefaccion/";
 /// SEC gas and paraffin appliances (read 2026-12-29).
@@ -570,14 +689,14 @@ const ENERGY: &str = "https://energia.gob.cl/node/22743";
 
 const PARAFFIN_OUTSIDE: Step = Step {
     id: "paraffin-light-outside",
-    text_es: "Enciende y apaga la estufa a parafina fuera de la casa (salvo que tenga sistema automático según su manual).",
-    text_en: "Light and put out the paraffin heater outside (unless its manual says it has an automatic system).",
+    text_es: "Enciende y apaga la estufa a parafina fuera de la casa (salvo que tenga sistema automático según su manual). Si suena el detector, alguien se siente mal o sospechas que hay monóxido, no te quedes a sacarla: salgan todos y llamen al 131.",
+    text_en: "Light and put out the paraffin heater outside (unless its manual says it has an automatic system). If the alarm sounds, anyone feels ill or you suspect carbon monoxide, do not stay to carry it out: everyone get out and call 131.",
     source_url: ENERGY,
 };
 const OTHER_PARAFFIN: Step = Step {
     id: "other-paraffin-outside",
-    text_es: "Si usas una estufa a parafina: enciéndela, apágala y cárgala fuera de la casa.",
-    text_en: "If you use a paraffin heater: light, put out and refill it outside.",
+    text_es: "Si usas una estufa a parafina: enciéndela, apágala y cárgala fuera de la casa. Si suena el detector, alguien se siente mal o sospechas que hay monóxido, no te quedes a sacarla: salgan todos y llamen al 131.",
+    text_en: "If you use a paraffin heater: light, put out and refill it outside. If the alarm sounds, anyone feels ill or you suspect carbon monoxide, do not stay to carry it out: everyone get out and call 131.",
     source_url: ENERGY,
 };
 const PARAFFIN_REFILL: Step = Step {
@@ -594,14 +713,14 @@ const NO_BEDROOM: Step = Step {
 };
 const AIR_WHILE_ON: Step = Step {
     id: "air-while-on",
-    text_es: "Deja que entre aire mientras la estufa esté encendida.",
-    text_en: "Let air in while the heater is on.",
+    text_es: "Si no hay alarma, síntomas ni sospecha de monóxido, deja que entre aire mientras la estufa esté encendida.",
+    text_en: "If there is no alarm, no symptoms and no suspicion of monoxide, let air in while the heater is on.",
     source_url: ENERGY,
 };
 const BLUE_FLAME: Step = Step {
     id: "blue-flame",
-    text_es: "Mira la llama: si no es azul o parpadea, apágala y no la uses hasta que la revisen.",
-    text_en: "Watch the flame: if it is not blue or it flickers, put it out until it has been checked.",
+    text_es: "Si suena el detector, alguien se siente mal o sospechas que hay monóxido, salgan todos sin apagarla y llamen al 131. Solo si no pasa nada de eso, mira la llama: si no es azul o parpadea, apágala y no la uses hasta que la revisen.",
+    text_en: "If the alarm sounds, anyone feels ill or you suspect carbon monoxide, everyone get out without putting it out and call 131. Only if none of that is so, watch the flame: if it is not blue or it flickers, put it out until it has been checked.",
     source_url: SEC_HEATING,
 };
 const YEARLY_SERVICE: Step = Step {
@@ -634,14 +753,14 @@ const ROOM_NO_BRAZIER: Step = Step {
 };
 const ROOM_SYMPTOMS: Step = Step {
     id: "room-symptoms",
-    text_es: "Si hay dolor de cabeza, náuseas o mareos: apaga, ventila, sal y llama al 131.",
-    text_en: "Headache, nausea or dizziness: put it out, air the place, get out and call 131.",
+    text_es: "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise.",
+    text_en: "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it.",
     source_url: SEC_HEATING,
 };
 const ROOM_ELECTRIC: Step = Step {
     id: "room-electric",
     text_es: "Estufa eléctrica: con sello SEC, sin sobrecargar alargadores ni zapatillas, y nunca en el baño.",
-    text_en: "Electric heater: with the SEC seal, never on an overloaded extension lead, never in a bathroom.",
+    text_en: "Electric heater: with the SEC seal, never on overloaded extension leads or power strips, never in a bathroom.",
     source_url: ENERGY,
 };
 const ROOM_NO_DRYING: Step = Step {
@@ -652,8 +771,8 @@ const ROOM_NO_DRYING: Step = Step {
 };
 const ROOM_AIR_OTHERS: Step = Step {
     id: "room-air-others",
-    text_es: "Ventila toda la casa tres veces al día, también las piezas sin calefacción; con frío, cerca del mediodía.",
-    text_en: "Air the whole home three times a day, unheated rooms too; in cold weather, around noon.",
+    text_es: "Ventila toda la casa mañana, tarde y noche, también las piezas sin calefacción; con frío, a la hora más templada de cada una.",
+    text_en: "Air the whole home morning, afternoon and night, unheated rooms too; in cold weather, at the mildest hour of each.",
     source_url: VENTILATION_GUIDE,
 };
 const ROOM_MOULD: Step = Step {
@@ -759,15 +878,26 @@ pub fn subsidy_caution(main: Combustion, flames: Flames) -> Option<Warning> {
 /// house keeps its own warnings and its other reasons for refusing.
 #[must_use]
 pub fn around_open_stove(mut reviewed: Review) -> Review {
-    // A plan that replaces the stove is judged on what replaces it.
+    // A plan that replaces the stove is judged on what replaces it, and keeps
+    // asking for that installation to be checked.
     let replaced = reviewed
         .plan
         .measures
         .iter()
         .any(|m| m.replaces_heater_with().is_some());
     if !replaced {
+        for warning in &mut reviewed.plan.warnings {
+            if *warning == Warning::FluedFire {
+                *warning = Warning::FluedFireOpen;
+            }
+        }
+        // The stove itself is graver than its unchecked flue, the vents or
+        // the alarm.
         for (_, reason) in &mut reviewed.blocked {
-            if *reason == Reason::FlueUnchecked {
+            if matches!(
+                reason,
+                Reason::FlueUnchecked | Reason::NoVentilation | Reason::NoCoAlarm
+            ) {
                 *reason = Reason::OpenStove;
             }
         }
@@ -778,6 +908,103 @@ pub fn around_open_stove(mut reviewed: Review) -> Review {
             }
             !m.may_seal()
         });
+    }
+    reviewed
+}
+
+/// What is known of today's heater beyond what it burns into.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Todays {
+    pub brazier: bool,
+    /// The person said they do not know which heater they have.
+    pub unknown: bool,
+    /// A salamander, a home-made stove, an open fireplace or an unnamed wood
+    /// stove.
+    pub open_stove: bool,
+    /// Nobody has named that stove, so nobody can say what a new heater replaces.
+    pub unnamed_stove: bool,
+    /// The heater named has no flue, yet one nobody has cleared may be there.
+    pub doubtful_flue: bool,
+}
+
+/// [`review`], with every refusal and warning naming the heater the person has.
+#[must_use]
+pub fn judge(
+    main: Combustion,
+    heater: Todays,
+    flames: Flames,
+    indoor_c: Option<f64>,
+    wanted: &[Measure],
+) -> Review {
+    let mut reviewed = review(main, flames, indoor_c, wanted);
+    // Paraffin and gas are not what a brazier or an unknown heater is.
+    let named = if heater.brazier {
+        Some((Reason::Brazier, Warning::Brazier))
+    } else if heater.unknown {
+        Some((Reason::UnknownHeater, Warning::UnknownHeater))
+    } else {
+        None
+    };
+    if let Some((why, warned)) = named {
+        for (_, reason) in &mut reviewed.blocked {
+            if *reason == Reason::BurnsIndoors {
+                *reason = why;
+            }
+        }
+        let warnings = &mut reviewed.plan.warnings;
+        if warnings.contains(&Warning::BurnsIndoors) {
+            warnings.retain(|&w| w != warned);
+            for warning in warnings {
+                if *warning == Warning::BurnsIndoors {
+                    *warning = warned;
+                }
+            }
+        }
+    }
+    if heater.unknown {
+        // It may be a brazier, and it may give off monoxide: both are said,
+        // in the order the other warnings have.
+        let warnings = &mut reviewed.plan.warnings;
+        if !warnings.contains(&Warning::Brazier) {
+            let after = warnings
+                .iter()
+                .position(|&w| w == Warning::UnknownHeater)
+                .map_or(0, |i| i + 1);
+            warnings.insert(after, Warning::Brazier);
+        }
+        let extractor = warnings
+            .iter()
+            .position(|w| matches!(w, Warning::NoExtractor | Warning::NoExtractorFlue))
+            .unwrap_or(warnings.len());
+        warnings.insert(extractor, Warning::FitCoAlarm);
+    }
+    if heater.open_stove {
+        reviewed = around_open_stove(reviewed);
+    }
+    if heater.doubtful_flue {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::FlueUnchecked;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::FlueUnchecked);
+    }
+    // Not even beside a new heater: nobody can say what would be left.
+    if heater.unnamed_stove {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::OpenStove;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::OpenStove);
+    }
+    if heater.unknown {
+        for (_, reason) in &mut reviewed.blocked {
+            if matches!(reason, Reason::NoVentilation | Reason::NoCoAlarm) {
+                *reason = Reason::UnknownHeater;
+            }
+        }
+        reviewed = close_nothing(reviewed, Reason::UnknownHeater);
     }
     reviewed
 }
@@ -857,11 +1084,18 @@ pub fn review(
     .filter_map(|(on, warning)| on.then_some(warning))
     .collect();
 
+    // Fires first, gravest first, then what protects against them: a refusal
+    // about vents or an alarm must not sound as if fitting one were enough.
     let refusal = [
         (main == Combustion::Indoors, Reason::BurnsIndoors),
         (brazier, Reason::Brazier),
         (second, Reason::SecondStove),
         (water, Reason::WaterHeater),
+        // A heater the plan itself installs is not today's.
+        (
+            after.is_none() && main == Combustion::Flued && flames.flue_checked != Answer::Yes,
+            Reason::FlueUnchecked,
+        ),
         (
             !(vented || (!cooker && has(Measure::Ventilation))),
             Reason::NoVentilation,
@@ -869,12 +1103,6 @@ pub fn review(
         (
             !alarmed && (cooker || (main == Combustion::Flued && !has(Measure::CoAlarm))),
             Reason::NoCoAlarm,
-        ),
-        // Last, so that the house keeps saying what else it lacks. A heater
-        // the plan itself installs is not today's.
-        (
-            after.is_none() && main == Combustion::Flued && flames.flue_checked != Answer::Yes,
-            Reason::FlueUnchecked,
         ),
     ]
     .into_iter()

@@ -33,6 +33,8 @@ button, select { font: inherit; color: inherit; background: var(--card); border:
 .best { font-size: 1.3rem; margin: 0; }
 #ranking { color: var(--soft); margin: .2rem 0; }
 #ranking:empty { display: none; }
+#ranking span, [data-why] span { display: block; }
+#ranking span + span, [data-why] span + span { margin-top: .5rem; }
 [data-group]:not(:has(.measure:not([hidden]))) { display: none; }
 
 /* The drawing stays night in both themes. */
@@ -130,13 +132,20 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #life:not(:empty) { border: 3px solid var(--danger); border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
 #life p { color: var(--danger); font-weight: 700; }
+/* Read whole on a small phone with letters at 200 %, down to both numbers. */
+#life [data-code="brazier-out"] { line-height: 1.2; }
 #unasked:not(:empty) { border: 1px solid currentColor; border-radius: .5rem; padding: 0 .8rem; margin-block: .5rem; }
 #unasked .onpaper { display: none; }
 @media print { #unasked .onpaper { display: block; } }
-.nojs { padding: 0 .8rem; }
+/* Before the script: what saves a life has to fit a phone's first screen. */
+.nojs { line-height: 1.35; }
+.nojs p { margin: .35rem 0; }
+.nojs b { color: var(--danger); }
 #stove label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
 #stove svg { width: 2.5rem; height: 2.5rem; flex: none; }
 #stove p, #flue p { font-size: .9em; }
 #stove[hidden], #flue[hidden] { display: none; }
 .ill { flex-basis: 100%; margin: .4rem 0 0; }
+/* On a small phone leaving and the number to call fit the first screen, whatever the font. */
+@media (max-width: 24rem) { h1 { font-size: 1.3rem; margin-top: .3rem; } .ill { line-height: 1.25; } }
 #rest-ask[hidden], #stove-early[hidden], #flue[hidden], #gas[hidden] { display: none; }

@@ -9,8 +9,7 @@ use crate::model::{Building, Element, Layer, Leakage, Mixing, Outside, Surface, 
 use crate::moisture;
 use crate::optics::{Glazing, Pane};
 use crate::safety::{
-    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Warning, around_open_stove,
-    close_nothing, review,
+    self, Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Review, Todays, Warning,
 };
 use crate::scalar::Scalar;
 use crate::sim::{
@@ -1112,7 +1111,8 @@ fn assess_in(
         efficiency: spec.heater.efficiency * variant.efficiency,
         ..spec.heater
     };
-    let open = spec.open_stove && spec.heater.fuel == Fuel::Firewood;
+    // An electric heater may sit beside a stove drawn before it was named.
+    let open = spec.open_stove && (spec.heater.fuel == Fuel::Firewood || spec.doubtful_flue);
 
     // The house as it is, today's heater and habits.
     let base = variants.map(|variant| {
@@ -1232,19 +1232,14 @@ fn assess_in(
 
     // First as if the home were warm enough, then judged by what it would be.
     let main = combustion(&spec.heater);
-    let judge = |indoor_c| {
-        let reviewed = review(main, flames, indoor_c, measures);
-        let reviewed = if open {
-            around_open_stove(reviewed)
-        } else {
-            reviewed
-        };
-        if spec.doubtful_flue {
-            close_nothing(reviewed, Reason::FlueUnchecked)
-        } else {
-            reviewed
-        }
+    let todays = Todays {
+        brazier: spec.heater.fuel == Fuel::Charcoal,
+        unknown: spec.unknown_heater,
+        open_stove: open,
+        unnamed_stove: open && spec.unnamed_stove,
+        doubtful_flue: spec.doubtful_flue,
     };
+    let judge = |indoor_c| safety::judge(main, todays, flames, indoor_c, measures);
     let mut reviewed = judge(Some(MIN_HEALTHY_C));
     let mut after = changed_by(&reviewed);
     // The coldest hour of the night, not its average, in the least favourable case.

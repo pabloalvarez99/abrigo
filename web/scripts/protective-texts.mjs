@@ -18,6 +18,7 @@ export const scenes = {
   unknownHeater: { heater: "unknown", flames: no },
   flueUnchecked: { heater: "wood", flames: { ...no, flueChecked: "no" }, tick: ["ceiling-insulation"] },
   kerosene: { heater: "kerosene", flames: no, tick: ["ceiling-insulation"] },
+  gasHeater: { heater: "lpg", flames: no },
   brazier: { heater: "electric", flames: { ...no, brazier: "yes" }, tick: ["ceiling-insulation"] },
   otherStove: { flames: { ...no, otherStove: "yes" }, tick: ["ceiling-insulation"] },
   waterHeater: { flames: { ...no, waterHeater: "yes" }, tick: ["ceiling-insulation"] },
@@ -49,13 +50,13 @@ export const texts = [
   { id: "santiago", scene: "santiago", about: FIGURES, es: "En Santiago muchas casas usan además gas o electricidad.", en: "In Santiago many homes also use gas or electricity." },
 
   // Who to call, and the official pages (`url`).
-  { id: "emergency", scene: "asArrived", about: LIST, es: "Dolor de cabeza, mareo o náuseas en la casa: sal al aire libre y llama al 131 (SAMU).", en: "Headache, dizziness or nausea at home: get outside and call 131 (SAMU, Chile)." },
+  { id: "emergency", scene: "asArrived", about: LIST, es: "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise.", en: "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it." },
 
   // Carbon monoxide and air. `leads` must be readable without opening anything.
-  warning("kerosene", "Tu estufa bota los gases dentro de la casa. No duermas con ella encendida", "Your heater vents its gases into the house. Do not sleep with it on", AIR, { id: "co-indoors", leads: true }),
-  warning("brazier", "Si usas brasero adentro: sácalo. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If you use a brazier indoors: take it out. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
+  warning("kerosene", "Las estufas a parafina y a gas sin cañón botan los gases dentro de la casa. No duermas con una encendida", "Paraffin heaters and unflued gas heaters vent their gases into the house. Do not sleep with one on", AIR, { id: "co-indoors", leads: true }),
+  warning("brazier", "Si hay un brasero encendido o con brasas adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».", "If a brazier is lit or has embers indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places", "https://www.senapred.gob.cl/invierno/", { id: "co-brazier", leads: true }),
   warning("waterHeater", "Si tienes un calefón dentro de la casa, pide que un instalador autorizado", "If you have a gas water heater indoors, have a licensed installer", AIR, { id: "co-water-heater", leads: true }),
-  warning("otherStove", "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir", "If you use another gas or paraffin stove indoors, never leave it on while asleep", AIR, { id: "co-second-stove" }),
+  warning("otherStove", "Si no hay alarma, síntomas ni sospecha de monóxido y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila", "If there is no alarm, no symptoms and no suspicion of monoxide and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room", AIR, { id: "co-second-stove" }),
   warning("gasCooker", "No calefacciones con la cocina ni el horno", "Never heat the house with the cooker or oven", AIR, { id: "gas-cooker" }),
   warning("asArrived", "Limpia el cañón cada año y deja entrar aire. Pon un detector de monóxido de carbono.", "Sweep the flue every year and let air in. Fit a carbon monoxide alarm.", AIR, { id: "flued-fire" }),
   warning("asArrived", "No uses extractor de aire ni campana de cocina mientras algo esté quemando", "Do not run an extractor fan or cooker hood while anything is burning", EPA, { id: "no-extractor-flue" }),
@@ -69,12 +70,13 @@ export const texts = [
 
   // What to do tonight, in the official words.
   step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
-  step("kerosene", "air-while-on", "Deja que entre aire mientras la estufa esté encendida.", "Let air in while the heater is on."),
+  step("kerosene", "air-while-on", "Si no hay alarma, síntomas ni sospecha de monóxido, deja que entre aire mientras la estufa esté encendida.", "If there is no alarm, no symptoms and no suspicion of monoxide, let air in while the heater is on."),
   step("kerosene", "yearly-service", "Haz la mantención una vez al año en un servicio técnico autorizado.", "Have it serviced once a year by an authorised technician."),
+  step("gasHeater", "blue-flame", "Si suena el detector, alguien se siente mal o sospechas que hay monóxido, salgan todos sin apagarla y llamen al 131. Solo si no pasa nada de eso, mira la llama: si no es azul o parpadea, apágala", "If the alarm sounds, anyone feels ill or you suspect carbon monoxide, everyone get out without putting it out and call 131. Only if none of that is so, watch the flame: if it is not blue or it flickers, put it out"),
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),
 
   // A stove or a flue nobody has named or checked.
-  { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, trátala como fuego que bota los gases adentro.", en: "If you do not know which heater you have, treat it as a fire that vents its gases into the house." },
+  { id: "unknown-heater", scene: "unknownHeater", about: LIST, leads: true, es: "Si no sabes qué estufa tienes, cuéntala como una que bota los gases adentro: no duermas con ella encendida.", en: "If you do not know which heater you have, count it as one that vents its gases indoors: do not sleep with it on." },
   { id: "flue-first", scene: "flueUnchecked", about: LIST, leads: true, es: "No selles ni aísles hasta que un instalador revise la estufa y el cañón.", en: "Do not seal or insulate until an installer has checked the stove and its flue." },
 
   // Only on the printed sheet (`sheet`), each in a paragraph of its own.
@@ -84,9 +86,10 @@ export const texts = [
   // Why a measure is refused: read before its box.
   { id: "answer-first", scene: "unanswered", about: LIST, es: "Para saber si es seguro aislar o sellar, responde qué más se enciende en la casa.", en: "To know whether insulating or sealing is safe, answer what else burns in the house." },
   { id: "unsealed-until-answered", scene: "unanswered", about: card("ceiling-insulation"), es: "Mientras no respondas, no se ofrece sellar ni aislar.", en: "Until you answer, no sealing or insulation is offered." },
-  { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Primero cambia la estufa.", en: "carbon monoxide can build up and kill. Replace it first." },
+  { id: "refused-unvented-heater", scene: "kerosene", about: card("ceiling-insulation"), es: "el monóxido de carbono se puede acumular y matar. Antes de sellar o aislar hay que cambiar esa estufa. Eso solo no basta: también hacen falta rejillas de ventilación permanentes", en: "carbon monoxide can build up and kill. Before sealing or insulating, that heater has to be replaced. That alone is not enough: permanent air vents" },
+  { id: "refused-flue-alarm", scene: "flueUnchecked", about: card("ceiling-insulation"), es: "permanentes, un detector de monóxido y resolver", en: "and a carbon monoxide alarm are needed too" },
   { id: "refused-brazier", scene: "brazier", about: card("ceiling-insulation"), es: "Un brasero adentro puede matar, más aún en una casa sellada o recién aislada.", en: "A brazier indoors can kill, all the more in a sealed or newly insulated house." },
-  { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa botando gases adentro.", en: "There is, or may be, another stove venting indoors." },
+  { id: "refused-other-stove", scene: "otherStove", about: card("ceiling-insulation"), es: "Hay, o puede haber, otra estufa que quema algo adentro, con cañón o sin él.", en: "There is, or may be, another stove burning something indoors, with a flue or without." },
   { id: "refused-water-heater", scene: "waterHeater", about: card("ceiling-insulation"), es: "un instalador autorizado debe sacarlo afuera.", en: "a licensed installer must move it outside." },
   { id: "refused-no-vents", scene: "works", about: card("ceiling-insulation"), es: "No se puede sellar ni aislar sin rejillas de ventilación permanentes (no extractor)", en: "No sealing or insulating without permanent air vents (not an extractor fan)" },
   { id: "refused-gas-no-vents", scene: "gasUnsure", about: card("ceiling-insulation"), es: "Con cocina a gas tienen que estar puestas antes; si no sabes, cuenta como que no.", en: "With a gas cooker they must already be in place; not knowing counts as no." },

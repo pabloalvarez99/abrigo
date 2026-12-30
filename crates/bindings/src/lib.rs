@@ -34,6 +34,9 @@ fn answer(request: &[u8]) -> Result<Value, &'static str> {
 }
 
 #[cfg(test)]
+mod refusals;
+
+#[cfg(test)]
 mod tests {
     use super::handle;
     use serde_json::{Value, json};
@@ -194,7 +197,7 @@ mod tests {
             .filter_map(|w| w["code"].as_str())
             .collect();
         assert!(
-            codes.contains(&"co-indoors") && codes.contains(&"co-brazier"),
+            codes.contains(&"co-brazier") && !codes.contains(&"co-indoors"),
             "{codes:?}"
         );
 

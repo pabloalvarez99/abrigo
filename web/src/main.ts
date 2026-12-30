@@ -3,11 +3,13 @@ import { ELEMENTS, type Catalog, ANSWERS, FLAMES, HEATS, PRESENT, type Present, 
 import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
-import { flueBlocks, forEngine, LIFE, lifeCodes, NONE, OPEN, OWN_SLEEP, unanswered, UNKNOWN, UNVENTED } from "./life";
+import { BRAZIER_OUT, FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, needsFirstLine, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
 import "./style.css";
+import { checkFlueBefore, REPLACES, SEALS } from "./sheet";
 
 // Listing them here puts every city's weather in the build, so the offline cache holds it.
 const weather = import.meta.glob<string>("../../data/climate/*.csv", { query: "?url", import: "default", eager: true });
@@ -70,40 +72,74 @@ for (const type of ["focusin", "change"]) {
   app.addEventListener(type, (event) => app.querySelector(".stage")?.classList.toggle("trying", !!(event.target as Element).closest(".actions")));
 }
 
+/** To the stove's drawing, which may be screens below. */
+app.addEventListener("click", (event) => {
+  if (!(event.target as Element).closest("#to-stove")) return;
+  const question = [...app.querySelectorAll<HTMLElement>("[name=woodStove]")].find((q) => q.checkVisibility());
+  question?.focus({ preventScroll: true });
+  question?.scrollIntoView({ block: "center" });
+});
+
+const noStove = (): boolean => stoveMissing(marked.heater ?? "", marked.rest, marked.flames.flueChecked, marked.woodStove);
+/** Why nothing is closed while the drawing is missing: the question by its own words. */
+const whichStove = (): string => `${t("stoveMissing")} «${t("whichStove")}»`;
+
+/** The engine's reason first, a brazier's above all; then the question that is missing. */
+const whyNot = (reason: string): string => (noStove() ? `${reason}\n${whichStove()}` : reason);
+/** A paragraph for each reason: together they did not fit under the house on a phone. */
+const paragraphs = (text: string): string => text.split("\n").filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(" ");
+
 /** Puts up the warnings for what is marked, at once and without calculating. */
 function showLife(heater: string): void {
-  const say = (code: string) => `<p data-code="${code}">${esc(LIFE[code]!.text[lang])} <a href="${esc(LIFE[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
-  const unsure = heater === UNKNOWN ? `<p>${t("unknownHeater")}</p>` : "";
-  app.querySelector("#life")!.innerHTML = unsure + lifeCodes(marked.flames, heater, marked.woodStove, marked.rest).map(say).join("");
-  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t("flueFirst")}</p>`);
+  const say = (code: string, text = WARNINGS[code]!.text[lang]) => `<p data-code="${code}">${esc(text)} <a href="${esc(WARNINGS[code]!.url)}" rel="noreferrer">${linkName(code)}</a></p>`;
+  const codes = lifeCodes(marked.flames, heater, marked.woodStove, marked.rest);
+  // The symptoms once, first: said inside each warning, one of them was taller than a phone.
+  const lines = (which: string[]) => lifeLines(which, lang).map(({ code, text }) => (code === FIRST_LINE || code === BRAZIER_OUT ? `<p data-code="${code}">${dial(text)}</p>` : say(code, text))).join("");
+  app.querySelector("#life")!.innerHTML = lines(codes);
+  if (flueBlocks(marked.flames.flueChecked, heater)) app.querySelector("#life")!.insertAdjacentHTML("beforeend", `<p data-code="flue-unchecked">${t(codes.length ? "flueNotEnough" : "flueFirst")}</p>`);
   // While something is unanswered: a calm note, with every life warning one tap away.
   const box = app.querySelector<HTMLElement>("#unasked")!;
   const open = box.querySelector("details")?.open;
-  const all = () => `${Object.keys(LIFE).map(say).join("")}<p>${t("emergency")}</p>`;
+  const all = () => `<p><b>${t("monoxide")}</b></p>${lines(Object.keys(WARNINGS))}`;
   box.innerHTML = unanswered(marked.flames, heater, marked.rest)
     ? `<p>${t("unasked")}</p><details${open ? " open" : ""}><summary>${t("readFirst")}</summary>${all()}</details><div class="onpaper"><p><b>${t("readFirst")}</b></p>${all()}</div>`
     : "";
+  if (noStove()) box.insertAdjacentHTML("beforeend", `<p data-code="stove-missing">${esc(whichStove())}</p><button type="button" id="to-stove">${t("toStove")}</button>`);
 }
 
-const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater" };
+const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-second-stove", waterHeater: "co-water-heater", gasCooker: "gas-cooker" };
 
 /** An answer that brings a warning brings it into view: the question may be a screen below it. */
 function reveal(question: string, answer: string): void {
-  if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
+  // The brazier's short order goes on top: out, even if nobody feels ill, and both numbers.
+  if ((question === "brazier" && ["yes", UNKNOWN].includes(answer)) || (question === "heater" && answer === "brazier")) app.querySelector(`#life [data-code="${BRAZIER_OUT}"]`)?.scrollIntoView({ block: "start" });
+  else if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
   else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
-  else if (answer === "yes") app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
+  else if (answer === "yes" || answer === UNKNOWN) {
+    // Leaving the house is read before how to use the stove: the view starts at the symptoms.
+    const first = needsFirstLine(WARNS[question], lang) && app.querySelector(`#life [data-code="${FIRST_LINE}"]`);
+    if (first) first.scrollIntoView({ block: "start" });
+    else app.querySelector(`#life [data-code="${WARNS[question]}"]`)?.scrollIntoView({ block: "nearest" });
+  }
 }
 
 /** Every heater, by the names of the catalog, for when there is no engine to ask. */
 const HEATER_IDS = ["wood", "lpg", "kerosene", "electric", "pellet", "lpg-flued", "brazier"] as const;
+
+/** Another heater or another stove: the installer's visit was for the one before. */
+function forgetFlue(before: string, now: string): void {
+  marked.flames.flueChecked = flueAfter(marked.flames.flueChecked, before, now);
+  app.querySelector<HTMLSelectElement>("[name=flueChecked]")!.value = marked.flames.flueChecked;
+}
 
 /** Shows the follow-up questions that the answers so far call for. */
 function followUps(heater: string, rest: string): void {
   const heating = heater === NONE ? rest : heater;
   const box = (id: string, shown: boolean) => (app.querySelector<HTMLElement>(id)!.hidden = !shown);
   box("#rest-ask", heater === NONE);
-  box("#stove-early", ["", "wood", UNKNOWN].includes(heating) && heater !== UNKNOWN);
-  box("#flue", ["", "wood", "pellet", "lpg-flued", UNKNOWN].includes(heating) && heater !== UNKNOWN);
+  const route = stoveAsked(heater, rest, marked.flames.flueChecked);
+  box("#stove-early", route || (["", "wood", UNKNOWN].includes(heating) && heater !== UNKNOWN));
+  box("#flue", route || (["", "wood", "pellet", "lpg-flued", UNKNOWN].includes(heating) && heater !== UNKNOWN));
   box("#gas", marked.flames.gasCooker !== "no");
 }
 
@@ -121,10 +157,13 @@ ${body}
 <fieldset class="fires"><legend>${t("fires")}</legend>${FLAMES.map(flame).join("")}<div id="gas">${PRESENT.map(flame).join("")}</div>${select("heater", t("heater"), heaters, marked.heater ?? "")}<div id="rest-ask">${select("rest", t("restAsk"), restOptions(), marked.rest)}</div><div id="stove-early">${select("woodStove", t("whichStove"), stoves, marked.woodStove)}</div><div id="flue">${flame("flueChecked")}</div></fieldset>`;
   for (const s of app.querySelectorAll("select")) {
     s.addEventListener("change", () => {
+      const before = heating(marked.heater ?? "", marked.rest), drawn = marked.woodStove;
       if (s.name === "heater") marked.heater = s.value || null;
       else if (s.name === "rest") marked.rest = s.value;
       else if (s.name === "woodStove") marked.woodStove = s.value;
       else marked.flames[s.name as Flame] = s.value as FlameAnswer;
+      forgetFlue(before, heating(marked.heater ?? "", marked.rest));
+      forgetFlue(drawn, marked.woodStove);
       followUps(marked.heater ?? "", marked.rest);
       showLife(marked.heater ?? "");
       reveal(s.name, s.value);
@@ -168,10 +207,13 @@ function offerRetry(retry: () => void): void {
   for (const leak of app.querySelectorAll<SVGElement>("[data-leak]")) leak.style.setProperty("--k", "0");
 }
 
+/** The emergency number, to be tapped. */
+const dial = (text: string) => text.replace(/\b13[12]\b/g, '<a href="tel:$&">$&</a>');
+
 function header(): string {
   document.documentElement.lang = lang;
   document.title = `abrigo — ${t("title")}`;
-  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${t("ill")}</p></header>`;
+  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${dial(LEAVE[lang])}</p><p class="ill">${STAY_OUT[lang]}</p></header>`;
 }
 
 function bindLanguage(redraw: () => void): void {
@@ -200,12 +242,13 @@ function start(catalog: Catalog): void {
   const told = (s: Scenario) => forEngine(s, usual());
   /** The two questions only make sense for what may be burning. */
   const ask2 = () => {
-    const heater = catalog.heaters.find((h) => h.id === told(scenario).heater)!;
+    const heater = catalog.heaters.find((h) => h.id === inCatalog(told(scenario).heater))!;
     // Name what heats first: the stove and its flue come after.
     const unnamed = scenario.heater === NONE && (!scenario.rest || scenario.rest === UNKNOWN);
     app.querySelector<HTMLElement>("#rest-ask")!.hidden = scenario.heater !== NONE;
-    app.querySelector<HTMLElement>("#stove")!.hidden = unnamed || heater.id !== "wood";
-    app.querySelector<HTMLElement>("#flue")!.hidden = unnamed || !(heater.combustion && heater.vented);
+    const route = stoveAsked(scenario.heater, scenario.rest, scenario.flames.flueChecked);
+    app.querySelector<HTMLElement>("#stove")!.hidden = !route && (unnamed || heater.id !== "wood");
+    app.querySelector<HTMLElement>("#flue")!.hidden = !route && (unnamed || !(heater.combustion && heater.vented));
   };
   let latest = 0;
   let untouched: { key: string; answer: Promise<Answer<Result>> } | null = null;
@@ -295,12 +338,14 @@ function start(catalog: Catalog): void {
     bindLanguage(draw);
     for (const select of app.querySelectorAll("select")) {
       select.addEventListener("change", () => {
+        const before = heating(scenario.heater, scenario.rest);
         if (([...FLAMES, ...PRESENT, "flueChecked"] as string[]).includes(select.name)) scenario.flames[select.name as Flame] = select.value as FlameAnswer;
         else if (select.name === "heats") scenario.heats = select.value as Heats;
         else scenario[select.name as "city" | "house" | "heater" | "rest"] = select.value;
         // Kept for the warnings if the engine fails from here on.
         if (select.name === "heater") marked.heater = select.value;
         if (select.name === "rest") marked.rest = select.value;
+        forgetFlue(before, heating(scenario.heater, scenario.rest));
         // The warnings go up now; the figures may take a while, or never come.
         showLife(scenario.heater);
         reveal(select.name, select.value);
@@ -323,6 +368,7 @@ function start(catalog: Catalog): void {
           heater.dispatchEvent(new Event("change"));
           return;
         }
+        forgetFlue(scenario.woodStove, radio.value);
         scenario.woodStove = marked.woodStove = radio.value;
         showLife(scenario.heater);
         if (OPEN.includes(radio.value)) app.querySelector("#life")!.scrollIntoView({ block: "start" });
@@ -432,7 +478,6 @@ function start(catalog: Catalog): void {
 const groupName: Record<Group, Key> = { free: "groupFree", cheap: "groupCheap", works: "groupWorks" };
 
 const URGENCY = ["co-indoors", "co-brazier", "co-water-heater", "co-second-stove", "cold-home", "no-extractor-flue", "gas-cooker", "flued-fire", "no-extractor"];
-const SEALS = ["ceiling-insulation", "draughtproofing"];
 /** The measures that take a flame out of the house, and the question each depends on. */
 const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-second-stove": "otherStove", "water-heater-outside": "waterHeater" };
 
@@ -467,7 +512,7 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
     card.classList.toggle("elsewhere", item.notHere);
     // A refused card says why before anyone ticks it.
     if (item.refused && item.reason) {
-      card.querySelector("[data-why]")!.textContent = `${t("blocked")}. ${item.reason[lang]}`;
+      card.querySelector("[data-why]")!.innerHTML = paragraphs(`${t("blocked")}. ${whyNot(item.reason[lang])}`);
       card.classList.add("refused");
     }
     const up = dangers.includes(item) || best.includes(item);
@@ -479,7 +524,9 @@ function place(catalog: Catalog, scenario: Scenario, list: Ranked[], base: Resul
   const tied = best.some((x) => x.places[0] !== x.places[1]);
   // Why the house is not to be sealed or insulated, in sight without ticking anything.
   const refusal = SEALS.map((id) => list.find((x) => x.id === id && x.refused)?.reason?.[lang]).find(Boolean);
-  app.querySelector("#ranking")!.textContent = undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].filter(Boolean).join(" ");
+  app.querySelector("#ranking")!.innerHTML = paragraphs(
+    noStove() ? (refusal ? `${t("blocked")}. ${whyNot(refusal)}` : whichStove()) : undecided ? t("answer") : [refusal ? `${t("blocked")}. ${refusal}` : "", tied ? t("tied") : ""].join("\n"),
+  );
 }
 
 const atLeastZero = (r: Range): Range => ({ lo: Math.max(0, r.lo), mid: Math.max(0, r.mid), hi: Math.max(0, r.hi) });
@@ -497,7 +544,7 @@ function show(catalog: Catalog, scenario: Scenario, r: Result, base: Result): vo
   $("#now").hidden = false;
   $("#money").hidden = false;
   svg.style.setProperty("--warm", String(Math.min(1, Math.max(0, (r.night.indoorC.mid - 6) / 14))));
-  const heater = catalog.heaters.find((h) => h.id === forEngine(scenario, catalog.cities.find((c) => c.id === scenario.city)!.usualHeater).heater)!;
+  const heater = catalog.heaters.find((h) => h.id === inCatalog(forEngine(scenario, catalog.cities.find((c) => c.id === scenario.city)!.usualHeater).heater))!;
   app.querySelector("svg")!.classList.toggle("vented", heater.vented);
 
   $("#temps").innerHTML = `<span>${t("outside")} <b>${num(r.night.outdoorC, lang)} °C</b></span>
@@ -507,7 +554,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
 
   for (const why of app.querySelectorAll<HTMLElement>("[data-why]")) {
     const block = r.blocked.find((b) => b.measure === why.dataset.why);
-    why.textContent = block ? `${t("blocked")}. ${block.reason[lang]}` : "";
+    why.innerHTML = paragraphs(block ? `${t("blocked")}. ${whyNot(block.reason[lang])}` : "");
     why.closest("label")!.classList.toggle("refused", !!block);
   }
   for (const button of app.querySelectorAll<HTMLButtonElement>("button[data-add]")) {
@@ -531,7 +578,8 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   const say = (w: Result["warnings"][number]) => `<p class="${w.severity}">${esc(w.text[lang])} <a href="${esc(w.url)}" rel="noreferrer">${linkName(w.code)}</a></p>`;
   // What is already up top, from the answers themselves, is not said twice.
   const up = lifeCodes(scenario.flames, scenario.heater, scenario.woodStove, scenario.rest);
-  const [worst, ...others] = warnings.filter((w) => !up.includes(w.code));
+  const above = saidAlready(up, scenario.heater, scenario.rest);
+  const [worst, ...others] = warnings.filter((w) => !above.includes(w.code));
   const open = app.querySelector<HTMLDetailsElement>("#air details")?.open;
   const air = warnings.length
     ? `<h2>${t("airTitle")}</h2><p class="sos">${t("emergency")}</p>${worst ? say(worst) : ""}${others.length ? `<details${open ? " open" : ""}><summary>${t("moreWarnings")} (${others.length})</summary>${others.map(say).join("")}</details>` : ""}`
@@ -592,7 +640,7 @@ ${r.night.coldestC ? `<span>${t("coldest")} <b>${range(r.night.coldestC, lang)} 
   $<HTMLButtonElement>("#print").disabled = !applied.length;
   $("#sheet").innerHTML = `<h2>abrigo — ${t("sheet")}</h2>
 <p>${esc(catalog.cities.find((c) => c.id === scenario.city)!.name)} · ${esc(catalog.houses.find((h) => h.id === scenario.house)!.name[lang])} · ${new Date().toLocaleDateString(lang === "es" ? "es-CL" : "en-GB")}</p>
-<ol>${applied.map((id) => `<li>${names(id)}${r.costs[id] ? `: ${range(r.costs[id], lang, 0, 1000, "$")}` : ""}</li>`).join("")}</ol>
+<ol>${applied.map((id) => `<li>${[names(id), r.costs[id] ? range(r.costs[id], lang, 0, 1000, "$") : "", REPLACES.includes(id) ? `<b>${t("retireOld")}</b>` : "", checkFlueBefore(id, r.warnings) ? `<b>${t("checkFlueBefore")}</b>` : ""].filter(Boolean).join(": ")}</li>`).join("")}</ol>
 ${[...base.warnings, ...r.warnings].filter((w, i, all) => w.severity === "danger" && all.findIndex((o) => o.code === w.code) === i).map((w) => `<p><b>${esc(w.text[lang])}</b></p>`).join("")}
 ${scenario.heater === UNKNOWN ? `<p><b>${t("unknownHeater")} ${t("unknownFigures")}</b></p>` : ""}
 ${scenario.flames.gasCooker !== "no" ? `<p><b>${t("neverSeal")}</b></p>` : ""}

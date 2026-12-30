@@ -63,6 +63,8 @@ pub fn house(fuel: Fuel, flued: bool) -> HouseSpec {
         other_indoor_flame: false,
         open_stove: false,
         doubtful_flue: false,
+        unknown_heater: false,
+        unnamed_stove: false,
         heated_fraction: 1.0,
         shared_sides: [false; 4],
         roof_exposed: true,
