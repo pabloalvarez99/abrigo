@@ -48,11 +48,11 @@ fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
         ],
         Reason::Brazier => [
             (
-                "Sácalo solo cuando esté apagado y frío.",
+                "Sácalo solo apagado y frío.",
                 " Si no tienes brasero, respóndelo.",
             ),
             (
-                "Take it out only once it is dead and cold.",
+                "Take it out only once dead and cold.",
                 " If you have no brazier, say so.",
             ),
         ],

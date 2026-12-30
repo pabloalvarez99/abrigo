@@ -4,6 +4,7 @@ import { STRINGS, type Key } from "./i18n";
 import { num, range } from "./format";
 import { sectionSvg, strength } from "./section";
 import { FIRST_LINE, flueAfter, flueBlocks, forEngine, heating, inCatalog, lifeCodes, lifeLines, NONE, OPEN, OWN_SLEEP, saidAlready, stoveAsked, stoveMissing, unanswered, UNKNOWN, UNVENTED, WARNINGS } from "./life";
+import { LEAVE, STAY_OUT } from "./symptoms";
 import { ICONS, STOVE_DRAWINGS } from "./icons";
 import { arrange, dearer, excuse, groupOf, type Appraised, type Group, type Placed, type Ranked } from "./rank";
 import { SOURCES_ES } from "./sources";
@@ -203,7 +204,7 @@ const dial = (text: string) => text.replace("131", '<a href="tel:131">131</a>');
 function header(): string {
   document.documentElement.lang = lang;
   document.title = `abrigo — ${t("title")}`;
-  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${dial(t("ill"))}</p></header>`;
+  return `<header><p class="brand">abrigo</p><button type="button" id="lang" lang="${lang === "es" ? "en" : "es"}">${t("other")}</button><h1>${t("title")}</h1><p class="ill">${dial(LEAVE[lang])}</p><p class="ill">${STAY_OUT[lang]}</p></header>`;
 }
 
 function bindLanguage(redraw: () => void): void {
