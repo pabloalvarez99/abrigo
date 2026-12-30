@@ -33,6 +33,8 @@ button, select { font: inherit; color: inherit; background: var(--card); border:
 .best { font-size: 1.3rem; margin: 0; }
 #ranking { color: var(--soft); margin: .2rem 0; }
 #ranking:empty { display: none; }
+#ranking span, [data-why] span { display: block; }
+#ranking span + span, [data-why] span + span { margin-top: .5rem; }
 [data-group]:not(:has(.measure:not([hidden]))) { display: none; }
 
 /* The drawing stays night in both themes. */

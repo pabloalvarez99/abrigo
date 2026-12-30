@@ -301,7 +301,7 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
             a.refused_first.map_or_else(
                 || why(last),
                 |first| {
-                    // The stove itself is said before what the home lacks.
+                    // The stove itself is said before what the home lacks, each on a line of its own.
                     let (first, last) = if matches!(last, Reason::OpenStove | Reason::FlueUnchecked)
                     {
                         (last, first)
@@ -309,8 +309,8 @@ pub fn appraise(request: &Value) -> Result<Value, &'static str> {
                         (first, last)
                     };
                     json!({
-                        "es": format!("{} {}", first.text_es(), last.text_es()),
-                        "en": format!("{} {}", first.text_en(), last.text_en()),
+                        "es": format!("{}\n{}", first.text_es(), last.text_es()),
+                        "en": format!("{}\n{}", first.text_en(), last.text_en()),
                     })
                 },
             )
