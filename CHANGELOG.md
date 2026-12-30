@@ -7,15 +7,22 @@
 - The list of what to do before buying anything took a blank question as «no».
   A brazier, another stove, a water heater, a flue nobody has checked and a
   heater nobody has named now each bring their step.
-- The free steps, and warnings that stand without the order to leave, start
-  with one line: airing is for a normal day; with an alarm, symptoms or any
-  suspicion of monoxide, everyone out and call 131 and 132. The printed sheet
-  says what to do about symptoms before its warnings.
+- The free steps start with one line: airing is for a normal day; with an
+  alarm, symptoms or any suspicion of monoxide, everyone out and call 131 and
+  132. The printed sheet says what to do about symptoms before its warnings.
 - The night curtains say to leave vents and air inlets uncovered, and are not
   offered until the questions are answered.
 
 ### Carbon monoxide: everyone leaves first, and an unnamed stove closes nothing
 
+- Whoever cannot get out is told to call 132 from where they are, on screen and
+  on paper.
+- Every text that orders something that burns taken out says «off and cold» in
+  the same sentence, the printed sheet included.
+- The brazier's short order starts with embers or a warm brazier, and every
+  other carbon monoxide warning opens with a short order to leave.
+- Any answer that brings a warning brings the order to leave onto the screen.
+- The free paraffin steps say when to leave before anything else.
 - The carbon monoxide alarm sounding is now reason enough to leave, with nobody
   ill, and nobody goes back in until the emergency services say so (CPSC).
 - Fainting, not waking up, or only suspecting carbon monoxide are reasons to

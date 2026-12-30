@@ -8,7 +8,7 @@ import { LEAVE } from "./symptoms";
 const FIRST = ["co-brazier", "co-indoors", "co-open", "co-unknown"];
 
 const esc = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-const dial = (text: string) => esc(text).replaceAll("131", '<a href="tel:131">131</a>');
+const dial = (text: string) => esc(text).replace(/\b13[12]\b/g, '<a href="tel:$&">$&</a>');
 
 export function beforeScript(): string {
   const codes = [...FIRST, ...Object.keys(WARNINGS).filter((c) => !FIRST.includes(c))];

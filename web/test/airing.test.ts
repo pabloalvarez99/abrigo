@@ -2,7 +2,7 @@
 // unless the order to leave already stands there. A permanent air inlet never waits for anything.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { dayLineFor, lifeLines, FIRST_LINE, WARNINGS } from "../src/life";
+import { BRAZIER_OUT, lifeLines, ORDER_OUT, WARNINGS } from "../src/life";
 import { DAY_ONLY } from "../src/symptoms";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -31,26 +31,20 @@ test("the line for a normal day sends everyone out, with both numbers", () => {
   });
 });
 
-test("the warnings have that line or the order to leave above them, never both", () => {
+test("every list of warnings starts with the order to leave", () => {
   const codes = Object.keys(WARNINGS);
-  const some = Array.from({ length: 2 ** codes.length }, (_, bits) => codes.filter((_, i) => bits & (1 << i)));
-  for (const set of some) {
-    const leaves = lifeLines(set, "es").some((l) => l.code === FIRST_LINE);
-    expect(dayLineFor(set), set.join()).toBe(set.length > 0 && !leaves);
+  for (let bits = 1; bits < 2 ** codes.length; bits++) {
+    const set = codes.filter((_, i) => bits & (1 << i));
+    expect([BRAZIER_OUT, ORDER_OUT], set.join()).toContain(lifeLines(set, "es")[0]!.code);
   }
-  expect(dayLineFor(["gas-cooker"])).toBe(true);
 });
 
 test("each list of the page puts the line, or the order to leave, before its advice", () => {
   const main = read("../src/main.ts");
-  expect(main).toMatch(/dayLineFor\(which\) \? day : ""\) \+ lifeLines\(which, lang\)/);
+  expect(main).toContain("lines(codes, codes.length > 0 || flue)");
   expect(main).toContain('<h3>${t("today")}</h3>${day}${tonight.map');
   expect(main).toContain('<p class="sos">${t("emergency")}</p>${worst ? say(worst) : ""}');
   const [ill, dangers] = [main.indexOf('<p>${t("ill")}</p>'), main.indexOf('w.severity === "danger"')];
   expect(ill).toBeGreaterThan(0);
   expect(ill).toBeLessThan(dangers);
-});
-
-test("the free steps do not say the line again right under the same one", () => {
-  expect(read("../src/style.css")).toContain("#life:has(> .day) + #unasked:empty + #now .day { display: none; }");
 });

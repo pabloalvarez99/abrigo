@@ -13,6 +13,47 @@ const set = (name, value) => `(()=>{const s=document.querySelector('select[name=
 // Each answer and the words that must be up, read in the same turn as the change.
 const cases = [["flueChecked", "no", /No selles ni aísles|Do not seal or insulate/], ["brazier", "yes", /brasero|brazier/i], ["otherStove", "yes", /otra estufa|another gas/i], ["waterHeater", "yes", /calefón|water heater/i], ["heater", "kerosene", /botan? los gases|vents? (its|their) gases/i], ["heater", "lpg", /botan? los gases|vents? (its|their) gases/i], ["heater", "brazier", /brasero[\s\S]*SENAPRED|brazier[\s\S]*SENAPRED/i], ["heater", "unknown", /no sabes qué estufa|do not know which/i]];
 
+// Every answer of the form, one at a time, from a few homes. Run in the page: whenever an answer jumps to the
+// warnings, the order to leave and its numbers must be whole on the screen.
+const jumps = `((font)=>{
+  const real=Element.prototype.scrollIntoView;let jumped=false;
+  Element.prototype.scrollIntoView=function(o){if(this.closest('#life'))jumped=true;real.call(this,o)};
+  document.documentElement.style.fontSize=font;
+  const q=(s)=>document.querySelector(s),visible=(e)=>!!e&&e.checkVisibility();
+  const put=(name,value)=>{const s=q('select[name='+name+']');
+    if(s){s.value=value;s.dispatchEvent(new Event('change'));return}
+    const r=q('input[name='+name+'][value="'+value+'"]');if(r)r.click();else document.querySelectorAll('input[name='+name+']').forEach((x)=>x.checked=false)};
+  const no={brazier:'no',otherStove:'no',gasCooker:'no',waterHeater:'no'};
+  const homes=[{},{...no,heater:'electric'},{...no,brazier:'yes',heater:'electric'},{...no,heater:'no',rest:'electric'},{...no,heater:'wood',woodStove:'double'}];
+  const names=['brazier','otherStove','gasCooker','waterHeater','vents','coAlarm','heater','rest','woodStove','flueChecked'];
+  const reset=(home)=>{for(const n of names)put(n,home[n]??'')};
+  const wrong=[],seen=new Set();
+  for(const home of homes){
+    reset(home);
+    for(const name of names){
+      const controls=[...document.querySelectorAll('[name='+name+']')];
+      const values=controls[0]?.tagName==='SELECT'?[...controls[0].options].map((o)=>o.value):controls.map((c)=>c.value);
+      for(const value of values){
+        reset(home);
+        const at=[...document.querySelectorAll('[name='+name+']')].find((c)=>visible(c)&&(c.tagName==='SELECT'||c.value===value));
+        if(!at)continue;
+        at.scrollIntoView({block:'center'});jumped=false;
+        put(name,value);
+        if(!jumped)continue;
+        seen.add(name+'='+value);
+        const p=q('#life p'),r=p.getBoundingClientRect(),text=p.textContent;
+        const order=/(salgan todos|everyone out)[\\s\\S]*131/.test(text)&&(p.dataset.code!=='brazier-out'||/132/.test(text));
+        if(!order||r.top<-1||r.bottom>innerHeight+1)wrong.push(JSON.stringify(home)+' '+name+'='+value+' «'+text.slice(0,30)+'» '+Math.round(r.top)+'-'+Math.round(r.bottom)+'/'+innerHeight);
+      }
+    }
+  }
+  reset({});
+  document.documentElement.style.fontSize='';Element.prototype.scrollIntoView=real;
+  return {wrong,seen:[...seen]};
+})`;
+/** The answers that must have jumped, or the walk above went blind. */
+const MUST_JUMP = ["brazier=yes", "brazier=unknown", "otherStove=yes", "gasCooker=yes", "waterHeater=yes", "heater=kerosene", "heater=lpg", "heater=brazier", "heater=unknown", "flueChecked=no"];
+
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
 const engines = {
@@ -89,9 +130,9 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     if (name === "brazier" || name === "otherStove" || value === "brazier") {
       await run(set(name, name === "heater" ? "electric" : "no"));
       const first = await run(`(()=>{document.documentElement.style.fontSize='200%';document.querySelector('select[name=${name}]').scrollIntoView({block:'center'});${set(name, value)};
-        const r=document.querySelector('#life [data-code="${name === "otherStove" ? "symptoms" : "brazier-out"}"]').getBoundingClientRect();document.documentElement.style.fontSize='';return [Math.round(r.top),innerHeight,Math.round(r.bottom)]})()`);
-      // The brazier's order is seen whole, down to both numbers.
-      if (!(first[0] >= -1 && first[0] < first[1] / 2) || (name !== "otherStove" && first[2] > first[1])) failures.push(`engine ${engine}: ${name}=${value} with large letters leaves the evacuation off the screen: ${first}`);
+        const r=document.querySelector('#life [data-code="${name === "otherStove" ? "order-out" : "brazier-out"}"]').getBoundingClientRect();document.documentElement.style.fontSize='';return [Math.round(r.top),innerHeight,Math.round(r.bottom)]})()`);
+      // The order is seen whole, down to its numbers.
+      if (!(first[0] >= -1 && first[0] < first[1] / 2) || first[2] > first[1]) failures.push(`engine ${engine}: ${name}=${value} with large letters leaves the evacuation off the screen: ${first}`);
     }
     if (name === "woodStove" || name === "flueChecked") await run(set(name, ""));
     else if (name !== "heater") await run(set(name, "no"));
@@ -134,6 +175,21 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     await run(set("heater", "electric"));
   }
   if (await run("document.querySelector('#life').textContent !== ''")) failures.push(`engine ${engine}: a warning stayed after taking the answer back`);
+  for (let turn = 0; turn < 2; turn++) {
+    const lang = await run("document.documentElement.lang");
+    for (const [width, height] of [[320, 568], [390, 844]]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      for (const font of ["", "200%"]) {
+        const { wrong, seen } = await run(`${jumps}(${JSON.stringify(font)})`);
+        const where = `engine ${engine}, ${lang} ${width}x${height} ${font || "100%"}`;
+        for (const must of MUST_JUMP) if (!seen.includes(must)) failures.push(`${where}: ${must} did not jump`);
+        if (wrong.length) failures.push(`${where}: ${wrong.length} jumps land without the order to leave, first ${wrong.slice(0, 3).join(" | ")}`);
+      }
+    }
+    await run("document.querySelector('#lang').click()");
+    for (let i = 0; i < 100 && (await run(`document.documentElement.lang===${JSON.stringify(lang)}||!document.querySelector('select[name=brazier]')`)); i++) await sleep(100);
+    for (let i = 0; i < 150 && !(await run(ready)); i++) await sleep(100);
+  }
   // A file that did not load is what is being tried; anything else is a fault.
   if (!noFile) failures.push(...errors);
   console.log(`engine ${engine}: ${Date.now() - started} ms`);
