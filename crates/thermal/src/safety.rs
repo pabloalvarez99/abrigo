@@ -188,7 +188,9 @@ impl Measure {
 
     pub fn name_es(self) -> &'static str {
         match self {
-            Measure::RemoveBrazier => "Sacar el brasero de la casa, si ya estaba apagado y frío",
+            Measure::RemoveBrazier => {
+                "Sacar el brasero de la casa antes de cualquier otra obra: si está encendido, salgan todos, llamen al 132 y sáquenlo solo cuando Bomberos lo autorice"
+            }
             Measure::RemoveSecondStove => "Dejar de usar adentro la otra estufa",
             Measure::WaterHeaterOutside => "Sacar el calefón afuera (con instalador autorizado)",
             Measure::ElectricHeater => "Cambiar a estufa eléctrica",
@@ -215,7 +217,7 @@ impl Measure {
     pub fn name_en(self) -> &'static str {
         match self {
             Measure::RemoveBrazier => {
-                "Take the brazier out of the house, if it was already dead and cold"
+                "Take the brazier out of the house before any other work: if it is lit, everyone get out, call 132 and remove it only once the fire brigade says you may"
             }
             Measure::RemoveSecondStove => "Stop using the other stove indoors",
             Measure::WaterHeaterOutside => "Move the gas water heater outside (licensed installer)",
@@ -564,7 +566,7 @@ impl Warning {
                 "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise. Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales»."
             }
             Warning::SecondStove => {
-                "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña o a pellet."
+                "Si suena el detector de monóxido, o si alguien no despierta, se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad, o si sospechas que hay monóxido aunque nadie se sienta mal: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. No vuelvan a entrar hasta que los equipos de emergencia lo autoricen, ni enciendan el aparato hasta que un técnico lo revise. Si nada de eso pasa y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila mientras esté encendida."
             }
             Warning::WaterHeater => {
                 "Si tienes un calefón dentro de la casa, pide que un instalador autorizado lo revise y lo saque afuera. Nunca en baño ni dormitorio."
@@ -621,7 +623,7 @@ impl Warning {
                 "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it. If a brazier is lit indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal."
             }
             Warning::SecondStove => {
-                "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood or pellets."
+                "If the carbon monoxide alarm sounds, or if anyone will not wake up, passes out or has a headache, dizziness, nausea, confusion or weakness, or if you suspect carbon monoxide even though nobody feels ill: everyone get out into the open air and call 131. Do not stay to put anything out or to air the place. Do not go back in until the emergency services say you may, and do not light the appliance until a technician has checked it. If none of that is so and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room while it is on."
             }
             Warning::WaterHeater => {
                 "If you have a gas water heater indoors, have a licensed installer check it and move it outside. Never in a bathroom or bedroom."
@@ -687,8 +689,8 @@ const ENERGY: &str = "https://energia.gob.cl/node/22743";
 
 const PARAFFIN_OUTSIDE: Step = Step {
     id: "paraffin-light-outside",
-    text_es: "Enciende y apaga la estufa a parafina fuera de la casa (salvo que tenga sistema automático según su manual).",
-    text_en: "Light and put out the paraffin heater outside (unless its manual says it has an automatic system).",
+    text_es: "Enciende y apaga la estufa a parafina fuera de la casa (salvo que tenga sistema automático según su manual). Si suena el detector, alguien se siente mal o sospechas que hay monóxido, no te quedes a sacarla: salgan todos y llamen al 131.",
+    text_en: "Light and put out the paraffin heater outside (unless its manual says it has an automatic system). If the alarm sounds, anyone feels ill or you suspect carbon monoxide, do not stay to carry it out: everyone get out and call 131.",
     source_url: ENERGY,
 };
 const OTHER_PARAFFIN: Step = Step {
@@ -717,8 +719,8 @@ const AIR_WHILE_ON: Step = Step {
 };
 const BLUE_FLAME: Step = Step {
     id: "blue-flame",
-    text_es: "Si suena el detector o alguien se siente mal, salgan todos sin apagarla y llamen al 131. Si no, mira la llama: si no es azul o parpadea, apágala y no la uses hasta que la revisen.",
-    text_en: "If the alarm sounds or anyone feels ill, everyone get out without putting it out and call 131. Otherwise, watch the flame: if it is not blue or it flickers, put it out until it has been checked.",
+    text_es: "Si suena el detector, alguien se siente mal o sospechas que hay monóxido, salgan todos sin apagarla y llamen al 131. Solo si no pasa nada de eso, mira la llama: si no es azul o parpadea, apágala y no la uses hasta que la revisen.",
+    text_en: "If the alarm sounds, anyone feels ill or you suspect carbon monoxide, everyone get out without putting it out and call 131. Only if none of that is so, watch the flame: if it is not blue or it flickers, put it out until it has been checked.",
     source_url: SEC_HEATING,
 };
 const YEARLY_SERVICE: Step = Step {

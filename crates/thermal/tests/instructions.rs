@@ -7,7 +7,9 @@
 //! until it has its row.
 
 use abrigo_catalog::Fuel;
-use abrigo_thermal::safety::{Answer, Flames, Reason, Step, Warning, first_steps, room_steps};
+use abrigo_thermal::safety::{
+    Answer, Flames, Measure, Reason, Step, Warning, first_steps, room_steps,
+};
 
 /// What a phrase asks for.
 #[derive(Clone, Copy, Debug)]
@@ -200,8 +202,14 @@ table! { warning_rows, WARNINGS, Warning,
     ],
     Warning::SecondStove => [
         (NoSleepWithHeater, "no la dejes encendida al dormir", "never leave it on while asleep"),
-        (Ventilate, "y ventila", "air the room"),
-        (NoSleepWithHeater, "Lo mismo si la otra estufa es a leña", "The same if the other stove burns wood"),
+        (AlarmIsEnough, "Si suena el detector de monóxido, o si alguien", "If the carbon monoxide alarm sounds, or if anyone"),
+        (GetOut, "salgan todos al aire libre", "everyone get out into the open air"),
+        (Call131, "llamen al 131", "call 131"),
+        (GetOut, "No se queden a apagar ni a ventilar", "Do not stay to put anything out or to air the place"),
+        (StayOut, "No vuelvan a entrar hasta que los equipos de emergencia lo autoricen", "Do not go back in until the emergency services say you may"),
+        (RelightChecked, "ni enciendan el aparato hasta que un técnico lo revise", "do not light the appliance until a technician has checked it"),
+        (Explains, "Si nada de eso pasa y usas otra estufa a gas, parafina, leña o pellet", "If none of that is so and you use another gas, paraffin, wood or pellet stove"),
+        (Ventilate, "ventila mientras esté encendida", "air the room while it is on"),
     ],
     Warning::WaterHeater => [
         (MoveWaterHeater, "un instalador autorizado lo revise y lo saque afuera", "have a licensed installer check it and move it outside"),
@@ -338,11 +346,19 @@ table! { reason_rows, REASONS, Reason,
 /// The rows of a free step, by id. `None`: a step nobody wrote down.
 fn step_rows(id: &str) -> Option<&'static [Row]> {
     Some(match id {
-        "paraffin-light-outside" => &[(
-            ParaffinOutside,
-            "Enciende y apaga la estufa a parafina fuera de la casa",
-            "Light and put out the paraffin heater outside",
-        )],
+        "paraffin-light-outside" => &[
+            (
+                ParaffinOutside,
+                "Enciende y apaga la estufa a parafina fuera de la casa",
+                "Light and put out the paraffin heater outside",
+            ),
+            (
+                GetOut,
+                "sospechas que hay monóxido, no te quedes a sacarla: salgan todos",
+                "you suspect carbon monoxide, do not stay to carry it out: everyone get out",
+            ),
+            (Call131, "llamen al 131", "call 131"),
+        ],
         "other-paraffin-outside" => &[(
             ParaffinOutside,
             "enciéndela, apágala y cárgala fuera de la casa",
@@ -366,14 +382,14 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
         "blue-flame" => &[
             (
                 GetOut,
-                "Si suena el detector o alguien se siente mal, salgan todos sin apagarla",
-                "If the alarm sounds or anyone feels ill, everyone get out without putting it out",
+                "Si suena el detector, alguien se siente mal o sospechas que hay monóxido, salgan todos sin apagarla",
+                "If the alarm sounds, anyone feels ill or you suspect carbon monoxide, everyone get out without putting it out",
             ),
             (Call131, "llamen al 131", "call 131"),
             (
                 WatchFlame,
-                "Si no, mira la llama: si no es azul o parpadea, apágala y no la uses",
-                "Otherwise, watch the flame: if it is not blue or it flickers, put it out",
+                "Solo si no pasa nada de eso, mira la llama: si no es azul o parpadea, apágala y no la uses",
+                "Only if none of that is so, watch the flame: if it is not blue or it flickers, put it out",
             ),
         ],
         "yearly-service" => &[(
@@ -537,4 +553,17 @@ fn no_instruction_can_disappear() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The sheet names the first job. Read alone, it must not let a lit brazier be skipped or carried out.
+#[test]
+fn the_brazier_job_says_what_to_do_when_it_is_lit() {
+    let (es, en) = (
+        Measure::RemoveBrazier.name_es(),
+        Measure::RemoveBrazier.name_en(),
+    );
+    assert!(es.contains("si está encendido, salgan todos, llamen al 132"));
+    assert!(en.contains("if it is lit, everyone get out, call 132"));
+    assert!(!es.contains("si ya estaba apagado"));
+    assert!(!en.contains("if it was already"));
 }

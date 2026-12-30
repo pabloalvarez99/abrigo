@@ -58,6 +58,14 @@ test("the page says the symptoms once, first, and loses no word of any warning",
 test("a second stove that burns pellets is asked about and warned about by name", () => {
   expect(STRINGS.es.otherStove).toContain("a pellet");
   expect(STRINGS.en.otherStove).toContain("pellet");
-  expect(LIFE["co-second-stove"]!.text.es).toContain("a leña o a pellet");
-  expect(LIFE["co-second-stove"]!.text.en).toContain("wood or pellets");
+  expect(LIFE["co-second-stove"]!.text.es).toContain("leña o pellet");
+  expect(LIFE["co-second-stove"]!.text.en).toContain("wood or pellet");
+});
+
+test("airing a second stove never comes before leaving a house with carbon monoxide", () => {
+  for (const [lang, air] of [["es", "ventila mientras"], ["en", "air the room"]] as const) {
+    const text = LIFE["co-second-stove"]!.text[lang];
+    expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
+    expect(text.indexOf(air)).toBeGreaterThan(SYMPTOMS[lang].length);
+  }
 });

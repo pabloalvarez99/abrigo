@@ -33,8 +33,8 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-second-stove": {
     url: AIR,
     text: {
-      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña o a pellet.",
-      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood or pellets.",
+      es: `${SYMPTOMS.es} Si nada de eso pasa y usas otra estufa a gas, parafina, leña o pellet adentro: no la dejes encendida al dormir y ventila mientras esté encendida.`,
+      en: `${SYMPTOMS.en} If none of that is so and you use another gas, paraffin, wood or pellet stove indoors: never leave it on while asleep, and air the room while it is on.`,
     },
   },
   "gas-cooker": {
