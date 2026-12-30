@@ -61,7 +61,7 @@ test("a brazier is met with one short order: out, for embers, alarm or symptoms,
     expect(first).toEqual({ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] });
     expect(second!.text).toBe(SYMPTOMS[lang]);
     expect(first!.text).toMatch(/131.*132/);
-    expect(first!.text).toMatch(/Brasas.*alarma.*malestar.*salgan todos ya.*sin sacar nada|Embers.*alarm.*anyone ill.*everyone out now.*take nothing/);
+    expect(first!.text).toMatch(/Brasero caliente.*alarma.*malestar.*salgan todos ya.*sin sacar nada|Hot brazier.*alarm.*anyone ill.*everyone out now.*take nothing/);
     expect(first!.text.length).toBeLessThan(170);
     expect(lifeLines(["co-indoors"], lang)[0]!.text).toBe(SYMPTOMS[lang]);
   }
