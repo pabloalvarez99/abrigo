@@ -195,7 +195,7 @@ fn an_unknown_heater_seals_nothing_and_keeps_its_warnings() {
     let refusal = reply["blocked"][0]["reason"]["es"].as_str().unwrap();
     assert!(refusal.contains(UNKNOWN), "{refusal}");
     let said = warnings(&reply);
-    for wanted in ["Si usas brasero adentro", "Pon un detector de monóxido"] {
+    for wanted in ["saca el brasero de la casa", "Pon un detector de monóxido"] {
         assert!(said.contains(wanted), "{wanted}: {said}");
     }
 }
