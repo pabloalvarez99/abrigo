@@ -2,6 +2,17 @@
 
 Issues and pull requests are welcome.
 
+## Run the checks
+
+```sh
+./ci.sh
+```
+
+It is every check there is, and GitHub Actions runs the same file. It needs
+rustup, Python 3, Node 22 and Chromium or Google Chrome (`CHROME=/path` if it is
+not on `PATH`). The first run downloads the BESTEST reference files. See the
+[README](README.md) for running the page.
+
 ## Ground rules
 
 - Safety comes first: see [docs/SAFETY.md](docs/SAFETY.md). "I don't know"

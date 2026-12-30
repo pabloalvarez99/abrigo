@@ -2,7 +2,39 @@
 
 Where your home loses its heat, and what to fix first.
 
-Early development.
+Early development. [En español](#en-español).
+
+## What it does
+
+A page, in Spanish and English, for homes in Santiago, Concepción, Temuco,
+Puerto Montt and Coyhaique. You say what the house is like and how you heat it.
+It shows free things to do today, then which works to do first, with the coldest
+hour inside on a winter night, and a sheet to print for the builder. The
+calculation runs in your browser and asks for no account.
+
+## What it does not do
+
+- It measures nothing in your home: not temperature and not carbon monoxide.
+- Its figures are estimates with a margin for a cold night of a typical winter,
+  not for tonight.
+- It does not replace an installer or a quote from a builder.
+
+## Run it
+
+Needs [rustup](https://rustup.rs) (the version and the WebAssembly target come
+from `rust-toolchain.toml`) and Node 22.
+
+```sh
+cd web
+npm ci
+npm run dev   # http://127.0.0.1:5173
+```
+
+`./ci.sh` runs every check; [CONTRIBUTING.md](CONTRIBUTING.md) says what it needs.
+
+## How to help
+
+[Open an issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): the first form is for anything that could harm someone. In an emergency do not write an issue: call 131, 132 or 133. If you write code: [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
 
 ## How far to trust it
 
@@ -21,6 +53,18 @@ Early development.
 
 Figures, scripts and limits: [docs/VALIDATION.md](docs/VALIDATION.md). The rule
 that stops unsafe advice: [docs/SAFETY.md](docs/SAFETY.md).
+
+## En español
+
+**Por dónde se le va el calor a tu casa y qué arreglar primero.** Es una página
+para casas de Santiago, Concepción, Temuco, Puerto Montt y Coyhaique, en
+desarrollo temprano. Dices cómo es la casa y con qué calientas; muestra qué hacer
+gratis hoy, qué trabajos hacer primero y una hoja para el maestro. No mide nada
+en tu casa, ni la temperatura ni el monóxido de carbono. Sus cifras son
+estimaciones con margen y no reemplazan a un instalador. Cuánto creerle, en
+inglés: [How far to trust it](#how-far-to-trust-it).
+
+[Abre un issue](https://github.com/pabloalvarez99/abrigo/issues/new/choose): el primero del formulario es para lo que puede dañar a alguien. Ante una emergencia no escribas un issue: llama al 131, 132 o 133. Si programas: [guía para aportar](CONTRIBUTING.md) y [código de conducta](CODE_OF_CONDUCT.md).
 
 ## License
 
