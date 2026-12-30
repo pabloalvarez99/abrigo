@@ -111,7 +111,9 @@ const WARNS: Record<string, string> = { brazier: "co-brazier", otherStove: "co-s
 
 /** An answer that brings a warning brings it into view: the question may be a screen below it. */
 function reveal(question: string, answer: string): void {
-  if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
+  // The brazier's own paragraph orders everyone out even if nobody feels ill, so that one goes on top.
+  if ((question === "brazier" && ["yes", UNKNOWN].includes(answer)) || (question === "heater" && answer === "brazier")) app.querySelector('#life [data-code="co-brazier"]')?.scrollIntoView({ block: "start" });
+  else if ((question === "heater" && [...UNVENTED, UNKNOWN].includes(answer)) || (question === "woodStove" && OPEN.includes(answer))) app.querySelector("#life")!.scrollIntoView({ block: "start" });
   else if (question === "flueChecked") app.querySelector('#life [data-code="flue-unchecked"]')?.scrollIntoView({ block: "nearest" });
   else if (answer === "yes" || answer === UNKNOWN) {
     // Leaving the house is read before how to use the stove: the view starts at the symptoms.

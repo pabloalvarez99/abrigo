@@ -70,7 +70,7 @@ export const texts = [
 
   // What to do tonight, in the official words.
   step("kerosene", "no-bedroom", "No uses la estufa en el dormitorio, el baño ni en piezas cerradas.", "Do not use the heater in a bedroom, bathroom or closed room."),
-  step("kerosene", "air-while-on", "Deja que entre aire mientras la estufa esté encendida.", "Let air in while the heater is on."),
+  step("kerosene", "air-while-on", "Si no hay alarma, síntomas ni sospecha de monóxido, deja que entre aire mientras la estufa esté encendida.", "If there is no alarm, no symptoms and no suspicion of monoxide, let air in while the heater is on."),
   step("kerosene", "yearly-service", "Haz la mantención una vez al año en un servicio técnico autorizado.", "Have it serviced once a year by an authorised technician."),
   step("gasHeater", "blue-flame", "Si suena el detector, alguien se siente mal o sospechas que hay monóxido, salgan todos sin apagarla y llamen al 131. Solo si no pasa nada de eso, mira la llama: si no es azul o parpadea, apágala", "If the alarm sounds, anyone feels ill or you suspect carbon monoxide, everyone get out without putting it out and call 131. Only if none of that is so, watch the flame: if it is not blue or it flickers, put it out"),
   step("waterHeater", "water-heater-room", "Un calefón nunca va en un dormitorio ni en un baño.", "A gas water heater never goes in a bedroom or bathroom."),

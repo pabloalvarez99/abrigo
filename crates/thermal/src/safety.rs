@@ -713,8 +713,8 @@ const NO_BEDROOM: Step = Step {
 };
 const AIR_WHILE_ON: Step = Step {
     id: "air-while-on",
-    text_es: "Deja que entre aire mientras la estufa esté encendida.",
-    text_en: "Let air in while the heater is on.",
+    text_es: "Si no hay alarma, síntomas ni sospecha de monóxido, deja que entre aire mientras la estufa esté encendida.",
+    text_en: "If there is no alarm, no symptoms and no suspicion of monoxide, let air in while the heater is on.",
     source_url: ENERGY,
 };
 const BLUE_FLAME: Step = Step {

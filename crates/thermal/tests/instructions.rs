@@ -389,8 +389,8 @@ fn step_rows(id: &str) -> Option<&'static [Row]> {
         )],
         "air-while-on" => &[(
             Ventilate,
-            "Deja que entre aire mientras la estufa esté encendida",
-            "Let air in while the heater is on",
+            "Si no hay alarma, síntomas ni sospecha de monóxido, deja que entre aire mientras la estufa esté encendida",
+            "If there is no alarm, no symptoms and no suspicion of monoxide, let air in while the heater is on",
         )],
         "blue-flame" => &[
             (
