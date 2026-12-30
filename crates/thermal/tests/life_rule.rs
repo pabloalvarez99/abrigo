@@ -1,7 +1,8 @@
 //! The life rule, over every combination there is. This test blocks CI.
 
+use abrigo_catalog::Fuel;
 use abrigo_thermal::safety::{
-    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Warning, review,
+    Answer, Combustion, Flames, MIN_HEALTHY_C, Measure, Reason, Warning, home_steps, review,
 };
 
 const MAINS: [Combustion; 3] = [Combustion::None, Combustion::Flued, Combustion::Indoors];
@@ -359,7 +360,6 @@ fn each_fire_is_handled_as_decided() {
 /// Free steps come with their official page and follow what is in the house.
 #[test]
 fn first_steps_fit_the_house() {
-    use abrigo_catalog::Fuel;
     use abrigo_thermal::safety::first_steps;
     let none = Flames {
         brazier: Answer::No,
@@ -440,4 +440,77 @@ fn the_subsidy_extractor_is_warned_about_beside_any_fire() {
             .text_es()
             .contains("saca o resuelve")
     );
+}
+
+/// Every heater the page can name, as the engine is told of it.
+const HEATERS: [(Fuel, bool); 8] = [
+    (Fuel::Kerosene, true),
+    (Fuel::Lpg, true),
+    (Fuel::Firewood, false),
+    (Fuel::Firewood, true),
+    (Fuel::Pellet, false),
+    (Fuel::Lpg, false),
+    (Fuel::Electricity, false),
+    (Fuel::Charcoal, true),
+];
+
+/// Over every home: an answer of «I do not know» never lists less than «yes», and
+/// a heater nobody named never less than any heater somebody did.
+#[test]
+fn knowing_less_never_lists_fewer_steps() {
+    let ids = |(fuel, unflued): (Fuel, bool), unnamed, flames| {
+        home_steps(fuel, unflued, unnamed, flames)
+            .into_iter()
+            .map(|s| s.id)
+            .collect::<Vec<_>>()
+    };
+    let mut checked = 0;
+    let mut holds = |more: &[&str], less: &[&str], case: &dyn std::fmt::Debug| {
+        for id in less {
+            // The line for any paraffin heater says what the two for the main one say.
+            let covered = id.starts_with("paraffin-") && more.contains(&"other-paraffin-outside");
+            assert!(more.contains(id) || covered, "{case:?} lacks {id}");
+        }
+        checked += 1;
+    };
+    type Ask = fn(&mut Flames) -> &mut Answer;
+    let questions: [Ask; 4] = [
+        |f| &mut f.brazier,
+        |f| &mut f.other_stove,
+        |f| &mut f.water_heater,
+        |f| &mut f.flue_checked,
+    ];
+    for flames in all_flames() {
+        for heater in HEATERS {
+            for unnamed in [false, true] {
+                for ask in questions {
+                    let mut yes = flames;
+                    if *ask(&mut yes) != Answer::Unknown {
+                        continue;
+                    }
+                    *ask(&mut yes) = Answer::Yes;
+                    let case = (heater, unnamed, flames);
+                    holds(
+                        &ids(heater, unnamed, flames),
+                        &ids(heater, unnamed, yes),
+                        &case,
+                    );
+                }
+            }
+            // A brazier that heats the home contradicts «there is no brazier».
+            if heater.0 != Fuel::Charcoal || flames.brazier != Answer::No {
+                let any = ids((Fuel::Kerosene, true), true, flames);
+                holds(&any, &ids(heater, false, flames), &(heater, flames));
+            }
+        }
+        // «None of those», then nothing: the page tells the engine of an unchecked wood stove.
+        if flames.flue_checked == Answer::Unknown {
+            let unsaid = ids((Fuel::Firewood, false), false, flames);
+            for rest in [HEATERS[2], HEATERS[4], HEATERS[5], HEATERS[6]] {
+                holds(&unsaid, &ids(rest, false, flames), &(rest, flames));
+            }
+        }
+    }
+    // Fewer cases than this and the test is not looking at every home.
+    assert_eq!(checked, 36_855);
 }
