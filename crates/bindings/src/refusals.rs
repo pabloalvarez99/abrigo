@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 const BRAZIER: &str = "Un brasero adentro";
 const PARAFFIN: &str = "parafina y a gas sin cañón";
 const UNKNOWN: &str = "No sabes qué estufa tienes";
-const SECOND: &str = "otra estufa botando";
+const SECOND: &str = "otra estufa que quema algo adentro";
 const WATER: &str = "un calefón";
 const OPEN: &str = "salamandra, una estufa hechiza o una chimenea";
 const FLUE: &str = "revisar tu estufa y su cañón";

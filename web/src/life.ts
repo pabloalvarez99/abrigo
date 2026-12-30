@@ -26,15 +26,15 @@ export const LIFE: Record<string, { url: string; text: Text }> = {
   "co-brazier": {
     url: "https://www.senapred.gob.cl/invierno/",
     text: {
-      es: `${SYMPTOMS.es} Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo. Sácalo solo cuando esté apagado y frío, y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
-      en: `${SYMPTOMS.en} If a brazier is lit indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it. Take it out only once it is dead and cold, and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
+      es: `${SYMPTOMS.es} Si hay un brasero encendido adentro, salgan todos aunque nadie se sienta mal y llamen a Bomberos (132): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice. Si ya estaba apagado y frío, sácalo y no lo uses más adentro. SENAPRED: «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales».`,
+      en: `${SYMPTOMS.en} If a brazier is lit indoors, everyone get out even if nobody feels ill and call the fire brigade (132): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may. If it was already dead and cold, take it out and use it indoors no more. SENAPRED, Chile's disaster agency: do not use braziers in closed places, the combustion gases can be fatal.`,
     },
   },
   "co-second-stove": {
     url: AIR,
     text: {
-      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña.",
-      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood.",
+      es: "Si usas otra estufa a gas o parafina adentro, no la dejes encendida al dormir y ventila. Lo mismo si la otra estufa es a leña o a pellet.",
+      en: "If you use another gas or paraffin stove indoors, never leave it on while asleep, and air the room. The same if the other stove burns wood or pellets.",
     },
   },
   "gas-cooker": {

@@ -9,8 +9,16 @@
 - Fainting, not waking up, or only suspecting carbon monoxide are reasons to
   leave too, and the appliance stays off until a technician has checked it.
 - With a brazier lit, «take it out» came before «everyone out». Everyone leaves
-  now, ill or not, and calls the fire brigade (132); the brazier is taken out
-  only once it is dead and cold.
+  now, ill or not, and calls the fire brigade (132); nobody goes back
+  when it has cooled, only when the fire brigade says so.
+- «Watch the flame, put it out if it is not blue» says first that with the alarm
+  sounding or anybody ill everyone leaves, without putting it out.
+- A second stove that burns pellets is asked about by name: whoever heats with
+  electricity and keeps one could answer «no» to every fire and be let seal.
+- New windows leave out the kitchen and any room with a water heater, as sealing
+  gaps already did.
+- A refusal over an unchecked flue, or over any other fire, names the carbon
+  monoxide alarm too, not only the vents.
 - «Air it when cooking» could mean the hood, which can pull the gases of a stove,
   a fireplace or any other fire back in. It says to open a window, and when not to
   use the hood or an extractor fan.

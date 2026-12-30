@@ -23,8 +23,8 @@ test("fainting, not waking up or a mere suspicion are reason enough to leave", (
 });
 
 test("a lit brazier is left where it is, even with nobody ill", () => {
-  expect(LIFE["co-brazier"]!.text.es).toMatch(/salgan todos aunque nadie se sienta mal.*\(132\): no entres a sacarlo\. Sácalo solo cuando esté apagado y frío/);
-  expect(LIFE["co-brazier"]!.text.en).toMatch(/everyone get out even if nobody feels ill.*\(132\): do not go in to move it\. Take it out only once it is dead and cold/);
+  expect(LIFE["co-brazier"]!.text.es).toMatch(/salgan todos aunque nadie se sienta mal.*\(132\): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice\. Si ya estaba apagado y frío, sácalo/);
+  expect(LIFE["co-brazier"]!.text.en).toMatch(/everyone get out even if nobody feels ill.*\(132\): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may\. If it was already dead and cold, take it out/);
   for (const [lang, move] of [["es", /saca el brasero|sácalo/i], ["en", /take the brazier out|take it out/i]] as const) {
     const text = LIFE["co-brazier"]!.text[lang];
     expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
@@ -53,4 +53,11 @@ test("the page says the symptoms once, first, and loses no word of any warning",
       for (const text of said) expect(text.length, `${lang} ${code}`).toBeLessThan(440);
     }
   }
+});
+
+test("a second stove that burns pellets is asked about and warned about by name", () => {
+  expect(STRINGS.es.otherStove).toContain("a pellet");
+  expect(STRINGS.en.otherStove).toContain("pellet");
+  expect(LIFE["co-second-stove"]!.text.es).toContain("a leña o a pellet");
+  expect(LIFE["co-second-stove"]!.text.en).toContain("wood or pellets");
 });

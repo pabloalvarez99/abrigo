@@ -30,11 +30,11 @@ fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
     match reason {
         Reason::FlueUnchecked => [
             (
-                "devuelve monóxido a una casa cerrada.",
+                "devuelve monóxido a la casa.",
                 " Si no sabes si se revisó, cuenta como que no.",
             ),
             (
-                "back into a closed house.",
+                "carbon monoxide back indoors.",
                 " Not knowing whether it was checked counts as no.",
             ),
         ],
@@ -48,11 +48,11 @@ fn order(reason: Reason) -> [(&'static str, &'static str); 2] {
         ],
         Reason::Brazier => [
             (
-                "Sácalo solo apagado y frío.",
+                "Si ya estaba apagado y frío, sácalo.",
                 " Si no tienes brasero, respóndelo.",
             ),
             (
-                "Take it out only once dead and cold.",
+                "If it was already dead and cold, take it out.",
                 " If you have no brazier, say so.",
             ),
         ],
@@ -165,6 +165,33 @@ fn gravest(home: Home, f: Flames) -> Option<Reason> {
     ]
     .into_iter()
     .find_map(|(on, reason)| on.then_some(reason))
+}
+
+/// An unchecked flue hides the refusal about the alarm: the sentence they share
+/// has to name it, or the check and the vents would sound like all there is.
+#[test]
+fn a_refusal_that_names_a_fire_also_asks_for_the_alarm() {
+    assert!(NOT_ALONE[0].contains("permanentes, un detector de monóxido y resolver"));
+    assert!(NOT_ALONE[1].contains("and a carbon monoxide alarm are needed too"));
+}
+
+/// New window frames close gaps as sealing does.
+#[test]
+fn new_windows_leave_out_the_kitchen_as_sealing_does() {
+    for m in [Measure::DoubleGlazing, Measure::Draughtproofing] {
+        assert!(
+            m.name_es()
+                .ends_with(", menos en la cocina y donde haya un calefón"),
+            "{}",
+            m.name_es()
+        );
+        assert!(
+            m.name_en()
+                .ends_with(", except in the kitchen or where there is a water heater"),
+            "{}",
+            m.name_en()
+        );
+    }
 }
 
 #[test]
