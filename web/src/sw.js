@@ -3,13 +3,15 @@ const CACHE = "abrigo-__VERSION__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (e) => {
+  // Asked of the server: right after a new version the browser still holds the old page.
+  const fresh = (url) => new Request(url, { cache: "no-cache" });
   // One lost weather file must not leave the whole page uncached.
   const weather = FILES.filter((f) => f.endsWith(".csv"));
   e.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
-        await c.addAll(FILES.filter((f) => !f.endsWith(".csv")));
-        await Promise.allSettled(weather.map((f) => c.add(f)));
+        await c.addAll(FILES.filter((f) => !f.endsWith(".csv")).map(fresh));
+        await Promise.allSettled(weather.map((f) => c.add(fresh(f))));
       })
       .then(() => self.skipWaiting()),
   );

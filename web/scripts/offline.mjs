@@ -24,7 +24,7 @@ await send("Page.reload", { ignoreCache: false });
 // Asked in the middle of the reload the question throws: that is "not yet", and time still runs out.
 const answered = await waiter((expression) => run(expression).catch(() => false))("!window.before && " + RANKED);
 const text = await run("document.querySelector('#app')?.innerText ?? ''");
-const dated = await run("/pide cotización|get a quote/.test(document.querySelector('footer')?.textContent ?? '')");
+const dated = await run("/Los precios cambian|Prices change/.test(document.querySelector('footer')?.textContent ?? '')");
 close();
 const ok = answered && !/No se pudo|calculation failed/.test(text);
 note("web-offline", 1);

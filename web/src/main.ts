@@ -280,7 +280,7 @@ function start(catalog: Catalog): void {
 <section id="sheet"></section>
 <details><summary>${t("losses")}</summary><table id="table"></table></details>
 <details id="trust"><summary>${t("trust")}</summary><p>${t("checked")}</p><p>${t("realHomes")}</p></details>
-<footer><p id="when"></p><h2>${t("sources")}</h2><ul id="sources"></ul>
+<footer><p id="when"></p><h2>${t("sources")}</h2><p>${t("oldPrices")}</p><ul id="sources"></ul>
 <p><a href="./LICENSE.txt">${t("license")}</a> · <a href="./THIRD_PARTY.txt">${t("thirdParty")}</a></p></footer>`;
     app.querySelector("svg")!.setAttribute("aria-label", t("drawing"));
     for (const m of catalog.measures) {
