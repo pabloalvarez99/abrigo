@@ -67,6 +67,16 @@ test("a brazier is met with one short order: out, for embers, alarm or symptoms,
   }
 });
 
+test("the first order has every reason to leave, and a suspicion alone is one", () => {
+  for (const [lang, reason] of [["es", /sola sospecha de monóxido: salgan todos ya/], ["en", /mere suspicion of monoxide: everyone out now/]] as const) {
+    const [first] = lifeLines(["co-indoors", "co-brazier"], lang);
+    expect(first!.text).toMatch(reason);
+    expect(first!.text).toContain("131");
+  }
+  expect(LIFE["gas-cooker"]!.text.es).toContain("ventila abriendo una ventana solo si no hay alarma, síntomas ni sospecha de monóxido.");
+  expect(LIFE["gas-cooker"]!.text.en).toContain("opening a window only if there is no alarm, no symptoms and no suspicion of monoxide.");
+});
+
 test("a second stove that burns pellets is asked about and warned about by name", () => {
   expect(STRINGS.es.otherStove).toContain("a pellet");
   expect(STRINGS.en.otherStove).toContain("pellet");

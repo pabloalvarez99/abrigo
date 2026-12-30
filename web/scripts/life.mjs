@@ -97,6 +97,25 @@ for (const [engine, { instead, ready, noFile }] of Object.entries(engines)) {
     else if (name !== "heater") await run(set(name, "no"));
     else await run(set(name, blocked ? "" : "electric"));
   }
+  // «Yes» to a brazier, then paraffin: what the jump lands on names the suspicion and 131, on screen and on paper.
+  for (let turn = 0; turn < 2; turn++) {
+    await run(set("brazier", "yes"));
+    const landed = await run(`(()=>{document.documentElement.style.fontSize='200%';document.querySelector('select[name=heater]').scrollIntoView({block:'center'});${set("heater", "kerosene")};
+      const p=[...document.querySelectorAll('#life p')].find((x)=>x.getBoundingClientRect().bottom>1);const r=p?.getBoundingClientRect();document.documentElement.style.fontSize='';
+      return {text:p?.textContent??'',top:Math.round(r?.top??-99),bottom:Math.round(r?.bottom??-99),height:innerHeight}})()`);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    const paper = await run("[...document.querySelectorAll('#unasked .onpaper p[data-code]')].find((p)=>p.checkVisibility())?.textContent??''");
+    await send("Emulation.setEmulatedMedia", { media: "screen" });
+    const names = /(sospecha|suspicion)[\s\S]*131/;
+    if (!names.test(landed.text) || landed.top < -1 || landed.bottom > landed.height) failures.push(`engine ${engine}: brazier then paraffin lands on «${landed.text}» ${landed.top}-${landed.bottom}/${landed.height}`);
+    if (!names.test(paper)) failures.push(`engine ${engine}: the printed copy opens with «${paper}»`);
+    await run(set("heater", blocked ? "" : "electric"));
+    await run(set("brazier", "no"));
+    const before = await run("document.querySelector('#lang').textContent");
+    await run("document.querySelector('#lang').click()");
+    for (let i = 0; i < 100 && (await run(`document.querySelector('#lang').textContent===${JSON.stringify(before)}||!document.querySelector('select[name=brazier]')`)); i++) await sleep(100);
+    for (let i = 0; i < 150 && !(await run(ready)); i++) await sleep(100);
+  }
   if (!blocked) {
     // An open wood stove is said by its drawing: its warning is up in the same turn.
     await run(set("heater", "wood"));
