@@ -24,7 +24,7 @@ const jumps = `((font)=>{
     if(s){s.value=value;s.dispatchEvent(new Event('change'));return}
     const r=q('input[name='+name+'][value="'+value+'"]');if(r)r.click();else document.querySelectorAll('input[name='+name+']').forEach((x)=>x.checked=false)};
   const no={brazier:'no',otherStove:'no',gasCooker:'no',waterHeater:'no'};
-  const homes=[{},{...no,heater:'electric'},{...no,brazier:'yes',heater:'electric'},{...no,heater:'no',rest:'electric'},{...no,heater:'wood',woodStove:'double'}];
+  const homes=[{},{...no,heater:'electric'},{...no,brazier:'yes',heater:'electric'},{...no,heater:'no',rest:'electric'},{...no,heater:'wood',woodStove:'double'},{...no,heater:'no',rest:'wood'}];
   const names=['brazier','otherStove','gasCooker','waterHeater','vents','coAlarm','heater','rest','woodStove','flueChecked'];
   const reset=(home)=>{for(const n of names)put(n,home[n]??'')};
   const wrong=[],seen=new Set();
@@ -43,7 +43,9 @@ const jumps = `((font)=>{
         seen.add(name+'='+value);
         const p=q('#life p'),r=p.getBoundingClientRect(),text=p.textContent;
         const order=/(salgan todos|everyone out)[\\s\\S]*131/.test(text)&&(p.dataset.code!=='brazier-out'||/132/.test(text));
-        if(!order||r.top<-1||r.bottom>innerHeight+1)wrong.push(JSON.stringify(home)+' '+name+'='+value+' «'+text.slice(0,30)+'» '+Math.round(r.top)+'-'+Math.round(r.bottom)+'/'+innerHeight);
+        // Right under the order, for whoever cannot leave: whole on the screen with ordinary letters.
+        const next=p.nextElementSibling,trapped=!!next&&/(No puedes salir[\\s\\S]*132[\\s\\S]*Bomberos lo autorice|Cannot get out[\\s\\S]*132[\\s\\S]*fire brigade says you may)/.test(next.textContent)&&(font!==''||next.getBoundingClientRect().bottom<=innerHeight+1);
+        if(!order||!trapped||r.top<-1||r.bottom>innerHeight+1)wrong.push(JSON.stringify(home)+' '+name+'='+value+' «'+text.slice(0,30)+'» '+Math.round(r.top)+'-'+Math.round(r.bottom)+'/'+innerHeight);
       }
     }
   }
@@ -52,7 +54,7 @@ const jumps = `((font)=>{
   return {wrong,seen:[...seen]};
 })`;
 /** The answers that must have jumped, or the walk above went blind. */
-const MUST_JUMP = ["brazier=yes", "brazier=unknown", "otherStove=yes", "gasCooker=yes", "waterHeater=yes", "heater=kerosene", "heater=lpg", "heater=brazier", "heater=unknown", "flueChecked=no"];
+const MUST_JUMP = ["brazier=yes", "brazier=unknown", "otherStove=yes", "gasCooker=yes", "waterHeater=yes", "heater=kerosene", "heater=lpg", "heater=brazier", "heater=unknown", "rest=kerosene", "woodStove=unknown", "flueChecked=no"];
 
 // A stand-in for the engine's worker; the real one cannot be blocked from the page's side.
 const stand = (answer) => `window.Worker = class { postMessage() { ${answer} } terminate() {} };`;
