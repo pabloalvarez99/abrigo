@@ -61,14 +61,14 @@ test("a brazier is met with one short order: out, for embers, alarm or symptoms,
     expect(first).toEqual({ code: BRAZIER_OUT, text: LEAVE_BRAZIER[lang] });
     expect(second!.text).toBe(SYMPTOMS[lang]);
     expect(first!.text).toMatch(/131.*132/);
-    expect(first!.text).toMatch(/brasas.*alarma.*malestar.*salgan todos ya.*sin sacarlo|embers.*alarm.*anyone ill.*everyone out now.*leave it/);
+    expect(first!.text).toMatch(/Brasas.*alarma.*malestar.*salgan todos ya.*sin sacar nada|Embers.*alarm.*anyone ill.*everyone out now.*take nothing/);
     expect(first!.text.length).toBeLessThan(170);
     expect(lifeLines(["co-indoors"], lang)[0]!.text).toBe(SYMPTOMS[lang]);
   }
 });
 
 test("the first order has every reason to leave, and a suspicion alone is one", () => {
-  for (const [lang, reason] of [["es", /sola sospecha de monóxido: salgan todos ya/], ["en", /mere suspicion of monoxide: everyone out now/]] as const) {
+  for (const [lang, reason] of [["es", /sospecha de monóxido: salgan todos ya/], ["en", /suspicion of monoxide: everyone out now/]] as const) {
     const [first] = lifeLines(["co-indoors", "co-brazier"], lang);
     expect(first!.text).toMatch(reason);
     expect(first!.text).toContain("131");
