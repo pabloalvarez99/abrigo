@@ -24,7 +24,7 @@ test("fainting, not waking up or a mere suspicion are reason enough to leave", (
 
 test("a lit brazier is left where it is, even with nobody ill", () => {
   expect(LIFE["co-brazier"]!.text.es).toMatch(/salgan todos aunque nadie se sienta mal.*\(132\): no entres a sacarlo, ni vuelvas cuando se enfríe, hasta que Bomberos lo autorice\. Si ya estaba apagado y frío, sácalo/);
-  expect(LIFE["co-brazier"]!.text.en).toMatch(/everyone get out even if nobody feels ill.*\(132\): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may\. If it was already dead and cold, take it out/);
+  expect(LIFE["co-brazier"]!.text.en).toMatch(/everyone get out even if nobody feels ill.*\(132\): do not go in to move it, nor go back once it has cooled, until the fire brigade says you may\. If already dead and cold, take it out/);
   for (const [lang, move] of [["es", /saca el brasero|sácalo/i], ["en", /take the brazier out|take it out/i]] as const) {
     const text = LIFE["co-brazier"]!.text[lang];
     expect(text.startsWith(SYMPTOMS[lang]), text).toBe(true);
@@ -75,6 +75,11 @@ test("the first order has every reason to leave, and a suspicion alone is one", 
   }
   expect(LIFE["gas-cooker"]!.text.es).toContain("ventila abriendo una ventana solo si no hay alarma, síntomas ni sospecha de monóxido.");
   expect(LIFE["gas-cooker"]!.text.en).toContain("opening a window only if there is no alarm, no symptoms and no suspicion of monoxide.");
+});
+
+test("a cold brazier is taken out only with no alarm, no symptoms and no suspicion", () => {
+  expect(LIFE["co-brazier"]!.text.es).toContain("Si ya estaba apagado y frío, sácalo solo si no hay alarma, síntomas ni sospecha de monóxido. No lo uses más adentro.");
+  expect(LIFE["co-brazier"]!.text.en).toContain("If already dead and cold, take it out only with no alarm, symptoms or suspicion of monoxide. Use it indoors no more.");
 });
 
 test("a second stove that burns pellets is asked about and warned about by name", () => {
