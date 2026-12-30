@@ -8,7 +8,7 @@
 
 use abrigo_catalog::Fuel;
 use abrigo_thermal::safety::{
-    Answer, Flames, Measure, Reason, Step, Warning, first_steps, room_steps,
+    Answer, Flames, Measure, Reason, Step, Warning, first_steps, home_steps, room_steps,
 };
 
 /// What a phrase asks for.
@@ -523,6 +523,9 @@ fn every_step() -> Vec<Step> {
             for flames in [none, Flames::default()] {
                 steps.extend(first_steps(fuel, unflued, flames));
                 steps.extend(room_steps(fuel, unflued, flames));
+                for unnamed in [false, true] {
+                    steps.extend(home_steps(fuel, unflued, unnamed, flames));
+                }
             }
         }
     }

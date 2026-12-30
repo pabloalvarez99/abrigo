@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Free, from today: a blank answer counts as «I do not know»
+
+- The list of what to do before buying anything took a blank question as «no».
+  A brazier, another stove, a water heater, a flue nobody has checked and a
+  heater nobody has named now each bring their step.
+- The night curtains say to leave vents and air inlets uncovered, and are not
+  offered until the questions are answered.
+
 ### Carbon monoxide: everyone leaves first, and an unnamed stove closes nothing
 
 - The carbon monoxide alarm sounding is now reason enough to leave, with nobody

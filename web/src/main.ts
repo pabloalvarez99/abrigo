@@ -484,19 +484,14 @@ const REMOVES: Record<string, Flame> = { "remove-brazier": "brazier", "remove-se
 const urgency = (code: string) => (URGENCY.indexOf(code) + URGENCY.length + 1) % (URGENCY.length + 1);
 
 /**
- * Before an answer, nothing that covers a window is offered, and no flame is taken out that nobody
- * said is there. A class, not `hidden`: every card is still worked out. Says whether something is left
- * to answer.
+ * Before an answer, nothing that covers a window is offered. A class, not `hidden`: every card is
+ * still worked out. Says whether something is left to answer.
  */
 function offer(scenario: Scenario): boolean {
   const asked: (Flame | Present)[] = [...FLAMES, ...(scenario.flames.gasCooker !== "no" ? PRESENT : [])];
   // «I do not know» is an answer, taken as the worst: only what is left blank is asked for.
   const undecided = asked.some((f) => !scenario.flames[f]) || unanswered(scenario.flames, scenario.heater, scenario.rest);
-  for (const card of app.querySelectorAll<HTMLElement>(".measure")) {
-    const id = card.dataset.id!;
-    const flame = REMOVES[id];
-    card.classList.toggle("unsaid", id === "night-curtains" ? undecided : !!flame && (!scenario.flames[flame] || scenario.flames[flame] === "no"));
-  }
+  app.querySelector('.measure[data-id="night-curtains"]')?.classList.toggle("unsaid", undecided);
   return undecided;
 }
 
