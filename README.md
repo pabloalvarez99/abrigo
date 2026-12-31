@@ -24,4 +24,5 @@ that stops unsafe advice: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## License
 
-MIT
+The code is MIT. Data keeps its own licence, as listed in [DATA.md](DATA.md).
+The census counts are CC BY-SA 4.0.

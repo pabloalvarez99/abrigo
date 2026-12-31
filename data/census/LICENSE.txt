@@ -1,0 +1,10 @@
+heating.csv: homes counted per comuna by walls and heating.
+
+Fuente: INE, Censo de Población y Vivienda 2024
+
+These counts were made by this project, not by INE, from the census
+microdata, which were transformed into totals per comuna.
+
+Licence: Creative Commons Attribution-ShareAlike 4.0 International
+(CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/

@@ -1,7 +1,8 @@
 # Where a comuna should start
 
 `cargo run --release -p abrigo-economics --example district` (about 5 minutes).
-Homes by walls and heating: INE, Census 2024 (`data/census/heating.csv`).
+Homes by walls and heating: counted by this project (`data/census/heating.csv`). Fuente: INE, Censo de Población y Vivienda 2024.
+The tables here are computed with those counts and are offered under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Yield: CLP saved **in July** for every 1,000 CLP spent, across all homes that can
 have the work; margins in brackets.
 
